@@ -3,10 +3,9 @@
 const NOCHE = {
   dura: 90, secuestradorDesde: 3, vuelta: 10,                                // vuelta: segundos en los que se puede volver al corral
   // humanos a la vez. k: parte de la noche. Desde la 6 sube en línea recta, también dentro de cada noche: no hay escalón entre una y otra
-  vivos: (n, k = 0) => n < 6 ? [1, 3, 4, 6, 7][n - 1] : Math.floor(8 + 1.75 * (n - 6) + k),
-  duras: n => Math.max(0, n - 6),                                               // noches por encima de la 6: ritmo y vida
-  vida: n => 1 + 0.04 * NOCHE.duras(n),
-  pausa: (n, k) => (n < 6 ? 5.1 - 0.56 * n : 1.74 * 0.87 ** NOCHE.duras(n)) * (n > 1 ? 1 - 0.35 * k : 1),    // segundos entre uno y otro; k: parte de la noche
+  vivos: (n, k = 0) => n < 6 ? [1, 3, 4, 6, 7][n - 1] : Math.floor(8.5 + 1.6 * (n - 6) + k),
+  vida: n => 1 + 0.032 * Math.max(0, n - 5),
+  pausa: (n, k) => (n < 6 ? 5.1 - 0.58 * n : 1.6 * 0.89 ** (n - 6)) * (n > 1 ? 1 - 0.35 * k : 1),    // segundos entre uno y otro; k: parte de la noche
   cazador: n => n < 4 ? 0 : 0.1, bruto: n => n < 6 ? 0 : 0.05 + (n - 6) * 0.015, maximo: { cazador: 2, bruto: 2 },   // maximo: a la vez
   piromano: n => n < 2 ? 0 : Math.min(0.52, 0.12 + n * 0.073),                  // probabilidad de que salga un pirómano
 };
@@ -88,6 +87,7 @@ const CRUCES = {
   'hinchado+hinchado': 'coloso', 'corredor+corredor': 'jauria', 'escupidor+escupidor': 'manantial', 'explosivo+explosivo': 'traca', 'corredor+hinchado': 'toro',
   'escupidor+hinchado': 'cuba', 'explosivo+hinchado': 'bola', 'corredor+escupidor': 'rociador', 'corredor+explosivo': 'mecha', 'escupidor+explosivo': 'geiser',
 };
+const PRISA = 0.4;   // raras y niveles recargan antes: el tiempo se divide entre su fuerza elevada a esto
 // Crías raras: probabilidad en cada cruce y cruces sin ninguna tras los que la siguiente sale rara seguro
 const RARA = { prob: 0.08, seguro: 10, fuerza: 1.5 };
 // Dos crías de la misma raza se juntan y suben un nivel desde el mayor de las dos. fuerza: daño y vida; escala: tamaño
@@ -106,7 +106,7 @@ function datosDe(raza, nivel = 1, rara = false) {
   const k = NIVEL.fuerza[nivel - 1] * (rara ? RARA.fuerza : 1), sube = (o, ...ks) => { o = { ...o }; for (const q of ks) if (o[q]) o[q] *= k; return o; };
   const R = sube(RAZAS[raza], 'vida', 'dano', 'golpe', 'golpeFin', 'gota', 'dps', 'fuego'), E = R.E = sube({ vida: 1, ...PUESTOS.cerca.razas[raza] }, 'vida', 'quema');
   if (R.rastro) R.rastro = sube(R.rastro, 'dps'); for (const q of ['golpe', 'rompe', 'gota', 'charco', 'rastro']) if (E[q]) E[q] = sube(E[q], 'n', 'dps');
-  R.k = k; R.escala = R.escala.map(v => v * NIVEL.escala[nivel - 1]); if (rara) R.nombre += /a$/.test(R.nombre) ? ' rara' : ' raro'; if (nivel > 1) R.nombre += ' ' + 'I'.repeat(nivel);
+  R.k = k; R.cd /= k ** PRISA; R.escala = R.escala.map(v => v * NIVEL.escala[nivel - 1]); if (rara) R.nombre += /a$/.test(R.nombre) ? ' rara' : ' raro'; if (nivel > 1) R.nombre += ' ' + 'I'.repeat(nivel);
   return _cepas[id] = R;
 }
 
