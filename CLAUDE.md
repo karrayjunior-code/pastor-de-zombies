@@ -30,11 +30,11 @@ Diseño completo y fases en `docs/DISENO.md`. Léelo antes de empezar una fase.
 - `js/datos.js`: números de equilibrio, mejoras, razas, cruces y humanos.
 - `js/render.js`: luces, cámara y calidad automática. `js/sonido.js`: sonidos por código. `js/modelos.js`: carga, copias animadas, collar y retratos.
 - `js/mundo.js`: granja y choques. `js/efectos.js`: polvo, ondas, charcos, arco, temblor.
-- `js/juego.js`: noche, lanzamientos, manada y humanos. `js/cruce.js`: amanecer, corral, cruce, mejoras, deshacer, pausa y final. `js/puestos.js`: torre y muro vivo. `js/ui.js`: controles y marcadores. `js/main.js`: cámara y bucle.
-- `tools/probar.js`: prueba automática en móvil y PC. `tools/simular.js`: en qué noche se pierde y, con `detalle`, qué mejora o raza destaca; pásalo al tocar el equilibrio. Las dos necesitan `python3 -m http.server 8123`. `tools/preparar-modelos.mjs`: aligera modelos.
+- `js/juego.js`: noche, lanzamientos, manada y humanos. `js/cruce.js`: amanecer, corral, cruce, mejoras, deshacer, pausa y final. `js/puestos.js`: catapultas y cercas. `js/ui.js`: controles y marcadores. `js/main.js`: cámara y bucle.
+- `tools/probar.js`: prueba automática en móvil y PC. `tools/simular.js`: en qué noche se pierde y, con `detalle`, qué mejora o raza destaca, o con `defensas`, cuánto protege cada una; pásalo al tocar el equilibrio. Las dos necesitan `python3 -m http.server 8123`. `tools/preparar-modelos.mjs`: aligera modelos.
 
 ## Estado
-- Fases 1 y 2 hechas. La segunda mitad de la fase 2 (torre, muro, cazador y bruto) está pendiente de que el dueño la pruebe. Siguiente: fase 3, solo cuando la pida.
-- `corral` son todos los zombies, `manada` los que salen esa noche (`z.va`) y `puestos` los 4 sitios de torre o muro (`p.en` es el zombie de dentro, `z.p` su puesto). El granero se conserva entre noches; sacos y muros se reponen.
+- Fases 1 y 2 hechas. Las defensas nuevas (catapulta y cerca) están pendientes de que el dueño las pruebe. Siguiente: fase 3, solo cuando la pida.
+- `corral` son todos los zombies, `manada` los que salen esa noche (`z.va`) y `puestos` las 6 defensas: catapulta y cerca de cada zona de `ZONAS` (`p.en` es el zombie de dentro, `z.p` su puesto). El granero se conserva entre noches; sacos y cercas se reponen.
 - Enemigos por noche: ladrón 1, pirómano 2, secuestrador 3 (máximo 1), cazador 4 y bruto 6 (máximo 2 a la vez).
-- Equilibrio pendiente: en el simulador el experto gana el 64-71 % (objetivo 35-45 %), el Escupidor destaca y el Corredor flojea.
+- Equilibrio pendiente: en el simulador el normal gana el 38 % y el experto el 61 % (objetivo 35-45 %).

@@ -12,14 +12,12 @@ Autor de todos: **Quaternius** (https://quaternius.com). Licencia: **CC0 1.0** (
 | brazo (Toro) | Zombie_Arm | Zombie Apocalypse Kit |
 | pastor, ladron, piromano, secuestrador | Characters_Shaun, Sam, Matt y Lis (SingleWeapon) | Zombie Apocalypse Kit |
 | cazador, bruto | Characters_Sam y Matt (SingleWeapon) | Zombie Apocalypse Kit |
-| torre | Watchtower | [Modular Medieval Buildings](https://quaternius.com/packs/modularmedievalbuildings.html) |
 | escudo | Shield_Heater | [Modular Weapons](https://quaternius.com/packs/medievalweapons.html) |
-| roca | Rock_1 | Ultimate Nature |
 | granero, silo, valla | Barn, Silo, Fence | [Farm Buildings](https://quaternius.com/packs/farmbuildings.html) |
 | maiz | Corn_4 | [Ultimate Crops](https://quaternius.com/packs/ultimatecrops.html) |
 | arbol | CommonTree_Dead_3 | [Ultimate Nature](https://quaternius.com/packs/ultimatenature.html) |
-| paja, saco, caja | Hay, Bag, Crate | [Medieval Village](https://quaternius.com/packs/medievalvillage.html) |
-| antorcha | WoodenTorch_Fire | [Survival Pack](https://quaternius.com/packs/survival.html) |
+| paja, saco, carro (sin toldo), cerca | Hay, Bag, Cart, Fence | [Medieval Village](https://quaternius.com/packs/medievalvillage.html) |
+| antorcha, pala (brazo de la catapulta) | WoodenTorch_Fire, Shovel | [Survival Pack](https://quaternius.com/packs/survival.html) |
 
 Los paquetes Zombie Apocalypse Kit y Farm Buildings se bajaron del Google Drive del autor; el resto, de la copia en GLB de https://github.com/trebeljahr/quaternius-showcase. Se aligeraron con `tools/preparar-modelos.mjs`.
 La vara, el collar y el cencerro son piezas simples hechas por código.

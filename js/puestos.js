@@ -1,84 +1,120 @@
-// Los 4 puestos fijos de la granja: torre (ataca desde arriba) o muro vivo (frena). El zombie de dentro no va en la manada.
-let puestos = []; const tiros = [], TORRE_Y = 1.75; let obstFijos = 0;
-const enPie = p => p.tipo === 'muro' && p.en && p.ok;
-const precioPuesto = t => Math.round(PUESTOS[t].base * PUESTOS.sube ** puestos.filter(p => p.tipo).length);
-const geoRoca = () => geoRoca.g = geoRoca.g || piezas('roca')[0];
+// Defensas: cada zona (sacos, granero, corral) admite una catapulta y una cerca, cada una con su zombie. El de dentro no va en la manada.
+let puestos = [], tablas = [];   // tablas: todos los tramos de cerca, en un solo InstancedMesh por material
+const enPie = p => p.hecha && p.en;
+const precioPuesto = t => Math.round(PUESTOS[t].base * PUESTOS.sube ** puestos.filter(p => p.hecha).length);
+const diceDe = (p, z) => p.tipo === 'cerca' ? PUESTOS.cerca.dice[z.raza] : 'se lanza solo y vuelve';
 function creaPuestos() {
-  obstFijos = OBST.length;
-  const grupo = (n, color, sitios) => { const g = new THREE.Group(); for (const [geo, m] of piezas(n)) { if (color) m.color.setHex(color); for (const [x, y, z, ry, s, sy] of sitios) { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.y = ry; o.scale.set(s, sy || s, s); g.add(o); } } return g; };
-  puestos = SITIOS.map((s, i) => {
-    const p = { ...s, i, tipo: null, en: null, ok: true, cd: 0, g: new THREE.Group() }; p.g.position.set(s.x, 0, s.z); p.g.rotation.y = s.ry;
-    p.torre = grupo('torre', 0x2a1b10, [[0, 0, 0, 0, 1.3, 0.95]]);
-    p.muro = grupo('caja', 0, [[-1.35, 0, 0, 0.1, 6.8], [1.35, 0, 0, -0.15, 6.8], [-1.25, 1.05, 0, 0.5, 4.6], [1.3, 1.05, 0.05, 0.2, 4.2]]); p.muro.add(grupo('valla', 0, [[0, 0, 0.55, 0, 0.5, 0.62]]));
-    p.aro = disco(geoOnda, 0, 0, 0xe8dcc0, 0.22); p.aro.position.set(s.x, 0.06, s.z); p.aro.scale.setScalar(1.6);
-    p.g.add(p.torre, p.muro); scene.add(p.g); return p;
-  });
+  let base = 0;
+  for (const Z of ZONAS) for (const tipo of ['catapulta', 'cerca']) {
+    const p = { i: puestos.length, zona: Z.nombre, tipo, hecha: false, en: null, cd: 0, a: 0 };
+    if (tipo === 'catapulta') {
+      Object.assign(p, { x: Z.cat[0], z: Z.cat[1], ry: 0, brazo: new THREE.Group(), g: new THREE.Group(), tiro: 0 });
+      for (const [g, m] of piezas('carro')) { const o = new THREE.Mesh(g, m); o.scale.setScalar(2.5); p.g.add(o); }
+      for (const [g, m] of piezas('pala')) { const o = new THREE.Mesh(g, m); o.rotation.x = Math.PI / 2; o.scale.setScalar(0.85); p.brazo.add(o); }
+      p.brazo.position.set(0, 1.1, 0.2); p.g.add(p.brazo); p.g.position.set(p.x, 0, p.z); scene.add(p.g);
+    } else {
+      const n = Math.round(6.283 * Z.r / 3.1); Object.assign(p, { x: Z.x, z: Z.z, r: Z.r, base, tr: Array.from({ length: n }, () => ({ v: 1, max: 1, tem: 0 })) }); base += n;
+    }
+    puestos.push(p);
+  }
+  tablas = piezas('cerca').map(([g, m]) => { m.color.multiplyScalar(1.5); const im = new THREE.InstancedMesh(g, m, base); im.frustumCulled = false; scene.add(im); return im; });
   ponPuestos();
 }
-// Lo que se ve y con lo que se choca depende de lo construido
+// Un tramo se inclina y se oscurece al dañarse; roto, quedan los restos en el suelo
+const _t = new THREE.Object3D(), _tc = new THREE.Color(); _t.rotation.order = 'YXZ';
+function pintaTramo(p, k) {
+  const n = p.tr.length, t = p.tr[k], a = (k + 0.5) / n * 6.283, q = clamp(t.v / t.max, 0, 1), roto = t.v <= 0, x = p.x + Math.sin(a) * p.r, z = p.z + Math.cos(a) * p.r, s = p.r * 6.283 / n / 0.79;
+  _t.position.set(x, 0, z); _t.rotation.set(roto ? -1.35 : -(1 - q) * 0.5 + (t.tem > 0 ? Math.sin(reloj * 60) * 0.12 : 0), a, roto ? 0.15 : (1 - q) * 0.08);
+  if (!enPie(p) || Math.hypot(x - 8.6, z + 12.6) < 2.6) _t.scale.setScalar(0.0001); else _t.scale.set(s, roto ? 2 : 3.8, 3.8);   // el silo ya cierra ese hueco
+  _t.updateMatrix(); _tc.setScalar(roto ? 0.3 : 0.4 + q * 0.6); for (const im of tablas) { im.setMatrixAt(p.base + k, _t.matrix); im.setColorAt(p.base + k, _tc); im.instanceMatrix.needsUpdate = im.instanceColor.needsUpdate = true; }
+}
+// Deja las defensas como nuevas y a la vista solo lo construido
 function ponPuestos() {
-  OBST.length = obstFijos;
   for (const p of puestos) {
-    p.torre.visible = p.tipo === 'torre'; p.muro.visible = p.tipo === 'muro' && p.ok; p.aro.visible = !p.tipo;
-    if (p.torre.visible) OBST.push({ x: p.x, z: p.z, r: 1 });
-    if (p.muro.visible) for (const k of [-1.3, 0, 1.3]) OBST.push({ x: p.x + Math.cos(p.ry) * k, z: p.z - Math.sin(p.ry) * k, r: 0.7, muro: true });
+    p.cd = rand(0.5, 2); p.tiro = 0;
+    if (p.tipo === 'catapulta') p.g.visible = p.hecha;
+    else { p.vida = PUESTOS.cerca.vida * (p.en && p.en.raza === 'hinchado' ? PUESTOS.cerca.hinchado : 1) * (1 + MEJORAS.vida.valor * (mej.vida || 0)); p.tr.forEach((t, k) => { t.v = t.max = p.vida; t.tem = 0; pintaTramo(p, k); }); }
+    if (p.en) montaZombie(p);
   }
 }
-function vaciaPuestos() { for (const p of puestos) Object.assign(p, { tipo: null, en: null, ok: true }); ponPuestos(); }
-function construye(i, t) {
-  const p = puestos[i], n = precioPuesto(t); if (estado !== 'cruce' || p.tipo || comida < n) return false;
-  guarda(); comida -= n; Object.assign(p, { tipo: t, ok: true, pago: n, dia: nNoche }); ponPuestos(); SND.play('saco'); pintaAlba(`Arrastra un zombie a ${t === 'torre' ? 'la torre' : 'el muro'}`); return true;
+function vaciaPuestos() { for (const p of puestos) Object.assign(p, { hecha: false, en: null }); ponPuestos(); }
+function construye(i) {
+  const p = puestos[i], n = precioPuesto(p.tipo); if (estado !== 'cruce' || p.hecha || comida < n) return false;
+  guarda(); comida -= n; Object.assign(p, { hecha: true, pago: n, dia: nNoche }); ponPuestos(); SND.play('saco'); pintaAlba(`Arrastra un zombie a la ${p.tipo}`); return true;
 }
 // Desmontar devuelve todo lo pagado si es de este amanecer; si no, la mitad
 const devuelve = p => p.dia === nNoche ? p.pago : Math.floor(p.pago / 2);
-function desmonta(p) { guarda(); libera(p); comida += devuelve(p); p.tipo = null; ponPuestos(); trasSacar(`${p.nombre}: sitio libre`); }
-function saca(p) { guarda(); const n = p.en.R.nombre; libera(p); trasSacar(`${n} vuelve al corral`); }
+function desmonta(p) { guarda(); const n = devuelve(p); libera(p); comida += n; p.hecha = false; ponPuestos(); trasSacar(`Recuperas ${n} de comida`); }
+function saca(p) { guarda(); const n = p.en.R.nombre; libera(p); ponPuestos(); trasSacar(`${n} vuelve al corral`); }
 function trasSacar(t) { rellena(); sitios(); etiquetas(); SND.play('cencerro'); pintaAlba(t); }
-function libera(p) { const z = p.en; if (!z) return; p.en = z.p = null; z.st = 'corral'; z.x = CORRAL.x; z.z = CORRAL.z; }
+function libera(p) { const z = p.en; if (!z) return; p.en = z.p = null; reposa(z); z.st = 'corral'; z.x = CORRAL.x; z.z = CORRAL.z; }
 function asigna(p, z) {   // el que estaba dentro vuelve al corral
-  if (!p.tipo) { pintaAlba('Primero construye ahí una torre o un muro'); return false; }
+  if (!p.hecha) { pintaAlba(`Primero construye la ${p.tipo}`); return false; }
   if (dentro().length < 2 && !p.en) { pintaAlba('Tiene que quedar al menos uno para la manada'); return false; }
   guarda(); libera(p); p.en = z; z.p = p; z.va = z.casa = false; z.st = 'puesto'; if (z.aro) z.aro.visible = false;
-  rellena(); sitios(); etiquetas(); SND.play('cencerro'); pintaAlba(`${z.R.nombre}: ${PUESTOS[p.tipo].dice[z.R.puesto]}`); return true;
+  ponPuestos(); rellena(); sitios(); etiquetas(); SND.play('cencerro'); pintaAlba(`${z.R.nombre}: ${diceDe(p, z)}`); return true;
 }
-function golpeaMuro(p, n) {
-  const z = p.en; z.vida -= n; polvo(p.x, p.z, 4, { color: 0x7a5a3a, vel: 3, y: 0.8 }); SND.play('golpe', 0.6); if (z.vida > 0) return;
-  z.vida = 0; p.ok = false; z.st = 'descansa'; z.u.root.visible = false; ponPuestos(); polvo(p.x, p.z, 24, { color: 0x7a5a3a, vel: 7, sube: 5 }); SND.play('cae'); aviso(`Ha caído el muro: ${p.nombre}`, 2);
-  if (z.R.puesto === 'carga') explota(p.x, p.z, 4.4, PUESTOS.muro.revienta * PUESTOS.fuerza[z.raza], 15, 'puesto');
+// Coloca al zombie en la pala o en el borde de dentro de la cerca
+function montaZombie(p) {
+  const z = p.en;
+  if (p.tipo === 'catapulta') { p.g.rotation.y = p.ry; const k = p.tiro > 0 ? p.tiro / 0.4 : 0; p.brazo.rotation.x = -0.28 + Math.sin(k * Math.PI) * 1.9; z.x = p.x - Math.sin(p.ry) * 1.15; z.z = p.z - Math.cos(p.ry) * 1.15; z.ry = p.ry; coloca(z, 0.95); }
+  else { z.x = p.x + Math.sin(p.a) * (p.r - 0.85); z.z = p.z + Math.cos(p.a) * (p.r - 0.85); coloca(z); }
 }
-// Tiro en arco: roca o carga
-function tira(p, z, h, T) {
-  const t = 0.75, m = new THREE.Mesh(...geoRoca()); m.scale.setScalar(z.R.puesto === 'carga' ? 0.45 : 0.8); if (z.R.puesto === 'carga') m.material = matCarga; scene.add(m);
-  tiros.push({ m, x0: p.x, z0: p.z, x1: h.x + h.vx * t, z1: h.z + h.vz * t, t: 0, d: t, T, n: T.n * PUESTOS.fuerza[z.raza], carga: z.R.puesto === 'carga' });
+function golpeaCerca(p, k, n) {
+  const t = p.tr[k], a = (k + 0.5) / p.tr.length * 6.283, x = p.x + Math.sin(a) * p.r, z = p.z + Math.cos(a) * p.r, E = PUESTOS.cerca;
+  t.v -= n; t.tem = 0.25; polvo(x, z, 3, { color: 0x7a5a3a, vel: 3, y: 0.7, s: 0.16 }); SND.play('golpe', 0.45);
+  if (!avisado[p.zona]) { avisado[p.zona] = 1; aviso(`Atacan la cerca: ${p.zona.toLowerCase()}`, 2); }
+  if (t.v > 0) return; t.v = 0; pintaTramo(p, k); polvo(x, z, 18, { color: 0x7a5a3a, vel: 6, sube: 5 }); SND.play('cae', 0.8);
+  if (p.en.raza === 'explosivo') explota(x, z, E.radio, E.explosivo, 13, 'puesto');
 }
-const matCarga = new THREE.MeshLambertMaterial({ color: 0xb04a20, emissive: 0x8a2a00 });
-function mueveTiros(dt) {
-  for (let i = tiros.length - 1; i >= 0; i--) {
-    const o = tiros[i], k = Math.min(1, (o.t += dt) / o.d); o.m.position.set(o.x0 + (o.x1 - o.x0) * k, (TORRE_Y + 1.2) * (1 - k) + Math.sin(k * Math.PI) * 1.8, o.z0 + (o.z1 - o.z0) * k); o.m.rotation.set(k * 9, k * 5, 0);
-    if (k < 1) continue; scene.remove(o.m); tiros.splice(i, 1);
-    if (o.carga) explota(o.x1, o.z1, o.T.r, o.n, 9, 'puesto'); else { enArea(o.x1, o.z1, o.T.r, o.n, 7, 'puesto'); polvo(o.x1, o.z1, 10); onda(o.x1, o.z1, o.T.r); SND.play('cae', 0.4); }
-  }
-}
-function quitaTiros() { for (const o of tiros) scene.remove(o.m); tiros.length = 0; }
-function muevePuestos(dt) {
+// La cerca cierra el paso a los humanos en los dos sentidos. ox, oz: dónde estaba; tx, tz: a dónde va
+function frenaCerca(h, ox, oz, tx, tz, dt) {
+  h.toca = null;
   for (const p of puestos) {
-    const z = p.en; if (!z || (p.tipo === 'muro' && !p.ok)) continue;
-    const arriba = p.tipo === 'torre' ? TORRE_Y : 0, T = PUESTOS[p.tipo][z.R.puesto], n = T.n * PUESTOS.fuerza[z.raza]; let y = arriba; z.x = p.x; z.z = p.z;
-    if (z.anim > 0) z.anim -= dt; else if (!p.salto) anima(z.u, 'Idle');
-    if (p.salto) {   // el Corredor baja de un salto, golpea y vuelve arriba
-      const s = p.salto, k = Math.min(1, (s.t += dt) / 0.4), q = s.vuelta ? 1 - k : k; if (!s.vuelta && vivo(s.h)) { s.x = s.h.x; s.z = s.h.z; }
-      z.x = p.x + (s.x - p.x) * q; z.z = p.z + (s.z - p.z) * q; y = arriba * (1 - q) + Math.sin(k * Math.PI) * 1.6; z.ry = Math.atan2(s.x - p.x, s.z - p.z);
-      if (k >= 1) { if (s.vuelta) { p.salto = null; } else { s.vuelta = true; s.t = 0; enArea(s.x, s.z, T.r, n, 7, 'puesto', { x: s.x - p.x, z: s.z - p.z }); onda(s.x, s.z, T.r); polvo(s.x, s.z, 8); SND.play('golpe'); } }
-    } else if (estado === 'noche' && (p.cd -= dt) <= 0) {
-      let b = null, bd = T.alcance; for (const h of humanos) if (vivo(h) && h.dentro) { const d = dist(h, p); if (d < bd) { bd = d; b = h; } }
-      if (!b) p.cd = 0.15;
-      else {
-        p.cd = T.cada; z.ry = Math.atan2(b.x - p.x, b.z - p.z); anima(z.u, 'Punch', 1.3, true); z.anim = 0.5;
-        if (p.tipo === 'torre') { if (z.R.puesto === 'salto') { p.salto = { h: b, t: 0, x: b.x, z: b.z }; anima(z.u, 'Jump_Idle', 1.5); } else if (z.R.puesto === 'acido') { escupitajos.push({ x: p.x, z: p.z, y: TORRE_Y + 1, h: b, n, t: 0, quien: 'puesto' }); SND.play('escupe'); } else tira(p, z, b, T); }
-        else if (z.R.puesto === 'acido') { const a = z.ry; charco(p.x + Math.sin(a) * 1.7, p.z + Math.cos(a) * 1.7, { ...T, dps: n }, 'puesto'); SND.play('charco', 0.5); }
-        else if (n) { for (const h of humanos) if (vivo(h) && dist(h, p) < T.alcance) dana(h, n, h.x - p.x, h.z - p.z, T.emp, 'puesto'); onda(p.x, p.z, T.alcance); SND.play('golpe', 0.7); }
-      }
-    }
-    coloca(z, y); sombra(z.x, z.z, 0.5);
+    if (p.tipo !== 'cerca' || !enPie(p)) continue;
+    const dx = h.x - p.x, dz = h.z - p.z, d = Math.hypot(dx, dz) || 0.01, fuera = Math.hypot(ox - p.x, oz - p.z) >= p.r; if (fuera ? d >= p.r + 0.45 : d <= p.r - 0.45) continue;
+    const n = p.tr.length, a = (Math.atan2(dx, dz) + 6.2832) % 6.2832, k = Math.floor(a / 6.2832 * n) % n; if (p.tr[k].v <= 0) continue;
+    const quiere = fuera !== (Math.hypot(tx - p.x, tz - p.z) >= p.r), R = p.r + (fuera ? 0.45 : -0.45), hueco = [1, -1].find(q => p.tr[(k + q + n) % n].v <= 0);
+    // si no quiere pasar la rodea; si hay un tramo roto al lado, se cuela por él
+    const lado = quiere ? hueco || 0 : Math.sign(Math.sin(Math.atan2(tx - p.x, tz - p.z) - a)) || 1, b = a + lado * 2.6 * dt / R;
+    h.x = p.x + Math.sin(b) * R; h.z = p.z + Math.cos(b) * R; if (!quiere) continue; h.toca = p; if (lado || h.tumba > 0) continue;
+    if ((h.pc = (h.pc || 0) - dt) <= 0) { h.pc = 0.9; h.anim = 0.5; anima(h.u, 'Slash', 1.5, true); golpeaCerca(p, k, h.H.rompe); }
   }
 }
+function disparaCatapulta(p, h) {
+  const z = p.en, d0 = dist(h, p), t = LANZAR.tBase + d0 * LANZAR.tDist, x1 = clamp(h.x + h.vx * t, -LIM - 2, LIM + 2), z1 = clamp(h.z + h.vz * t, -LIM - 2, LIM + 2), dx = x1 - p.x, dz = z1 - p.z, d = Math.hypot(dx, dz) || 1;
+  Object.assign(z, { st: 'vuelo', t: 0, dur: LANZAR.tBase + d * LANZAR.tDist, x0: p.x, z0: p.z, xi: z.x, zi: z.z, x1, z1, d, dx: dx / d, dz: dz / d, ry: Math.atan2(dx, dz) });
+  p.ry = z.ry; p.tiro = 0.4; anima(z.u, 'Jump_Idle', 1.5); SND.play('lanza', 0.6); polvo(p.x, p.z, 6, { vel: 3, s: 0.2 });
+}
+function mueveCatapulta(p, dt) {
+  const z = p.en, C = PUESTOS.catapulta; if (p.tiro > 0) p.tiro -= dt;
+  if (z.st === 'vuelo' || z.st === 'efecto' || z.st === 'recompone') { p.brazo.rotation.x = -0.28 + Math.sin(clamp(p.tiro / 0.4, 0, 1) * Math.PI) * 1.9; p.g.rotation.y = p.ry; mueveZombie(z, 0, dt); return; }
+  if (z.st === 'vuelve') {   // vuelve andando a la pala
+    const dx = p.x - z.x, dz = p.z - z.z, d = Math.hypot(dx, dz) || 1; z.u.m.position.set(0, 0, 0); z.u.m.rotation.x = 0; z.x += dx / d * z.R.vel * dt; z.z += dz / d * z.R.vel * dt; choca(z, 0.4); gira(z, dx, dz, dt); anima(z.u, 'Run', 1.15); coloca(z); z.u.root.scale.setScalar(1); sombra(z.x, z.z, 0.55);
+    if (d < 1.3) { z.st = 'puesto'; p.cd = C.cada * C.recarga[z.raza]; anima(z.u, 'Idle'); polvo(p.x, p.z, 5); } return;
+  }
+  if (estado === 'noche') {
+    p.cd -= dt; let b = null, bd = C.alcance; for (const h of humanos) if (vivo(h) && h.dentro) { const d = dist(h, p); if (d < bd) { bd = d; b = h; } }
+    if (b) { gira(p, b.x - p.x, b.z - p.z, dt, 5); if (p.cd <= 0) { montaZombie(p); disparaCatapulta(p, b); return; } }
+  }
+  montaZombie(p); sombra(p.x, p.z, 1.3);
+}
+// El zombie de la cerca corre por dentro hacia quien la ataca y hace lo suyo
+function mueveCerca(p, dt) {
+  const z = p.en, E = PUESTOS.cerca, raza = z.raza; p.tr.forEach((t, k) => { if (t.tem > 0) { t.tem -= dt; pintaTramo(p, k); } });
+  let b = null, bd = 9; for (const h of humanos) if (vivo(h)) { const d = dist(h, z); if (h.toca === p && d < bd + (b && b.toca !== p ? 9 : 0) || !(b && b.toca === p) && dist(h, p) < p.r + 4 && d < bd) { bd = d; b = h; } }
+  const vel = E.corre[raza] || 4, patrulla = !!E.corre[raza]; let giro = 0; p.pat = p.pat || 1;
+  if (b) { giro = Math.atan2(b.x - p.x, b.z - p.z) - p.a; giro = Math.atan2(Math.sin(giro), Math.cos(giro)); } else if (patrulla && estado === 'noche') giro = p.pat;
+  const paso = clamp(giro, -vel * dt / p.r * (b ? 1 : 0.4), vel * dt / p.r * (b ? 1 : 0.4)); p.a += paso; const anda = Math.abs(giro) > 0.08;
+  montaZombie(p); z.u.m.rotation.x = 0; z.u.m.position.set(0, 0, 0);
+  if (raza === 'bola' && anda) { const q = reloj * 14; z.u.m.rotation.x = q; z.u.m.position.set(0, -0.85 * Math.cos(q), -0.85 * Math.sin(q)); z.ry = p.a + Math.sign(giro) * Math.PI / 2; coloca(z, 0.85); }
+  else { gira(z, anda ? Math.cos(p.a) * Math.sign(giro) : Math.sin(p.a), anda ? -Math.sin(p.a) * Math.sign(giro) : Math.cos(p.a), dt); if ((z.anim = (z.anim || 0) - dt) <= 0) anima(z.u, anda ? 'Run' : 'Idle'); }
+  sombra(z.x, z.z, 0.55); if (estado !== 'noche') return;
+  if (raza === 'escupidor') {   // la cerca entera quema a quien la toca
+    if ((p.cd -= dt) <= 0) { p.cd = 0.4; for (const h of humanos) if (vivo(h) && h.toca === p) { dana(h, E.escupidor * 0.4, h.x - p.x, h.z - p.z, 0, 'puesto', true); polvo(h.x, h.z, 3, { color: 0xc6e04a, vel: 1.2, sube: 2.5, s: 0.14 }); } const a = rand(0, 6.283); polvo(p.x + Math.sin(a) * p.r, p.z + Math.cos(a) * p.r, 2, { color: 0xa8c832, vel: 0.3, sube: 1.8, s: 0.12, y: 0.9, g: 2 }); }
+  } else if (E.golpe[raza] && (p.cd -= dt) <= 0) {
+    const G = E.golpe[raza]; let c = 0; for (const h of humanos) if (vivo(h) && dist(h, z) < G.r) { dana(h, G.n, h.x - p.x, h.z - p.z, G.emp, 'puesto'); c++; if (G.uno) break; }
+    if (c) { p.cd = G.cada; SND.play(raza === 'corredor' ? 'muerde' : 'golpe'); if (raza !== 'bola') { anima(z.u, 'Punch', 1.6, true); z.anim = 0.35; } if (raza === 'toro') onda(z.x, z.z, G.r); }
+  }
+}
+function muevePuestos(dt) { for (const p of puestos) if (enPie(p)) (p.tipo === 'catapulta' ? mueveCatapulta : mueveCerca)(p, dt); }

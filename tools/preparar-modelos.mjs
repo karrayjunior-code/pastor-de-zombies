@@ -15,7 +15,7 @@ const LIST = {
   secuestrador: ['Lis.gltf', H, ['Guitar', 'Shoulder'], 0.4], saco: ['Saco.glb', [], [], 1],
   maiz: ['Corn_4.glb', [], [], 0.35, 0.2], arbol: ['CommonTree_Dead_3.glb', [], [], 1], paja: ['Hay.glb', [], [], 1], antorcha: ['WoodenTorch_Fire.glb', [], [], 1],
   cazador: ['Sam.gltf', ['Idle_Gun', 'Run_Gun', 'HitReact', 'Death'], [], 0.4], bruto: ['Matt.gltf', H, ['Knife'], 0.4],
-  torre: ['Watchtower.glb', [], [], 1], escudo: ['Shield_Heater.glb', [], [], 1], caja: ['Crate.glb', [], [], 1], roca: ['Rock_1.glb', [], [], 1],
+  escudo: ['Shield_Heater.glb', [], [], 1], carro: ['Cart.glb', [], [], 1], pala: ['Shovel.glb', [], [], 1], cerca: ['Fence_Medieval.glb', [], [], 1],
   granero: ['Barn.obj'], valla: ['Fence.obj'], silo: ['Silo.obj'],
 };
 function obj(file) {   // OBJ + MTL de Blender a un documento glTF (un primitivo por material)
@@ -38,6 +38,7 @@ for (const [name, [file, anims, quitar, ratio, error = 0.01]] of Object.entries(
   const doc = file.endsWith('.obj') ? obj(`${src}/${file}`) : await io.read(`${src}/${file}`), root = doc.getRoot();
   if (anims) for (const a of root.listAnimations()) if (!anims.includes(a.getName())) a.dispose();
   if (quitar) for (const n of root.listNodes()) if (quitar.includes(n.getName())) n.dispose();
+  if (name === 'carro') for (const m of root.listMeshes()) for (const p of m.listPrimitives()) if (/Red|Beige/.test(p.getMaterial().getName())) p.dispose();   // sin el toldo
   await doc.transform(...(name === 'maiz' ? [d => { for (const m of d.getRoot().listMeshes()) for (const p of m.listPrimitives()) p.setAttribute('NORMAL', null); }] : []), weld(), ...(ratio && ratio < 1 ? [simplify({ simplifier: MeshoptSimplifier, ratio, error })] : []), resample(), dedup(), prune());
   await io.write(`${out}/${name}.glb`, doc);
   const tris = root.listMeshes().flatMap(m => m.listPrimitives()).reduce((s, p) => s + p.getIndices().getCount() / 3, 0);

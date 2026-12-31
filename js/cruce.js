@@ -11,7 +11,7 @@ function rellena() { const cs = dentro(); for (const z of cs) if (!z.va && !z.ca
 
 // Deshacer: una foto antes de cada cosa que se hace al amanecer
 let historia = [], retirados = [];   // retirados: padres de un cruce, guardados por si se deshace
-function guarda() { historia.push({ zs: corral.map(z => ({ z, va: z.va, casa: z.casa, p: z.p })), ps: puestos.map(p => ({ tipo: p.tipo, en: p.en, pago: p.pago, dia: p.dia })), comida, granero, mej: { ...mej }, hechas: ofertas.map(o => o.hecha) }); }
+function guarda() { historia.push({ zs: corral.map(z => ({ z, va: z.va, casa: z.casa, p: z.p })), ps: puestos.map(p => ({ hecha: p.hecha, en: p.en, pago: p.pago, dia: p.dia })), comida, granero, mej: { ...mej }, hechas: ofertas.map(o => o.hecha) }); }
 function olvida() { retirados.forEach(quita); retirados = []; historia = []; }
 function deshaz() {
   if (estado !== 'cruce' || naciendo > 0.7 || arr || !historia.length) return; const f = historia.pop(); naciendo = 0;
@@ -24,14 +24,14 @@ $('deshacer').onclick = deshaz;
 
 function limpiaNoche() {
   hideJoy(); criaRaza = null; naciendo = 0; arr = sobre = null;
-  for (const h of [...humanos]) { suelta(h); fuera(h); } for (const e of escupitajos) scene.remove(e.m); escupitajos.length = 0; quitaTiros(); for (const c of discos) c.t = c.d; aviso('');
-  arco.visible = marca.visible = elegido.visible = false; $('lanzar').hidden = $('razas').hidden = $('hud').hidden = true; $('cruce').hidden = false; for (const p of puestos) { p.ok = true; p.salto = null; } ponPuestos(); P.caido = 0; for (const z of corral) { reposa(z); z.st = z.p ? 'puesto' : 'corral'; }
+  for (const h of [...humanos]) { suelta(h); fuera(h); } for (const e of escupitajos) scene.remove(e.m); escupitajos.length = 0; for (const c of discos) c.t = c.d; aviso('');
+  arco.visible = marca.visible = elegido.visible = false; $('lanzar').hidden = $('razas').hidden = $('hud').hidden = true; $('cruce').hidden = false; P.caido = 0; for (const z of corral) { reposa(z); z.st = z.p ? 'puesto' : 'corral'; } ponPuestos();
 }
 function termina(gana) {
   limpiaNoche(); olvida(); SND.play(gana ? 'alba' : 'pierde');
   if (!gana || nNoche >= PARTIDA.noches) return acaba(gana);
-  estado = 'cruce'; const ns = sacos.filter(s => s.st !== 'perdido').length, porSacos = ns * PARTIDA.comidaSaco; comida += ganada + porSacos;
-  $('titulo').textContent = `Noche ${nNoche} superada`; $('cuenta').textContent = `Ganas ${ganada + porSacos}: humanos ${ganada}, ${ns} sacos ${porSacos}`;
+  estado = 'cruce'; const ns = sacos.filter(s => s.st !== 'perdido').length, porSacos = ns * PARTIDA.comidaSaco, total = Math.max(0, ganada + porSacos - perdida); comida += total;
+  $('titulo').textContent = `Noche ${nNoche} superada`; $('cuenta').textContent = `Ganas ${total}: humanos ${ganada}, ${ns} sacos ${porSacos}${perdida ? `, corral -${perdida}` : ''}`;
   // el salvaje es de una raza básica de las que menos tengas
   const cuantos = r => corral.filter(z => z.raza === r).length + Math.random() * 1.6, raza = [...BASICOS].sort((a, b) => cuantos(a) - cuantos(b))[0], s = nuevoZombie(raza, 0, 0);
   s.va = false; s.llega = 1; s.st = 'corral'; corral.push(s); rellena(); sitios(); for (const z of dentro()) { z.x = z.cx; z.z = z.cz; }
@@ -39,7 +39,7 @@ function termina(gana) {
   abreCorral(`Llega un ${s.R.nombre} salvaje`);
 }
 function abreCorral(pista) {
-  P.x = CORRAL.x + 2.2; P.z = CORRAL.z - 5.6; P.ry = -0.4; anima(P.u, 'Idle'); coloca(P); farol.position.set(CORRAL.x, 3, CORRAL.z + 1);
+  P.x = CORRAL.x + 2.4; P.z = CORRAL.z - 6.6; P.ry = -0.4; anima(P.u, 'Idle'); coloca(P); farol.position.set(CORRAL.x, 3, CORRAL.z + 1);
   ponLuz(1); CAM.modo = 'corral'; boton(`Noche ${nNoche + 1}`, siguienteNoche); $('deshacer').hidden = false; etiquetas(); pintaAlba(pista);
 }
 let graneroAntes = 0;
@@ -58,16 +58,17 @@ function pintaAlba(pista) {
   if (pista) $('pista').textContent = pista; $('deshacer').disabled = !historia.length;
   $('comida').textContent = `Comida ${comida}. Manada ${dentro().filter(z => z.va).length} de ${plazas()}`;
   $('mejoras').innerHTML = ofertas.map((o, i) => { const M = MEJORAS[o.k]; return `<button class="mejora tabla" data-i="${i}" ${o.hecha || comida < precio(o.k) ? 'disabled' : ''}>${M.nombre}<small>${o.hecha ? 'Comprado' : M.dice()}</small><em>${o.hecha ? '' : precio(o.k) + ' de comida'}</em></button>`; }).join('');
-  $('puestos').innerHTML = puestos.map((p, i) => `<div class="sitio tabla" data-i="${i}"><b>${p.tipo ? (p.tipo === 'torre' ? 'Torre ' : 'Muro ') : ''}${p.nombre}</b>${!p.tipo
-    ? ['torre', 'muro'].map(t => `<button data-t="${t}" ${comida < precioPuesto(t) ? 'disabled' : ''}>${t === 'torre' ? 'Torre' : 'Muro'} <em>${precioPuesto(t)}</em></button>`).join('')
-    : p.en ? `<div class="hueco"><img src="${RETRATO[p.en.raza]}" alt="${p.en.R.nombre}"></div><button data-t="saca">Sacar</button>` : `<div class="hueco vacio">Arrastra un zombie</div><button data-t="desmonta">Quitar <em>+${devuelve(p)}</em></button>`}</div>`).join('');
+  $('puestos').innerHTML = ZONAS.map(Z => `<div class="sitio tabla"><b>${Z.nombre}</b>${puestos.filter(p => p.zona === Z.nombre).map(p => { const t = p.tipo === 'cerca' ? 'Cerca' : 'Catapulta'; return `<div class="fila" data-i="${p.i}">${!p.hecha
+    ? `<button data-t="pon" ${comida < precioPuesto(p.tipo) ? 'disabled' : ''}>${t} <em>${precioPuesto(p.tipo)}</em></button>`
+    : `<div class="hueco${p.en ? '' : ' vacio'}">${p.en ? `<img src="${RETRATO[p.en.raza]}" alt="${p.en.R.nombre}">` : ''}</div><button data-t="${p.en ? 'saca' : 'desmonta'}"><small>${t}</small>${p.en ? 'Sacar' : 'Quitar'}</button>`}</div>`; }).join('')}</div>`).join('');
 }
 $('puestos').addEventListener('click', e => {   // construir, sacar al de dentro o desmontar
-  const b = e.target.closest('button'); if (!b || naciendo > 0) return; const i = +b.closest('.sitio').dataset.i, p = puestos[i];
-  if (b.dataset.t === 'saca') saca(p); else if (b.dataset.t === 'desmonta') desmonta(p); else construye(i, b.dataset.t);
+  const b = e.target.closest('button'); if (!b || naciendo > 0) return; const p = puestos[+b.closest('.fila').dataset.i];
+  if (b.dataset.t === 'saca') saca(p); else if (b.dataset.t === 'desmonta') desmonta(p); else construye(p.i);
 });
-// El puesto que hay bajo el dedo mientras se arrastra
-const sitioEn = e => { const s = document.elementFromPoint(e.clientX, e.clientY)?.closest('.sitio'); return s && puestos[+s.dataset.i]; };
+// La defensa que hay bajo el dedo mientras se arrastra; si cae entre dos, la que esté libre
+const sitioEn = e => { const d = document.elementFromPoint(e.clientX, e.clientY), s = d && d.closest('.sitio'); if (!s) return null; const f = d.closest('.fila'), ps = [...s.querySelectorAll('.fila')].map(f => puestos[+f.dataset.i]); return f ? puestos[+f.dataset.i] : ps.find(p => p.hecha && !p.en) || ps[0]; };
+const marcaFila = s => { for (const d of document.querySelectorAll('.fila')) d.classList.toggle('sobre', !!s && +d.dataset.i === s.i); };
 function compra(i) {
   const o = ofertas[i]; if (estado !== 'cruce' || !o || o.hecha || comida < precio(o.k)) return false;
   guarda(); comida -= precio(o.k); o.hecha = true; mej[o.k]++; if (o.k === 'granero') granero = Math.min(GRANERO.vida, granero + MEJORAS.granero.valor); if (o.k === 'plaza') rellena();
@@ -117,11 +118,11 @@ addEventListener('pointermove', e => {
   if (!arr || e.pointerId !== arr.pid) return;
   if (!arr.mov) { if (Math.hypot(e.clientX - arr.px, e.clientY - arr.py) < 10) return; arr.mov = true; anima(arr.u, 'Jump_Idle'); SND.play('cencerro'); }
   const p = alSuelo(e, 0.9); arr.x = clamp(p.x, CORRAL.x - 3.4, CORRAL.x + 3.4); arr.z = clamp(p.z, CORRAL.z - 3.4, CORRAL.z + 3.4);
-  const s = sitioEn(e); for (const d of $('puestos').children) d.classList.toggle('sobre', !!s && +d.dataset.i === s.i);
+  const s = sitioEn(e); marcaFila(s);
   const lejos = !!s || dist(p, arr) > 0.6; $('mano').hidden = !lejos; if (lejos) { $('mano').src = RETRATO[arr.raza]; $('mano').style.transform = `translate(${e.clientX}px,${e.clientY}px)`; }
 });
 function sueltaArr(e) {
-  if (!arr || e.pointerId !== arr.pid) return; const a = arr, b = sobre; arr = null; $('mano').hidden = true; for (const d of $('puestos').children) d.classList.remove('sobre'); anima(a.u, 'Idle'); if (e.type !== 'pointerup' || estado !== 'cruce') return;
+  if (!arr || e.pointerId !== arr.pid) return; const a = arr, b = sobre; arr = null; $('mano').hidden = true; marcaFila(null); anima(a.u, 'Idle'); if (e.type !== 'pointerup' || estado !== 'cruce') return;
   if (!a.mov) return alterna(a);
   const s = sitioEn(e); if (s) return asigna(s, a);
   if (!b) return; const f = futuroDe(a.raza, b.raza);

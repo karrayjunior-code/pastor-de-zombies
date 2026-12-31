@@ -36,13 +36,13 @@
   #cruce{position:fixed;inset:0;pointer-events:none}
   #arriba{position:absolute;top:calc(10px + env(safe-area-inset-top));left:0;right:0;margin:auto;width:min(95vw,440px);display:flex;flex-direction:column;gap:7px}
   #cartel{padding:6px 24px 9px;text-align:center}
-  #puestos{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#puestos:empty{display:none}
-  .sitio{pointer-events:auto;padding:4px 5px 5px;text-align:center;font-size:16px;line-height:1.15;background:var(--madera);display:flex;flex-direction:column;gap:3px;min-height:92px}.sitio b{font-weight:400;color:#cfc0a4;font-size:14.5px;white-space:nowrap;margin:0 -4px}
-  .sitio button{white-space:nowrap;flex:1;min-height:32px;padding:0 2px;border:2px solid #2c2018;border-radius:3px;background:#3d2c1f;color:var(--tiza);font:16px/1 Tiza,serif;cursor:pointer}.sitio button:disabled{opacity:.5;cursor:default}.sitio em{font-style:normal;color:#ffd27a}
-  .sitio .hueco{border-radius:3px;line-height:1;background:#26313a;padding:0;overflow:hidden;height:46px;flex:none}.sitio .hueco img{height:100%;width:100%;object-fit:contain;display:block}.sitio .vacio{display:grid;place-items:center;background:#3d2c1f;border:2px dashed #cfc0a4;opacity:1!important;font-size:14px}
-  .sitio.sobre{outline:3px solid var(--ocre)}
+  #puestos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#puestos:empty{display:none}
+  .sitio{min-width:0;pointer-events:auto;padding:3px 6px 6px;text-align:center;font-size:16px;line-height:1.1;background:var(--madera);display:flex;flex-direction:column;gap:4px}.sitio b{font-weight:400;color:#cfc0a4}
+  .fila{display:flex;gap:4px;height:42px}.fila.sobre{outline:3px solid var(--ocre)}
+  .fila button{flex:1;min-width:0;padding:0 2px;white-space:nowrap;border:2px solid #2c2018;border-radius:3px;background:#3d2c1f;color:var(--tiza);font:16px/1.05 Tiza,serif;cursor:pointer}.fila button:disabled{opacity:.5;cursor:default}.fila em{font-style:normal;color:#ffd27a}.fila small{display:block;font-size:12px;color:#cfc0a4}
+  .hueco{width:42px;flex:none;border-radius:3px;background:#26313a;overflow:hidden}.hueco img{width:100%;height:100%;object-fit:cover;display:block}.vacio{border:2px dashed #cfc0a4;background:#3d2c1f}
   #mano{position:fixed;left:-32px;top:-70px;width:64px;height:64px;border:3px solid var(--ocre);border-radius:5px;z-index:5}
-  @media (min-width:701px){#puestos{position:fixed;right:calc(18px + env(safe-area-inset-right));top:calc(18px + env(safe-area-inset-top));grid-template-columns:repeat(2,112px)}}
+  @media (min-width:701px){#puestos{position:fixed;right:calc(18px + env(safe-area-inset-right));top:calc(18px + env(safe-area-inset-top));grid-template-columns:136px;gap:8px}}
   #cartel h1{margin:0;font-size:29px;line-height:1.1}#cartel p{margin:2px 0 0;font-size:18px}#cuenta{color:#cfc0a4}
   #pie{position:absolute;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;gap:10px;padding:0 10px}
   #mejoras{display:flex;gap:8px}#mejoras:empty{display:none}
@@ -58,7 +58,7 @@
   #menuB{display:flex;flex-direction:column;gap:10px;width:min(88vw,340px)}#menuB button{min-height:54px;color:var(--tiza);font:22px Tiza,serif;cursor:pointer}
   #comida{color:#ffd27a}
   @media (max-width:700px){#sigue{min-width:0;flex:1}#deshacer{padding:8px 20px}#mejoras{width:100%;justify-content:center}.mejora{flex:1 1 0;min-width:0;padding:8px 9px;font-size:17px;text-align:center;background:var(--madera)}}
-  @media (max-height:500px){#sigue,#deshacer{min-width:0!important;padding:6px 20px!important;font-size:20px!important}#pie{flex-wrap:nowrap!important;gap:7px!important}#mejoras{gap:7px!important}.sitio{min-height:0!important;padding:3px 5px 4px!important}.sitio button{min-height:30px!important}.sitio .hueco{height:34px!important}#arriba{margin-left:calc(10px + env(safe-area-inset-left));width:215px}#cartel{padding:6px 20px 8px!important}#puestos{grid-template-columns:repeat(2,92px)}.mejora{padding:5px 14px;font-size:17px;gap:1px;width:152px}.mejora small{font-size:15px}#pie{bottom:8px}#cartel h1{font-size:22px!important}#cartel p{font-size:16px!important;margin:0!important}}
+  @media (max-height:500px){#sigue,#deshacer{min-width:0!important;padding:6px 20px!important;font-size:20px!important}#pie{flex-wrap:nowrap!important;gap:7px!important}#mejoras{gap:7px!important}.sitio{padding:1px 6px 4px!important;gap:3px!important;font-size:14px!important}.fila{height:31px!important}.fila button{font-size:14px!important}.fila small{font-size:11px!important}.hueco{width:34px!important}#arriba{margin-left:calc(10px + env(safe-area-inset-left));width:215px}#cartel{padding:6px 20px 8px!important}#puestos{grid-template-columns:124px;gap:5px;top:8px}.mejora{padding:5px 14px;font-size:17px;gap:1px;width:152px}.mejora small{font-size:15px}#pie{bottom:8px}#cartel h1{font-size:22px!important}#cartel p{font-size:16px!important;margin:0!important}}
   #sigue:active,#deshacer:active,#menuB button:active,.mejora:active{transform:translateY(3px);box-shadow:none}
   .et{position:absolute;left:0;top:0;white-space:nowrap;font-size:20px;text-shadow:0 2px 3px #000,0 0 6px #000}.et.vale{color:#ffd27a;font-size:24px}.et.novale{color:#9aa0a5;opacity:.75}.et.casa{opacity:.6}.muchas .et{font-size:16px}
   @media (pointer:coarse){#razas{left:auto;right:calc(18px + env(safe-area-inset-right));bottom:calc(154px + env(safe-area-inset-bottom));transform:none;display:grid;grid-template-columns:62px;gap:6px}.raza{width:62px;height:62px}.raza img{height:100%}.raza span{display:none}#razas.muchos{grid-template-columns:52px 52px}#razas.muchos .raza{width:52px;height:52px}}
@@ -77,6 +77,6 @@
 <div id="menu" hidden><div class="tabla"><h1 id="menuT"></h1><p id="menuP"></p></div><div id="menuB"></div></div>
 <div id="carga">Encendiendo el farol</div>
 <script src="vendor/three.min.js"></script><script src="vendor/GLTFLoader.js"></script><script src="vendor/SkeletonUtils.js"></script>
-<script src="js/datos.js?v=5"></script><script src="js/render.js?v=5"></script><script src="js/sonido.js?v=5"></script><script src="js/modelos.js?v=5"></script><script src="js/mundo.js?v=5"></script><script src="js/efectos.js?v=5"></script><script src="js/ui.js?v=5"></script><script src="js/juego.js?v=5"></script><script src="js/puestos.js?v=5"></script><script src="js/cruce.js?v=5"></script><script src="js/main.js?v=5"></script>
+<script src="js/datos.js?v=6"></script><script src="js/render.js?v=6"></script><script src="js/sonido.js?v=6"></script><script src="js/modelos.js?v=6"></script><script src="js/mundo.js?v=6"></script><script src="js/efectos.js?v=6"></script><script src="js/ui.js?v=6"></script><script src="js/juego.js?v=6"></script><script src="js/puestos.js?v=6"></script><script src="js/cruce.js?v=6"></script><script src="js/main.js?v=6"></script>
 </body>
 </html>

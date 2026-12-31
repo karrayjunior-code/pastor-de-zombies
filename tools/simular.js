@@ -1,8 +1,9 @@
 // Simulador de partidas. Servidor en el puerto 8123.
 //   node tools/simular.js [partidas]            en qué noche pierde cada tipo de jugador y quién hace el daño
-//   node tools/simular.js [partidas] detalle [filtro]  qué gana un jugador normal al empezar con cada mejora, raza o puesto
+//   node tools/simular.js [partidas] detalle [filtro]  qué gana un jugador normal al empezar con cada mejora o raza
+//   node tools/simular.js [noches] defensas [filtro]   qué se pierde por noche (4 a 9), en comida, con cada raza en las defensas y al proteger cada zona
 // El jugador automático usa el apuntado del móvil.
-const { chromium } = require('playwright'), N = +process.argv[2] || 40, DETALLE = process.argv[3] === 'detalle', SOLO = new RegExp(process.argv[4] || ''), PAG = 4;
+const { chromium } = require('playwright'), N = +process.argv[2] || 40, MODO = process.argv[3], SOLO = new RegExp(process.argv[4] || ''), PAG = 4;
 // decide y lanza: cada cuántos segundos; distrae: parte del tiempo parado; acierta: elige bien a quién parar; cabeza: elige la raza que conviene
 const PERFILES = {
   novato: { decide: 1.1, lanza: 1.7, distrae: 0.4, acierta: 0.35, cruza: 0.5, esquiva: 0.25, construye: 0.45, cabeza: 0 },
@@ -11,36 +12,43 @@ const PERFILES = {
 };
 function juega([J, n, ini]) {   // se ejecuta en la página, sin dibujar ni animar
   requestAnimationFrame = () => 0; THREE.AnimationMixer.prototype.update = () => {}; tactil = true; Q = { part: 0, niebla: 0 }; pintaBotones = pintaAlba = etiquetas = aviso = proporciones = mueveNiebla = () => {}; const dt = 1 / 30, out = [], mezcla = a => a.sort(() => Math.random() - 0.5);
-  for (let g = 0; g < n; g++) {
+  const juegaNoche = () => {
+    let tD = 0, tL = 1.5, obj = null, quieto = false, lado = 1;
+    while (estado === 'noche') {
+      if ((tD -= dt) <= 0) {
+        tD = J.decide * rand(0.6, 1.4); quieto = Math.random() < J.distrae; lado = Math.random() < 0.5 ? 1 : -1; const bien = Math.random() < J.acierta; obj = null; let bd = 1e9;
+        for (const h of humanos) if (vivo(h)) { const d = dist(h, P) - (bien ? (h.tipo === 'piromano' || h.tipo === 'bruto' ? Math.max(0, 20 - dist(h, GRAN)) : h.huye ? 6 : h.tipo === 'cazador' ? 4 : 0) : 0); if (d < bd) { bd = d; obj = h; } }
+        if (!obj) { const s = sacos.find(s => s.st === 'suelo'); obj = s || { x: 0, z: -2, base: 1 }; }
+        for (const h of humanos) if (h.apunta > 0 && h.esq === undefined) h.esq = Math.random() < J.esquiva;
+      }
+      joy.x = joy.y = 0; const mueve = (dx, dz) => { const d = Math.hypot(dx, dz) || 1, c = Math.cos(CAM.giro), s = Math.sin(CAM.giro); joy.x = (dx * c - dz * s) / d; joy.y = (dx * s + dz * c) / d; };
+      const caz = humanos.find(h => h.apunta > 0 && h.apunta < h.H.fija + 0.1 && h.esq);
+      if (caz) mueve((P.z - caz.z) * lado, -(P.x - caz.x) * lado);
+      else if (obj && !quieto) { let dx = obj.x - P.x, dz = obj.z - P.z; const d = Math.hypot(dx, dz); if (d > (obj.tipo ? 4.5 : 0.8)) mueve(dx, dz); }
+      for (const h of humanos) if (!(h.apunta > 0)) h.esq = undefined;
+      if ((tL -= dt) <= 0 && humanos.some(h => vivo(h) && dist(h, P) < 11.5)) {
+        tL = J.lanza * rand(0.7, 1.3); if (Math.random() < J.cabeza) { const cerca = humanos.filter(h => vivo(h) && dist(h, P) < 11.5).sort((a, b) => dist(a, P) - dist(b, P))[0], grupo = humanos.filter(h => vivo(h) && dist(h, cerca) < 3.5).length, v = z => !lista(z) ? -1 : (grupo > 1 || cerca.tipo === 'bruto' ? z.R.radio + (z.R.radioFin || 0) : 6 - z.R.cd) + Math.random(); elegida = manada.indexOf([...manada].sort((a, b) => v(b) - v(a))[0]); } lanza();
+      }
+      mundoTick(dt);
+    }
+  };
+  // noches sueltas con las defensas puestas; el granero no se acaba, para contar todo lo que se pierde
+  if (ini.banco) for (let g = 0; g < n; g++) {
+    partidaNueva(); mej.plaza = 2; ponManada([...BASICOS, ...BASICOS]); corral.slice(6).forEach(z => { z.va = false; }); mej.golpe = 1; estado = 'cruce'; nNoche = 4 + g % 6;
+    for (const i of ini.banco) { const z = nuevoZombie(ini.con || BASICOS[Math.floor(Math.random() * 4)], 0, 0); corral.push(z); comida = 999; construye(i); asigna(puestos[i], z); } for (const z of dentro()) z.va = dentro().indexOf(z) < 6;
+    granero = 1e4; empiezaNoche(); const a = repartido.puesto; juegaNoche(); out.push({ granero: (1e4 - granero) * 0.35, sacos: 2 * sacos.filter(s => s.st === 'perdido').length, corral: perdida, dano: repartido.puesto - a });
+  } else for (let g = 0; g < n; g++) {
     partidaNueva(); const gr = [], cm = [], rep = [], temas = []; let caidas0 = caidas;
     if (ini.mejora) mej[ini.mejora] = 2; if (ini.raza) { ponManada([ini.raza, ini.raza, ini.raza, ini.raza]); empiezaNoche(); }
-    if (ini.puesto) { estado = 'cruce'; for (const i of [0, 3]) { const z = nuevoZombie(ini.con, 0, 0); corral.push(z); comida = 999; construye(i, ini.puesto); asigna(puestos[i], z); } comida = 0; empiezaNoche(); }
     while (estado !== 'fin') {
-      let tD = 0, tL = 1.5, obj = null, quieto = false, lado = 1; const antes = { ...repartido }; temas.push(tema.dice || 'normal');
-      while (estado === 'noche') {
-        if ((tD -= dt) <= 0) {
-          tD = J.decide * rand(0.6, 1.4); quieto = Math.random() < J.distrae; lado = Math.random() < 0.5 ? 1 : -1; const bien = Math.random() < J.acierta; obj = null; let bd = 1e9;
-          for (const h of humanos) if (vivo(h)) { const d = dist(h, P) - (bien ? (h.tipo === 'piromano' || h.tipo === 'bruto' ? Math.max(0, 20 - dist(h, GRAN)) : h.huye ? 6 : h.tipo === 'cazador' ? 4 : 0) : 0); if (d < bd) { bd = d; obj = h; } }
-          if (!obj) { const s = sacos.find(s => s.st === 'suelo'); obj = s || { x: 0, z: -2, base: 1 }; }
-          for (const h of humanos) if (h.apunta > 0 && h.esq === undefined) h.esq = Math.random() < J.esquiva;
-        }
-        joy.x = joy.y = 0; const mueve = (dx, dz) => { const d = Math.hypot(dx, dz) || 1, c = Math.cos(CAM.giro), s = Math.sin(CAM.giro); joy.x = (dx * c - dz * s) / d; joy.y = (dx * s + dz * c) / d; };
-        const caz = humanos.find(h => h.apunta > 0 && h.apunta < h.H.fija + 0.1 && h.esq);
-        if (caz) mueve((P.z - caz.z) * lado, -(P.x - caz.x) * lado);
-        else if (obj && !quieto) { let dx = obj.x - P.x, dz = obj.z - P.z; const d = Math.hypot(dx, dz); if (d > (obj.tipo ? 4.5 : 0.8)) mueve(dx, dz); }
-        for (const h of humanos) if (!(h.apunta > 0)) h.esq = undefined;
-        if ((tL -= dt) <= 0 && humanos.some(h => vivo(h) && dist(h, P) < 11.5)) {
-          tL = J.lanza * rand(0.7, 1.3); if (Math.random() < J.cabeza) { const cerca = humanos.filter(h => vivo(h) && dist(h, P) < 11.5).sort((a, b) => dist(a, P) - dist(b, P))[0], grupo = humanos.filter(h => vivo(h) && dist(h, cerca) < 3.5).length, v = z => !lista(z) ? -1 : (grupo > 1 || cerca.tipo === 'bruto' ? z.R.radio + (z.R.radioFin || 0) : 6 - z.R.cd) + Math.random(); elegida = manada.indexOf([...manada].sort((a, b) => v(b) - v(a))[0]); } lanza();
-        }
-        mundoTick(dt);
-      }
+      const antes = { ...repartido }; temas.push(tema.dice || 'normal'); juegaNoche();
       gr.push(Math.round(granero)); cm.push(ganada + 2 * sacos.filter(s => s.st !== 'perdido').length); rep.push(Object.fromEntries(Object.keys(repartido).map(k => [k, repartido[k] - antes[k]]))); if (estado !== 'cruce') break;
       if (ini.raza) { const s = corral.pop(); quita(s); const z = nuevoZombie(ini.raza, 0, 0); z.va = false; corral.push(z); rellena(); }
       for (const z of corral) z.llega = 0;
       if (!ini.raza) for (const a of dentro()) { const b = dentro().find(b => b !== a && cruceDe(a.raza, b.raza)); if (b && Math.random() < J.cruza * (dentro().length > 4 ? 1 : 0.4)) { cruza(a, b); for (let i = 0; i < 60; i++) mundoTick(dt); break; } }
       if (granero < 70) ofertas.forEach((o, i) => o.k === 'granero' && compra(i));
-      for (const q of mezcla([0, 1, 2, 'torre', 'muro'])) { if (typeof q === 'number') compra(q); else { const p = puestos.find(p => !p.tipo); if (p && puestos.every(p => !p.tipo || p.en) && dentro().length > 3 && Math.random() < J.construye) construye(p.i, q); } }
-      for (const p of puestos) if (p.tipo && !p.en && dentro().length > 3) asigna(p, mezcla(dentro()).sort((a, b) => a.va - b.va)[0]);
+      for (const q of mezcla([0, 1, 2, 'pon', 'pon'])) { if (typeof q === 'number') compra(q); else { const p = mezcla(puestos.filter(p => !p.hecha))[0]; if (p && puestos.every(p => !p.hecha || p.en) && dentro().length > 3 && Math.random() < J.construye) construye(p.i); } }
+      for (const p of puestos) if (p.hecha && !p.en && dentro().length > 3) asigna(p, mezcla(dentro()).sort((a, b) => a.va - b.va)[0]);
       siguienteNoche();
     }
     const f = { noche: granero > 0 ? 11 : nNoche, gr, cm, rep, temas, mej: { ...mej }, puestos: puestos.filter(p => p.en).length, caidas: caidas - caidas0 }; out.push(f);
@@ -52,8 +60,11 @@ const media = v => v.reduce((a, x) => a + x, 0) / (v.length || 1);
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const pags = await Promise.all(Array.from({ length: PAG }, async () => { const p = await b.newPage({ viewport: { width: 200, height: 200 } }); p.on('pageerror', e => { console.error(e); process.exit(1); }); await p.goto('http://localhost:8123/'); await p.waitForFunction(() => estado === 'noche', null, { timeout: 60000 }); return p; }));
   const corre = async (J, ini = {}) => (await Promise.all(pags.map(p => p.evaluate(juega, [J, Math.ceil(N / PAG), ini])))).flat();
-  if (DETALLE) {
-    const casos = [['nada', {}], ...['plaza', 'golpe', 'recarga', 'vida', 'vara'].map(m => ['mejora ' + m, { mejora: m }]), ...['hinchado', 'corredor', 'escupidor', 'explosivo'].map(r => ['solo ' + r, { raza: r }]), ...['torre', 'muro'].flatMap(t => ['hinchado', 'corredor', 'escupidor', 'explosivo'].map(r => [`2 ${t} ${r}`, { puesto: t, con: r }]))];
+  if (MODO === 'defensas') {
+    const casos = [['nada', { banco: [] }], ...['Sacos', 'Granero', 'Corral'].map((z, i) => ['zona ' + z, { banco: [2 * i, 2 * i + 1] }]), ...['catapulta', 'cerca'].flatMap((t, i) => ['hinchado', 'corredor', 'escupidor', 'explosivo', 'bola', 'toro'].map(r => [`${t} ${r}`, { banco: [i, 2 + i, 4 + i], con: r }]))]; let nada = 0;
+    for (const [nombre, ini] of casos.filter(c => c[0] === 'nada' || SOLO.test(c[0]))) { const r = await corre(PERFILES.normal, ini), q = k => media(r.map(x => x[k])), t = r.map(x => x.granero + x.sacos + x.corral), m = media(t); nada = nada || m; console.log(nombre.padEnd(20), 'pierde', m.toFixed(1), '±', Math.sqrt(media(t.map(x => (x - m) ** 2)) / t.length).toFixed(1), 'evita', (nada - m).toFixed(1).padStart(5), '| granero', q('granero').toFixed(1), 'sacos', q('sacos').toFixed(1), 'corral', q('corral').toFixed(1), '| daño', Math.round(q('dano'))); }
+  } else if (MODO === 'detalle') {
+    const casos = [['nada', {}], ...['plaza', 'golpe', 'recarga', 'vida', 'vara'].map(m => ['mejora ' + m, { mejora: m }]), ...['hinchado', 'corredor', 'escupidor', 'explosivo'].map(r => ['solo ' + r, { raza: r }])];
     for (const [nombre, ini] of casos.filter(c => SOLO.test(c[0]))) { const r = await corre(PERFILES.normal, ini), ns = r.map(x => x.noche), m = media(ns), e = Math.sqrt(media(ns.map(x => (x - m) ** 2)) / ns.length); console.log(nombre.padEnd(20), 'noche media', m.toFixed(1), '±', e.toFixed(1)); }
   } else for (const k in PERFILES) {
     const r = await corre(PERFILES[k]), ns = r.map(x => x.noche).sort((a, b) => a - b), med = (f, i) => { const v = r.filter(x => x[f][i] !== undefined); return v.length ? Math.round(media(v.map(x => x[f][i]))) : '-'; };
