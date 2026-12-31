@@ -1,5 +1,7 @@
 // Reglas de la noche: pastor, manada, lanzamientos y humanos.
 let estado = 'carga', reloj = 0, tNoche = 0, nNoche = 1, granero = GRANERO.vida, tSale = 0, manada = [], humanos = [], elegida = 0, lanzados = 0, vencidos = 0;
+let corral = [], comida = 0, ganada = 0;           // corral: todos tus zombies; manada: los que salen esta noche
+const mej = {}; const plazas = () => PARTIDA.plazas + mej.plaza;
 let robos = 0, tSecu = Infinity;
 let P = null;                                  // pastor
 const mira = { x: 0, z: -5 };                  // punto del suelo al que apunta el ratón
@@ -11,12 +13,16 @@ const vivo = h => h.vida > 0;
 
 // ---------- Manada ----------
 function nuevoZombie(raza, x, z) {
-  const u = creaZombie(raza), o = { raza, R: RAZAS[raza], u, x, z, y: 0, ry: 0, st: 'manada', cd: 0, cdMax: 1, mord: 0, t: 0 };
+  const u = creaZombie(raza), o = { raza, R: RAZAS[raza], u, x, z, y: 0, ry: 0, st: 'manada', cd: 0, cdMax: 1, mord: 0, t: 0, va: true, vida: 1 };
   scene.add(u.root); return o;
 }
-function ponManada(razas) {
-  for (const z of manada) scene.remove(z.u.root);
-  manada = razas.map((r, i) => nuevoZombie(r, P.x + (i - 1.5) * 1.2, P.z + 1.8)); elegida = 0; pintaBotones();
+function quita(z) { scene.remove(z.u.root); z.u.mat.dispose(); z.u.m.traverse(o => o.skeleton && o.skeleton.dispose()); if (z.aro) { scene.remove(z.aro); z.aro.material.dispose(); } }
+function ponManada(razas) { corral.forEach(quita); corral = razas.map(r => nuevoZombie(r, 0, 0)); sitios(); }
+const vidaMax = z => z.R.vida * (1 + MEJORAS.vida.valor * mej.vida);
+const fuerza = () => 1 + MEJORAS.golpe.valor * mej.golpe;
+function hiere(z, n) {   // sin vida no se pierde: descansa en el corral hasta el alba
+  z.vida -= n; polvo(z.x, z.z, 2, { s: 0.14, vel: 2, y: 1 }); SND.play('golpe', 0.4); if (z.vida > 0) return;
+  z.vida = 0; polvo(z.x, z.z, 10); z.st = 'descansa'; z.x = z.cx; z.z = z.cz; anima(z.u, 'Idle', 0.5); aviso(`${z.R.nombre} descansa hasta el alba`, 1.8); sigueLista(); pintaBotones();
 }
 const lista = z => z && z.st === 'manada' && z.cd <= 0;
 function sigueLista() { for (let i = 0; i < manada.length; i++) { const j = (elegida + i) % manada.length; if (lista(manada[j])) { elegida = j; return; } } }
@@ -46,14 +52,14 @@ function lanza() {
 function dana(h, n, dx, dz, emp) {
   if (!vivo(h)) return; h.vida -= n; h.flash = 0.1;
   const l = Math.hypot(dx, dz) || 1; h.kx += dx / l * emp; h.kz += dz / l * emp; if (emp > 6) h.tumba = Math.max(h.tumba, 0.55);
-  if (h.vida <= 0) { vencidos++; suelta(h); anima(h.u, 'Death', 1.2, true); h.fin = 1.3; h.kx *= 1.3; h.kz *= 1.3; polvo(h.x, h.z, 6, { s: 0.2 }); }
+  if (h.vida <= 0) { vencidos++; ganada += h.H.comida; suelta(h); anima(h.u, 'Death', 1.2, true); h.fin = 1.3; h.kx *= 1.3; h.kz *= 1.3; polvo(h.x, h.z, 6, { s: 0.2 }); }
   else if (emp > 2) { anima(h.u, 'HitReact', 1.4, true); h.anim = 0.35; }
 }
-function enArea(x, z, r, n, emp) { let c = 0; for (const h of humanos) if (vivo(h)) { const d = Math.hypot(h.x - x, h.z - z); if (d < r + 0.4) { dana(h, n * (1 - 0.35 * d / r), h.x - x, h.z - z, emp); c++; } } return c; }
+function enArea(x, z, r, n, emp) { n *= fuerza(); let c = 0; for (const h of humanos) if (vivo(h)) { const d = Math.hypot(h.x - x, h.z - z); if (d < r + 0.4) { dana(h, n * (1 - 0.35 * d / r), h.x - x, h.z - z, emp); c++; } } return c; }
 function explota(x, z, r, n, emp) { enArea(x, z, r, n, emp); onda(x, z, r, 0xffa050); polvo(x, z, 34, { color: 0xff8a3a, vel: 10, sube: 6, s: 0.36, dur: 0.8 }); polvo(x, z, 14, { color: 0x55504a, vel: 5, sube: 5, s: 0.5, dur: 1.1, g: 2 }); destello.position.set(x, 1.6, z); destello.intensity = 5; golpeSeco(1.5); SND.play('explota'); }
 
 function cae(z) {
-  const R = z.R; z.x = z.x1; z.z = z.z1; z.y = 0; z.st = 'efecto'; z.t = 0; z.dados = new Set(); z.cd = z.cdMax = R.cd; SND.play('cencerro', 0.8);
+  const R = z.R; z.x = z.x1; z.z = z.z1; z.y = 0; z.st = 'efecto'; z.t = 0; z.dados = new Set(); z.cd = z.cdMax = R.cd * MEJORAS.recarga.valor ** mej.recarga; SND.play('cencerro', 0.8);
   if (R.efecto === 'explota') { explota(z.x, z.z, R.radio, R.golpe, R.empuje); z.st = 'recompone'; z.u.root.visible = false; return; }
   polvo(z.x, z.z, R.efecto === 'aplasta' ? 26 : 12, { vel: R.efecto === 'aplasta' ? 8 : 5 }); onda(z.x, z.z, R.radio);
   const n = enArea(z.x, z.z, R.radio, R.golpe, R.empuje); SND.play(R.efecto === 'charco' ? 'charco' : 'cae', R.efecto === 'aplasta' ? 1.2 : 0.8); if (n) SND.play('golpe');
@@ -73,7 +79,7 @@ function efecto(z, dt) {
   for (const h of humanos) if (vivo(h) && dist(h, z) < R.radio) {
     if (R.efecto === 'embiste') { h.x = z.x + z.dx * 1.1 + (h.x - z.x) * 0.3; h.z = z.z + z.dz * 1.1 + (h.z - z.z) * 0.3; h.tumba = 0.4; }   // el Toro los lleva por delante
     if (z.dados.has(h)) continue; z.dados.add(h);
-    dana(h, R.golpe, z.dx + (h.x - z.x) * 0.6, z.dz + (h.z - z.z) * 0.6, R.empuje); SND.play('golpe'); golpeSeco(0.6);
+    dana(h, R.golpe * fuerza(), z.dx + (h.x - z.x) * 0.6, z.dz + (h.z - z.z) * 0.6, R.empuje); SND.play('golpe'); golpeSeco(0.6);
     if (R.efecto === 'rueda' && --z.reb >= 0) {   // la Bola rebota hacia el siguiente
       let b = null, bd = 9; for (const o of humanos) if (vivo(o) && !z.dados.has(o) && dist(o, z) < bd) { bd = dist(o, z); b = o; }
       const a = b ? Math.atan2(b.x - z.x, b.z - z.z) : Math.atan2(z.dx, z.dz) + rand(-1.2, 1.2); z.dx = Math.sin(a); z.dz = Math.cos(a); break;
@@ -99,14 +105,15 @@ function mueveZombie(z, i, dt) {
     else { u.m.position.set(0, 0, 0); if (R.efecto === 'embiste') u.m.rotation.x = 0.35; }
   } else if (z.st === 'recompone') {
     z.t += dt; u.m.position.set(0, 0, 0); if (z.t > 0.6) { if (!u.root.visible) { u.root.visible = true; anima(u, 'Idle'); polvo(z.x, z.z, 8, { color: 0xff9a5a, vel: 2 }); } esc = Math.min(1, (z.t - 0.6) / 0.35); if (esc >= 1) z.st = 'manada'; } else return;
-  } else if (z.st === 'robado') { sombra(z.x, z.z, 0.4); return; }   // lo mueve el ladrón
+  } else if (z.st === 'descansa') { coloca(z); sombra(z.x, z.z, 0.55); return; }
+  else if (z.st === 'robado') { sombra(z.x, z.z, 0.4); return; }   // lo mueve el ladrón
   else {
     u.m.position.set(0, 0, 0);
     // la manada: va con el pastor y muerde a lo que se acerque
     let obj = null, bd = 5.5 + (R.alcance > 3 ? 2 : 0); if (estado === 'noche' && dist(z, P) < 9) for (const h of humanos) if (vivo(h) && dist(h, P) < 9) { const d = dist(h, z); if (d < bd) { bd = d; obj = h; } }
     z.mord -= dt; let tx, tz, para;
     if (obj) { tx = obj.x; tz = obj.z; para = R.alcance * 0.8; }
-    else { const a = P.ry + Math.PI + (i - (manada.length - 1) / 2) * 0.75; tx = P.x + Math.sin(a) * 2.1; tz = P.z + Math.cos(a) * 2.1; para = 0.5; }
+    else { const f = Math.floor(i / 4), n = Math.min(4, manada.length - f * 4), a = P.ry + Math.PI + (i % 4 - (n - 1) / 2) * (0.75 - f * 0.12), q = 2.1 + f * 1.2; tx = P.x + Math.sin(a) * q; tz = P.z + Math.cos(a) * q; para = 0.5; }   // filas de 4
     const dx = tx - z.x, dz = tz - z.z, d = Math.hypot(dx, dz), v = R.vel * (d > 5 ? 1.35 : 1);
     if (obj && d < R.alcance && z.mord <= 0) { z.mord = R.cada; anima(u, 'Punch', 1.6, true); z.anim = 0.4; if (R.alcance > 3) { escupitajos.push({ x: z.x, z: z.z, h: obj, n: R.dano, t: 0 }); SND.play('escupe'); } else { dana(obj, R.dano, dx, dz, 1.5); SND.play('muerde'); } }
     if (d > para) { const m = Math.min(v * dt, d - para * 0.8); z.x += dx / d * m; z.z += dz / d * m; gira(z, dx, dz, dt); } else if (obj) gira(z, dx, dz, dt);
@@ -144,7 +151,7 @@ function mueveHumano(h, dt) {
   const u = h.u; h.flash -= dt; u.mat.emissive.setHex(h.flash > 0 ? 0x8a8a8a : 0);
   h.x += h.kx * dt; h.z += h.kz * dt; const fr = Math.exp(-5 * dt); h.kx *= fr; h.kz *= fr;
   if (h.fin > 0) { h.fin -= dt; coloca(h); u.root.scale.setScalar(clamp(h.fin * 3, 0.01, 1)); if (h.fin <= 0) { polvo(h.x, h.z, 5, { s: 0.2, vel: 2 }); fuera(h); } return; }
-  h.tumba -= dt; h.anim -= dt; let fren = 1; for (const c of discos) if (c.tipo === 'charco' && Math.hypot(h.x - c.x, h.z - c.z) < c.r) { fren = c.R.frena; if (h.vida <= c.R.dps * dt) dana(h, 99, h.x - c.x, h.z - c.z, 3); else h.vida -= c.R.dps * dt; }
+  h.tumba -= dt; h.anim -= dt; let fren = 1; for (const c of discos) if (c.tipo === 'charco' && Math.hypot(h.x - c.x, h.z - c.z) < c.r) { fren = c.R.frena; const q = c.R.dps * fuerza() * dt; if (h.vida <= q) dana(h, 99, h.x - c.x, h.z - c.z, 3); else h.vida -= q; }
   if (!vivo(h)) return;
   let tx, tz, v = h.H.vel * (1 + (nNoche - 1) * 0.04); h.vx = h.vz = 0;
   if (h.huye) {   // con lo robado a cuestas
@@ -168,6 +175,8 @@ function mueveHumano(h, dt) {
   if (h.tumba <= 0 && v > 0 && d > 0.1) { h.vx = dx / d * v * fren; h.vz = dz / d * v * fren; h.x += h.vx * dt; h.z += h.vz * dt; gira(h, dx, dz, dt); if (h.anim <= 0) anima(u, 'Run', v * fren / 3.6); }
   for (const o of humanos) if (o !== h && vivo(o)) { const q = dist(o, h); if (q < 0.9 && q > 0.001) { h.x += (h.x - o.x) / q * 2 * dt; h.z += (h.z - o.z) / q * 2 * dt; } }
   if (h.dentro) { choca(h, 0.4); if (!h.huye) { h.x = clamp(h.x, -LIM, LIM); h.z = clamp(h.z, -LIM, LIM); } }
+  // pirómano y secuestrador se defienden de la manada; el ladrón nunca la toca
+  if (h.H.golpe && !h.presa && h.tumba <= 0 && (h.pega = (h.pega || 0) - dt) <= 0) { const z = manada.find(z => z.st === 'manada' && dist(z, h) < 1.7); if (z) { h.pega = 1; h.anim = 0.5; gira(h, z.x - h.x, z.z - h.z, 1); anima(u, 'Slash', 1.6, true); hiere(z, h.H.golpe); } }
   coloca(h); sombra(h.x, h.z, 0.5);
   if (h.saco) { h.saco.m.position.set(h.x, 1.6, h.z); h.saco.m.rotation.set(0, h.ry, 0); }
   if (h.presa) { const z = h.presa; z.x = h.x; z.z = h.z; z.u.root.position.set(h.x, 1.75, h.z); z.u.root.rotation.set(0, h.ry + Math.PI / 2, 0); z.u.m.rotation.x = -Math.PI / 2; z.u.m.position.set(0, 0, 0.8); }
@@ -187,19 +196,23 @@ function muevePastor(dt) {
   if (l > 0.12) { P.x += dx * PASTOR.vel * dt; P.z += dz * PASTOR.vel * dt; gira(P, dx, dz, dt); }
   choca(P, 0.45); P.x = clamp(P.x, -LIM, LIM); P.z = clamp(P.z, -LIM, LIM);
   if (P.cd <= 0) { let b = null, bd = PASTOR.varaRadio; for (const h of humanos) if (vivo(h) && dist(h, P) < bd) { bd = dist(h, P); b = h; }
-    if (b) { P.cd = PASTOR.varaCd; P.anim = 0.42; P.ry = Math.atan2(b.x - P.x, b.z - P.z); anima(P.u, 'Slash', 1.9, true); SND.play('vara'); for (const h of humanos) if (vivo(h) && dist(h, P) < PASTOR.varaRadio + 0.3) dana(h, PASTOR.vara, h.x - P.x, h.z - P.z, PASTOR.varaEmpuje); golpeSeco(0.35); } }
+    if (b) { P.cd = PASTOR.varaCd; P.anim = 0.42; P.ry = Math.atan2(b.x - P.x, b.z - P.z); anima(P.u, 'Slash', 1.9, true); SND.play('vara'); for (const h of humanos) if (vivo(h) && dist(h, P) < PASTOR.varaRadio + 0.3) dana(h, PASTOR.vara * (1 + MEJORAS.vara.valor * mej.vara), h.x - P.x, h.z - P.z, PASTOR.varaEmpuje); golpeSeco(0.35); } }
   for (const s of sacos) if (s.st === 'suelo' && dist(s, P) < SACOS.recoge) { guardaSaco(s); SND.play('saco'); polvo(P.x, P.z, 5, { s: 0.16, vel: 2 }); aviso('Saco recuperado', 1.2); }
   if (P.anim <= 0) anima(P.u, l > 0.12 ? 'Run' : 'Idle', l > 0.12 ? 1.35 : 1);
   coloca(P); sombra(P.x, P.z, 0.55); farol.position.set(P.x, 2.4, P.z);
 }
 
 // ---------- La noche ----------
-function empiezaNoche(razas) {
+function partidaNueva() { nNoche = 1; comida = 0; granero = GRANERO.vida; for (const k in MEJORAS) mej[k] = 0; ponManada(BASICOS); empiezaNoche(); }
+function empiezaNoche() {
   for (const h of [...humanos]) fuera(h); for (const e of escupitajos) scene.remove(e.m); escupitajos.length = 0;
   for (const c of discos) c.t = c.d;
-  P.x = 0; P.z = 0.5; P.ry = 0; granero = GRANERO.vida; tNoche = 0; tSale = 3; tSecu = nNoche >= NOCHE.secuestradorDesde ? rand(20, 45) : Infinity; sacos.forEach(guardaSaco); vencidos = 0; ponManada(razas); ponLuz(0); estado = 'noche'; CAM.modo = 'pastor';
-  $('cruce').hidden = true; $('hud').hidden = false; $('lanzar').hidden = !tactil; $('razas').hidden = false;
-  aviso(lanzados ? `Noche ${nNoche}` : tactil ? 'Pulsa LANZAR para tirar un zombie' : 'Haz clic para lanzar un zombie', lanzados ? 2 : 99);
+  P.x = 0; P.z = 0.5; P.ry = 0; tNoche = ganada = 0; tSale = 3; tSecu = nNoche >= NOCHE.secuestradorDesde ? rand(20, 45) : Infinity; sacos.forEach(guardaSaco); vencidos = 0; ponLuz(0);
+  manada = corral.filter(z => z.va); elegida = 0; for (const z of corral) { reposa(z); z.vida = vidaMax(z); z.x = z.cx; z.z = z.cz; z.st = 'descansa'; }
+  manada.forEach((z, i) => { z.st = 'manada'; z.x = P.x + (i % 4 - 1.5) * 1.2; z.z = P.z + 1.8 + Math.floor(i / 4) * 1.2; }); pintaBotones();
+  estado = 'noche'; CAM.modo = 'pastor';
+  $('cruce').hidden = true; $('nn').textContent = `Noche ${nNoche}`; $('hud').hidden = false; $('lanzar').hidden = !tactil; $('razas').hidden = false;
+  aviso(lanzados ? `Noche ${nNoche} de ${PARTIDA.noches}` : tactil ? 'Pulsa LANZAR para tirar un zombie' : 'Haz clic para lanzar un zombie', lanzados ? 2 : 99);
 }
 function mueveNoche(dt) {
   const lleno = humanos.length >= NOCHE.vivos(nNoche); tNoche += dt; if (!lleno) tSale -= dt;   // la pausa cuenta desde que hay sitio
@@ -210,11 +223,13 @@ function mueveNoche(dt) {
 function mundoTick(dt) {   // un paso de simulación, sin dibujar
   reloj += dt; somI = 0;
   if (estado === 'noche') mueveNoche(dt);
-  if (estado !== 'cruce') muevePastor(dt);
-  if (estado === 'cruce') mueveCruce(dt); else manada.forEach((z, i) => z.st !== 'perdido' && mueveZombie(z, i, dt));
+  if (estado === 'noche') muevePastor(dt);
+  if (estado === 'cruce') mueveCruce(dt);
+  else { manada.forEach((z, i) => z.st !== 'perdido' && mueveZombie(z, i, dt)); for (const z of corral) if (!z.va) { coloca(z); sombra(z.x, z.z, 0.55); } }
+  if (estado === 'fin' && granero <= 0) polvo(GRAN.x + rand(-3.5, 3.5), GRAN.z + rand(-3, 4.5), 2, { color: 0xff7a22, vel: 1, sube: 6, s: 0.6, g: -1.5, dur: 1.2, y: rand(1, 5) });
   for (const h of [...humanos]) mueveHumano(h, dt);
   mueveEscupitajos(dt); mueveEfectos(dt); mueveNiebla(dt);
   for (; somI < SOMN;) sombra(0, 0, 0);
   sombras.instanceMatrix.needsUpdate = true;
-  for (const o of [P, ...manada, ...humanos]) o.u.mix.update(dt); for (const z of manada) proporciones(z.u);
+  for (const o of [P, ...corral, ...humanos]) o.u.mix.update(dt); for (const z of corral) proporciones(z.u);
 }

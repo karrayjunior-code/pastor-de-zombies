@@ -26,17 +26,17 @@ addEventListener('keydown', e => {
   if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
   if (e.repeat) return; teclas[e.code] = true;
   if (e.code === 'Space') { if (e.target !== document.body) e.target.blur(); lanza(); }
-  if (/^Digit[1-4]$/.test(e.code)) elige(+e.code[5] - 1);
+  if (/^Digit\d$/.test(e.code)) elige((+e.code[5] + 9) % 10);
 });
 addEventListener('keyup', e => { teclas[e.code] = false; }); addEventListener('blur', () => { for (const k in teclas) teclas[k] = false; hideJoy(); });
 addEventListener('wheel', e => { if (estado === 'noche') { const n = manada.length; elige((elegida + (e.deltaY > 0 ? 1 : n - 1)) % n); } }, { passive: true });
 addEventListener('contextmenu', e => e.preventDefault());
 $('lanzar').addEventListener('pointerdown', e => { e.preventDefault(); modoTactil(e.pointerType !== 'mouse'); lanza(); });
-function elige(i) { if (estado === 'noche' && manada[i] && manada[i].st !== 'perdido') { elegida = i; SND.play('cencerro', 0.5); } }
+function elige(i) { if (estado === 'noche' && manada[i] && manada[i].st !== 'perdido' && manada[i].st !== 'descansa') { elegida = i; SND.play('cencerro', 0.5); } }
 
 function pintaBotones() {
-  $('razas').innerHTML = manada.map((z, i) => `<button class="raza" data-i="${i}" aria-label="${z.R.nombre}"><img src="${RETRATO[z.raza]}" alt=""><i></i><b>${i + 1}</b><span>${z.R.nombre}</span></button>`).join('');
-  manada.forEach((z, i) => { z.bt = $('razas').children[i]; z.cap = z.bt.children[1]; });
+  $('razas').innerHTML = manada.map((z, i) => `<button class="raza" data-i="${i}" aria-label="${z.R.nombre}"><img src="${RETRATO[z.raza]}" alt=""><i></i><u><s></s></u><b>${i + 1}</b><span>${z.R.nombre}</span></button>`).join('');
+  manada.forEach((z, i) => { z.bt = $('razas').children[i]; z.cap = z.bt.children[1]; z.pv = z.bt.children[2].firstChild; }); $('razas').className = manada.length > 5 ? 'muchos' : '';
 }
 $('razas').addEventListener('pointerdown', e => { const b = e.target.closest('.raza'); if (b) { e.preventDefault(); elige(+b.dataset.i); } });
 let avisoT = 0; function aviso(t, s = 2) { $('aviso').textContent = t; $('aviso').classList.toggle('ve', !!t); avisoT = t ? s : 0; }
@@ -45,6 +45,6 @@ function pintaHud(dt) {
   if (estado !== 'noche') return;
   $('luna').style.width = clamp(tNoche / NOCHE.dura, 0, 1) * 100 + '%'; $('gran').style.width = granero + '%'; const ns = sacos.filter(s => s.st === 'monton').length; $('sacos').style.width = ns / SACOS.n * 100 + '%'; $('hudS').classList.toggle('arde', humanos.some(h => h.saco));
   $('hudG').classList.toggle('arde', humanos.some(h => vivo(h) && h.tipo === 'piromano' && dist(h, GRAN) < GRAN.r + 1.2));
-  manada.forEach((z, i) => { z.bt.className = 'raza' + (i === elegida ? ' sel' : '') + (lista(z) ? '' : ' no') + (z.st === 'robado' || z.st === 'perdido' ? ' ido' : ''); z.cap.style.transform = `scaleY(${lista(z) ? 0 : z.cd > 0 ? z.cd / z.cdMax : 1})`; });
+  manada.forEach((z, i) => { z.bt.className = 'raza' + (i === elegida ? ' sel' : '') + (lista(z) ? '' : ' no') + (z.st === 'robado' || z.st === 'perdido' || z.st === 'descansa' ? ' ido' : ''); z.pv.style.width = z.vida / vidaMax(z) * 100 + '%'; z.cap.style.transform = `scaleY(${lista(z) ? 0 : z.cd > 0 ? z.cd / z.cdMax : 1})`; });
   $('lanzar').classList.toggle('no', !manada.some(lista));
 }

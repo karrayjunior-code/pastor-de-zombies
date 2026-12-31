@@ -9,10 +9,10 @@ async function prueba(nombre, opts) {
   if (opts.hasTouch) await p.locator('#lanzar').tap(); else await p.mouse.click(opts.viewport.width * 0.6, opts.viewport.height * 0.35);
   assert.equal(await p.evaluate(() => lanzados), 1, 'el control no lanza'); await foto('2-vuelo');
   // cada raza hace daño y vuelve a la manada
-  const r = await p.evaluate(() => { const out = {}, t = tactil; requestAnimationFrame = () => 0; tactil = true;
-    for (const k in RAZAS) { empiezaNoche([k]); for (const h of [...humanos]) fuera(h); tSale = 99; sale('piromano', HUECOS[0]); const h = humanos[0]; Object.assign(h, { x: 4, z: 6, dentro: true }); lanza(); let vuelve = 0; for (let i = 0; i < 600 && !vuelve; i++) { mundoTick(1 / 60); if (lista(manada[0])) vuelve = i / 60; } out[k] = { vida: Math.round(h.vida), vuelve: +vuelve.toFixed(1) }; }
+  const r = await p.evaluate(() => { const out = {}, t = tactil; requestAnimationFrame = () => 0; tactil = true; const noche = rs => { granero = 100; ponManada(rs); empiezaNoche(); };
+    for (const k in RAZAS) { noche([k]); for (const h of [...humanos]) fuera(h); tSale = 99; sale('piromano', HUECOS[0]); const h = humanos[0]; Object.assign(h, { x: 4, z: 6, dentro: true }); lanza(); let vuelve = 0; for (let i = 0; i < 600 && !vuelve; i++) { mundoTick(1 / 60); if (lista(manada[0])) vuelve = i / 60; } out[k] = { vida: Math.round(h.vida), vuelve: +vuelve.toFixed(1) }; }
     // el charco derriba del todo y un ladrón que escapa se lleva el zombie hasta el alba
-    const uno = (tipo, o) => { empiezaNoche(['hinchado']); for (const h of [...humanos]) fuera(h); tSale = 99; sale(tipo, HUECOS[0]); return Object.assign(humanos[0], { dentro: true }, o); };
+    const uno = (tipo, o) => { noche(['hinchado']); for (const h of [...humanos]) fuera(h); tSale = 99; sale(tipo, HUECOS[0]); return Object.assign(humanos[0], { dentro: true }, o); };
     uno('piromano', { x: 12, z: 12, vida: 5 }); charco(12, 12, RAZAS.escupidor); for (let i = 0; i < 200; i++) mundoTick(1 / 60); out.charco = humanos.length;
     const l = uno('secuestrador', { x: -9, z: -14 }); P.z = 15; roba(l, manada[0]); for (let i = 0; i < 400; i++) mundoTick(1 / 60); out.escapa = [manada[0].st, humanos.length]; termina(true); out.escapa.push(manada[0].st);
     // el ladrón roba un saco y no toca a la manada; al caer, el pastor lo recupera pasando por encima
@@ -20,24 +20,38 @@ async function prueba(nombre, opts) {
     const s = f.saco; out.saco = [manada[0].st, s && s.st]; dana(f, 99, 0, 1, 0); out.saco.push(s.st); P.x = s.x; P.z = s.z; mundoTick(1 / 60); out.saco.push(s.st);
     const g = uno('ladron', { x: -9, z: -14 }); P.x = 12; P.z = 12; roba(g, sacos[0]); for (let i = 0; i < 400; i++) mundoTick(1 / 60); out.saco.push(sacos[0].st, humanos.length);
     // cualquier raza derriba a cualquiera con 2 lanzamientos como mucho (sin mordiscos ni vara)
+    // sin vida, un zombie descansa y vuelve al amanecer; perder un saco es comida que no se cobra
+    uno('ladron', {}); hiere(manada[0], 999); out.vida = [manada[0].st, lista(manada[0])]; sacos[0].st = 'perdido'; ganada = 7; comida = 0; termina(true); out.vida.push(corral[0].st, comida, corral.length);
+    // compras: suben de precio y cambian lo que dicen
+    comida = 999; ofertas = [{ k: 'plaza' }, { k: 'granero' }, { k: 'golpe' }]; granero = 30; const p0 = precio('plaza'); compra(0); compra(1); compra(2); out.compra = [plazas(), granero, precio('plaza') > p0, compra(0), fuerza() > 1]; for (const k in mej) mej[k] = 0;
+    nNoche = 10; termina(true); out.fin = [estado, $('titulo').textContent, $('sigue').textContent]; partidaNueva(); out.fin.push(nNoche, manada.length, comida);
     out.tiros = {}; for (const k in RAZAS) for (const t in HUMANOS) { const h = uno(t, { x: 12, z: 6 }); h.H = { ...h.H, vel: 0 }; tactil = true; let n = 0; for (let i = 0; i < 1500 && vivo(h); i++) { const z = manada[0]; z.mord = P.cd = 99; h.t = -99; P.x = 6; P.z = 6; if (lista(z)) { lanza(); n++; } mundoTick(1 / 60); } out.tiros[k + '-' + t] = vivo(h) ? 99 : n; }
     tactil = t; return out; });
   assert.equal(r.charco, 0, 'humano congelado en el charco'); assert.deepEqual(r.escapa, ['perdido', 0, 'corral']); assert.deepEqual(r.saco, ['manada', 'cargado', 'suelo', 'monton', 'perdido', 0]);
-  const malos = Object.entries(r.tiros).filter(e => e[1] > 2); assert.deepEqual(malos, [], 'más de 2 lanzamientos: ' + malos.join(' ')); for (const k of ['charco', 'escapa', 'saco', 'tiros']) delete r[k];
+  const malos = Object.entries(r.tiros).filter(e => e[1] > 2); assert.deepEqual(malos, [], 'más de 2 lanzamientos: ' + malos.join(' ')); assert.deepEqual(r.vida, ['descansa', false, 'corral', 17, 2]); assert.deepEqual(r.compra, [5, 70, true, false, true]); assert.deepEqual(r.fin, ['fin', 'La granja aguanta', 'Otra vez', 1, 4, 0]);
+  for (const k of ['charco', 'escapa', 'saco', 'tiros', 'vida', 'compra', 'fin']) delete r[k];
   for (const k in r) { assert(r[k].vida < 38, k + ' no hace daño'); assert(r[k].vuelve > 0, k + ' no vuelve'); }
   // noches enteras, sin jugar (0) y con un jugador automático sencillo (1)
   const n = await p.evaluate(() => { const out = {}; const t = tactil;
-    for (const nn of [1, 2, 3, 5, 8]) for (const juega of [0, 1]) { nNoche = nn; let sec = 0; empiezaNoche(BASICOS); tactil = true; robos = 0; let max = 0, ms = 0, i = 0; for (; i < 6000 && estado === 'noche'; i++) { if (juega) { let b = null, bd = 99; for (const h of humanos) if (vivo(h)) { const d = dist(h, h.tipo === 'piromano' ? GRAN : P) - (h.presa ? 20 : 0); if (d < bd) { bd = d; b = h; } } joy.x = joy.y = 0; if (b) { const dx = b.x - P.x, dz = b.z - P.z, d = Math.hypot(dx, dz), c = Math.cos(CAM.giro), s = Math.sin(CAM.giro); if (d > 4) { joy.x = (dx * c - dz * s) / d; joy.y = (dx * s + dz * c) / d; } if (d < 11 && i % 30 === 0) lanza(); } } mundoTick(1 / 60); max = Math.max(max, humanos.length); if (humanos.some(h => h.tipo === 'secuestrador' && !h.visto && (h.visto = 1))) sec++; } out[`n${nn} ${juega ? 'jugando' : 'quieto'}`] = { sec, sacos: sacos.filter(s => s.st !== 'perdido').length, seg: Math.round(tNoche), granero: Math.round(granero), vencidos, robos, max, perdidos: manada.filter(z => z.st === 'perdido').length }; }
+    for (const nn of [1, 3]) for (const juega of [0, 1]) { nNoche = nn; let sec = 0; granero = 100; ponManada(BASICOS); empiezaNoche(); tactil = true; robos = 0; let max = 0, ms = 0, i = 0; for (; i < 6000 && estado === 'noche'; i++) { if (juega) { let b = null, bd = 99; for (const h of humanos) if (vivo(h)) { const d = dist(h, h.tipo === 'piromano' ? GRAN : P) - (h.presa ? 20 : 0); if (d < bd) { bd = d; b = h; } } joy.x = joy.y = 0; if (b) { const dx = b.x - P.x, dz = b.z - P.z, d = Math.hypot(dx, dz), c = Math.cos(CAM.giro), s = Math.sin(CAM.giro); if (d > 4) { joy.x = (dx * c - dz * s) / d; joy.y = (dx * s + dz * c) / d; } if (d < 11 && i % 30 === 0) lanza(); } } mundoTick(1 / 60); max = Math.max(max, humanos.length); if (humanos.some(h => h.tipo === 'secuestrador' && !h.visto && (h.visto = 1))) sec++; } out[`n${nn} ${juega ? 'jugando' : 'quieto'}`] = { sec, sacos: sacos.filter(s => s.st !== 'perdido').length, seg: Math.round(tNoche), granero: Math.round(granero), vencidos, robos, max, perdidos: manada.filter(z => z.st === 'perdido').length }; }
     nNoche = 1; tactil = t; return out; });
   for (const k in n) { assert(n[k].sec <= 1 && (+k[1] >= 3 || !n[k].sec), 'secuestradores: ' + k); if (k[1] === '1') assert(n[k].max === 1 && n[k].seg === 90, 'noche 1 difícil'); }
   await p.reload(); await p.waitForFunction(() => estado === 'noche', null, { timeout: 60000 }); await p.evaluate(() => { for (let i = 0; i < 900; i++) { if (i % 60 === 0) lanza(); mundoTick(1 / 60); } }); await p.waitForTimeout(700); await foto('3-accion');
   // cruce arrastrando de verdad y segunda noche con la cría
-  await p.evaluate(() => termina(true)); await p.waitForTimeout(3500); await foto('4-corral');
-  const pos = await p.evaluate(() => ['hinchado', 'explosivo'].map(k => { const z = manada.find(z => z.raza === k), v = new THREE.Vector3(z.x, 0.8, z.z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }));
+  await p.evaluate(() => { ganada = 60; termina(true); }); await p.waitForTimeout(3500); await foto('4-corral');
+  const pos = await p.evaluate(() => ['hinchado', 'explosivo', 'corredor'].map(k => { const z = corral.find(z => z.raza === k), v = new THREE.Vector3(z.x, 0.8, z.z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }));
   await p.mouse.move(...pos[0]); await p.mouse.down(); await p.mouse.move(...pos[1], { steps: 5 }); await p.waitForTimeout(400); await foto('5-arrastra'); await p.mouse.up();
-  await p.waitForFunction(() => manada[0].raza === 'bola', null, { timeout: 20000 }); await p.waitForTimeout(2500); await foto('6-cria');
-  if (opts.hasTouch) await p.locator('#sigue').tap(); else await p.locator('#sigue').click();
-  assert.deepEqual(await p.evaluate(() => [estado, nNoche, manada[0].raza, manada.length]), ['noche', 2, 'bola', 3]); await p.waitForTimeout(1500); await foto('7-noche2');
+  await p.waitForFunction(() => corral.some(z => z.raza === 'bola'), null, { timeout: 20000 }); await p.waitForTimeout(2500); await foto('6-cria');
+  const toca = l => opts.hasTouch ? p.locator(l).tap() : p.locator(l).click();
+  const c0 = await p.evaluate(() => comida); await toca('.mejora:not(:disabled) >> nth=0'); assert(await p.evaluate(() => comida) < c0, 'no compra');
+  // tocar un zombie lo deja en casa y otro toque lo devuelve a la manada
+  const q = await p.evaluate(() => { const z = corral.find(z => z.va), v = new THREE.Vector3(z.x, 0.8, z.z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }), van = () => p.evaluate(() => corral.filter(z => z.va).length), v0 = await van();
+  await p.mouse.click(...q); assert.equal(await van(), v0 - 1); await p.mouse.click(...q); assert.equal(await van(), v0);
+  await toca('#sigue');
+  assert.deepEqual(await p.evaluate(() => [estado, nNoche, manada.some(z => z.raza === 'bola'), manada.length]), ['noche', 2, true, 4]); await p.waitForTimeout(1500); await foto('7-noche2');
+  await p.evaluate(() => { granero = 0; nNoche = 6; }); await p.waitForFunction(() => estado === 'fin'); await p.waitForTimeout(1800); await foto('8-derrota'); await toca('#sigue'); assert.deepEqual(await p.evaluate(() => [estado, nNoche, granero > 99, manada.length]), ['noche', 1, true, 4]);
+  // corral lleno con la manada de 10
+  await p.evaluate(() => { mej.plaza = 6; ponManada([...BASICOS, ...BASICOS, 'toro', 'bola', 'corredor', 'toro']); corral.slice(10).forEach(z => { z.va = false; }); nNoche = 8; granero = 45; empiezaNoche(); }); await p.waitForTimeout(1500); await foto('9-manada10'); await p.evaluate(() => { ganada = 25; termina(true); }); await p.waitForTimeout(3000); await foto('10-corral13');
   const info = await p.evaluate(() => renderer.info.render); assert.deepEqual(err, []); console.log(nombre, JSON.stringify(r), '\n' + Object.entries(n).map(e => e[0] + ' ' + JSON.stringify(e[1])).join('\n'), 'llamadas', info.calls, 'triángulos', info.triangles); await b.close();
 }
 Promise.all([prueba('movil', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }), prueba('pc', { viewport: { width: 1280, height: 720 } })]).then(() => console.log('Todo bien'), e => { console.error(e); process.exit(1); });

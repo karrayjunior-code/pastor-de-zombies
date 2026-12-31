@@ -1,8 +1,8 @@
 // Cámara, bucle y arranque.
 const CAM = { giro: 0.55, modo: 'pastor', x: 0, z: 0, d: 1 };
 function mueveCamara(dt) {
-  const corral = CAM.modo === 'corral', alto = camera.aspect < 1, D = corral ? (alto ? 0.86 : 0.62) : 1, k = 1 - Math.exp(-dt * (corral ? 3 : 7));
-  const tx = corral ? CORRAL.x : P.x * 0.96 + (tactil ? 0 : (apunta.x - P.x) * 0.12), tz = corral ? CORRAL.z : P.z * 0.96 + (tactil ? 0 : (apunta.z - P.z) * 0.12);
+  const fijo = { corral: CORRAL, granero: GRAN }[CAM.modo], alto = camera.aspect < 1, D = CAM.modo === 'corral' ? (alto ? 0.86 : 0.74) : 1, k = 1 - Math.exp(-dt * (fijo ? 3 : 7));
+  const tx = fijo ? fijo.x : P.x * 0.96 + (tactil ? 0 : (apunta.x - P.x) * 0.12), tz = fijo ? fijo.z : P.z * 0.96 + (tactil ? 0 : (apunta.z - P.z) * 0.12);
   CAM.x += (tx - CAM.x) * k; CAM.z += (tz - CAM.z) * k; CAM.d += (D - CAM.d) * k;
   const r = 13.5 * CAM.d, h = 18 * CAM.d, tb = temblor * temblor * 9; camera.position.set(CAM.x + Math.sin(CAM.giro) * r + rand(-tb, tb), h + rand(-tb, tb), CAM.z + Math.cos(CAM.giro) * r + rand(-tb, tb));
   camera.lookAt(CAM.x, 0.6, CAM.z); camera.updateMatrixWorld();
@@ -22,5 +22,5 @@ Promise.all([cargaModelos(['hinchado', 'corredor', 'brazo', 'pastor', 'ladron', 
   haceRetratos(); resize(); creaMundo(); creaSacos();
   P = { x: 0, z: 0, ry: 0, cd: 0, anim: 0, u: creaPastor() }; scene.add(P.u.root);
   for (const t in reserva) for (let i = 0; i < (t === 'secuestrador' ? 1 : 5); i++) reserva[t].push(creaHumano(t));
-  empiezaNoche(BASICOS); $('carga').remove(); requestAnimationFrame(t => { antes = t; bucle(t); });
+  partidaNueva(); $('carga').remove(); requestAnimationFrame(t => { antes = t; bucle(t); });
 }).catch(e => { console.error(e); $('carga').textContent = 'No se ha podido cargar. Recarga la página.'; });

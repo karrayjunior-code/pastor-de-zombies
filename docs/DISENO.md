@@ -21,6 +21,13 @@ Cada vuelta dura unos 3 minutos y termina con algo nuevo en el corral.
 4. **Mejora.** Eliges en qué gastar la comida.
 5. **Siguiente noche**, más dura. Cada 5 noches hay un jefe.
 
+El amanecer es **una sola pantalla**: comida ganada, zombie nuevo, corral y 3 mejoras. De ahí a la noche siguiente, menos de 30 segundos.
+
+- **Comida:** ladrón 1, pirómano 2, secuestrador 4 y 2 por cada saco que conservas. Los sacos perdidos no se cobran.
+- **Zombie salvaje:** básico, de la raza que menos tengas.
+- **Corral:** arrastrar uno sobre otro los cruza (los cruces sin hacer salen en gris). Tocar uno decide si sale esta noche o se queda en casa.
+- **Partida:** 10 noches. El granero no se repara solo entre noches. Si arde, derrota con la noche alcanzada y «Otra vez» en un toque.
+
 Pierdes si queman el granero. Conservas el álbum de razas y parte de la comida para las mejoras permanentes.
 
 ### Primer minuto
@@ -44,6 +51,7 @@ La manada te sigue y ataca sola a lo que tenga cerca. El pastor también golpea 
 
 - El zombie vuela en arco, hace su efecto al caer y vuelve andando a la manada.
 - Tarda unos segundos en poder lanzarse otra vez. El tiempo depende de la raza.
+- Pirómanos y secuestradores se defienden y le quitan vida. Los ladrones nunca lo tocan.
 - Si se queda sin vida, descansa hasta el amanecer. Nunca lo pierdes para siempre.
 
 ## Zombies
@@ -116,6 +124,12 @@ Siempre tiene que faltar poco para algo: un cruce, una mejora o un hueco del ál
 | Torre: metes un zombie y ataca desde ahí | Más vida del granero |
 | Muro vivo: un zombie hace de barrera | Más probabilidad de cría rara |
 | Reparar el granero | Elegir el primer zombie salvaje |
+| Más daño al lanzar | |
+| Recarga más rápida | |
+| Más vida para la manada | |
+| Vara más fuerte | |
+
+Cada amanecer salen 3 al azar. Reparar sale siempre si el granero baja del 60 %. El precio sube con cada compra.
 
 La torre y el muro van en 4 sitios fijos de la granja, no se colocan libremente.
 
@@ -152,11 +166,23 @@ Terror rural en low-poly: granero, maíz alto, niebla baja, cercas de madera y l
 No se pasa de la fase 1 hasta que lanzar zombies sea divertido por sí solo.
 
 1. **Prueba.** Una granja, una noche de 90 s, los 4 básicos, ladrón y pirómano, y 2 cruces (Bola y Toro).
-2. **Vuelta completa.** Amanecer, comida, mejoras, torre, muro, 10 noches y los 4 enemigos.
+2. **Vuelta completa.** Hecho: amanecer, comida, corral, mejoras y 10 noches. Falta: torre, muro y los enemigos cazador y bruto.
 3. **Cruces.** Las 14 razas, crías raras, niveles y álbum.
 4. **Jefes y progresión.** Capataz, Coleccionista, huesos y modo sin fin.
 5. **Pulido.** Estilo final, sonido, equilibrio y rendimiento en móvil.
 6. **CrazyGames.** Anuncios, inglés y español, portadas, vídeo y envío.
+
+### Dificultad medida
+
+`node tools/simular.js 40` juega partidas enteras con un jugador automático. Noche en la que pierde:
+
+| Jugador | Lo habitual | Mediana |
+| --- | --- | --- |
+| Novato | 4 a 6 | 5 |
+| Normal | 5 a 7 | 6 |
+| Experto | 6 a 9, gana 1 de cada 40 | 7 |
+
+Es una estimación: el jugador automático no sustituye a una persona.
 
 ### Cómo saber si la prueba funciona
 

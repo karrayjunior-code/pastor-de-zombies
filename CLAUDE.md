@@ -26,13 +26,15 @@ Diseño completo y fases en `docs/DISENO.md`. Léelo antes de empezar una fase.
 - Nada de personajes ni marcas ajenas.
 
 ## Archivos
-- `js/datos.js`: números de equilibrio, razas, cruces y humanos.
+- `js/datos.js`: números de equilibrio, mejoras, razas, cruces y humanos.
 - `js/render.js`: luces, cámara y calidad automática. `js/sonido.js`: sonidos por código. `js/modelos.js`: carga, copias animadas, collar y retratos.
 - `js/mundo.js`: granja y choques. `js/efectos.js`: polvo, ondas, charcos, arco, temblor.
-- `js/juego.js`: noche, lanzamientos, manada y humanos. `js/cruce.js`: amanecer y cruce. `js/ui.js`: controles y marcadores. `js/main.js`: cámara y bucle.
-- `tools/probar.js`: prueba automática en móvil y PC. `tools/preparar-modelos.mjs`: aligera modelos.
+- `js/juego.js`: noche, lanzamientos, manada y humanos. `js/cruce.js`: amanecer, corral, cruce, mejoras y final. `js/ui.js`: controles y marcadores. `js/main.js`: cámara y bucle.
+- `tools/probar.js`: prueba automática en móvil y PC. `tools/simular.js`: en qué noche se pierde; pásalo al tocar el equilibrio. Las dos necesitan `python3 -m http.server 8123`. `tools/preparar-modelos.mjs`: aligera modelos.
 
 ## Estado
-- Fase 1 (prueba) hecha y aprobada por el dueño, con la dificultad ya ajustada. Siguiente: fase 2, cuando la pida.
-- Enemigos: ladrón (sacos de comida), pirómano (granero, desde la noche 2) y secuestrador (zombies, desde la noche 3, máximo 1).
-- Los sacos se reponen cada noche: aún no sirven para comprar. Los zombies no tienen vida ni descansan. Todo eso es de la fase 2.
+- Fase 1 hecha y aprobada. Fase 2, primera mitad, hecha: amanecer con comida, corral, 6 mejoras y partida de 10 noches. Pendiente de que el dueño la pruebe.
+- Falta de la fase 2: torre, muro, cazador y bruto. Hazlo solo cuando lo pida.
+- `corral` son todos los zombies y `manada` los que salen esa noche (`z.va`). El granero se conserva entre noches y los sacos se reponen.
+- Enemigos: ladrón (sacos), pirómano (granero, desde la noche 2) y secuestrador (zombies, desde la noche 3, máximo 1).
+- Dificultad simulada: un jugador normal pierde entre la noche 5 y la 7.
