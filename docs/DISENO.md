@@ -100,7 +100,7 @@ En la catapulta, cada cría usa su mismo efecto de lanzamiento.
 ### Crías raras
 
 - Cada cruce tiene un **8 %** de salir raro. Tras 10 cruces sin ninguna, el siguiente sale raro seguro (la cuenta sigue entre partidas). En la práctica, 1 de cada 8 cruces.
-- **50 % más de daño y de vida**, también en la catapulta y en la cerca.
+- **50 % más de daño y de vida**, también en la catapulta y en la cerca, y recargan un 15 % antes.
 - Se reconocen por la piel oscura con **marcas que laten y brillan**, distintas en cada raza (anillos, rayas, manchas o zigzag, cada una de su color), y por la luz en el suelo.
 - Al nacer, la luz cambia al color de sus marcas, sube en columna y suena una melodía propia. Dura lo mismo y se salta igual.
 - **La suerte de cada cruce queda echada:** deshacer y repetir, con la misma pareja o con otra, da el mismo resultado. Deshacer también borra del álbum lo que se descubrió con ese cruce y devuelve la cuenta de los 10.
@@ -111,11 +111,11 @@ En la catapulta, cada cría usa su mismo efecto de lanzamiento.
 - Si una es rara, el resultado es raro. Juntar no cuenta como cruce ni puede dar una rara nueva.
 - Al arrastrar se ve el retrato y el nivel que saldría.
 
-| Nivel | Daño y vida | Tamaño | Detalle |
-| --- | --- | --- | --- |
-| 1 | normal | normal | |
-| 2 | 45 % más | 10 % más | Hombreras de hierro |
-| 3 | 90 % más | 20 % más | Hombreras y estandarte rojo a la espalda |
+| Nivel | Daño y vida | Recarga | Tamaño | Detalle |
+| --- | --- | --- | --- | --- |
+| 1 | normal | normal | normal | |
+| 2 | 45 % más | 14 % antes | 10 % más | Hombreras de hierro |
+| 3 | 90 % más | 23 % antes | 20 % más | Hombreras y estandarte rojo a la espalda |
 
 ### Álbum
 
@@ -146,7 +146,7 @@ Cada humano quiere algo distinto, así que siempre hay que decidir a cuál parar
 
 - La noche 1 es para aprender a lanzar: solo ladrones, de uno en uno, con unos segundos de descanso entre ellos.
 - Cada noche sube un poco el número de enemigos a la vez (1, 3, 4, 6, 7...), el ritmo y la proporción de pirómanos.
-- De la 6 a la 10 sube en línea recta, sin escalones: de 8 a 15 a la vez (también crece un poco dentro de cada noche), un 13 % menos de espera entre uno y otro y un 4 % más de vida por noche.
+- De la 6 a la 10 sube en línea recta, sin escalones: de 8 a 15 a la vez (también crece un poco dentro de cada noche), un 11 % menos de espera entre uno y otro y un 3 % más de vida por noche.
 - Todos los enemigos, menos el bruto, caen con 1 o 2 lanzamientos bien dados.
 - Desde la noche 3, algunas noches traen más de un tipo (antorchas, ladrones, disparos o pasos pesados) y lo avisan al empezar. Así no hay dos partidas iguales.
 
@@ -237,30 +237,43 @@ No se pasa de la fase 1 hasta que lanzar zombies sea divertido por sí solo.
 
 | Jugador | Objetivo | Medido |
 | --- | --- | --- |
-| Novato | Pierde entre la 3 y la 6 | 65 % entre la 3 y la 6, gana el 5 % |
-| Normal | Gana el 10-20 % | Gana el 20 %; el resto pierde casi siempre entre la 6 y la 10 |
-| Experto | Gana el 35-45 % | Gana el 49 %: **un poco fácil** |
+| Novato | Pierde entre la 3 y la 6 | 69 % entre la 3 y la 6, gana el 2 % |
+| Normal | Gana el 20-25 % | Gana el 26 %: un punto por encima; el resto pierde casi siempre entre la 6 y la 10 |
+| Experto | Gana el 45-55 % | Gana el 53 % |
+
+**Escalones.** `node tools/simular.js 60 noches` juega cada noche con la misma manada. De la 4 a la 10 se pierde 9, 20, 57, 71, 92, 126 y 178, en comida: de la 6 a la 10 sube poco a poco. El salto mayor es ahora el de la 5 a la 6, cuando llega el bruto: **a vigilar**.
 
 Al amanecer, el experto simulado gasta la comida con criterio: primero granero, plazas, daño y defensas del granero. El normal lo hace a veces y el novato, al azar.
 
-**Crías.** `node tools/simular.js 100 crias` juega noches sueltas (4 a 9) y suma lo que se pierde, en comida. Compara 2 zombies fijos más 2 de cada raza, y más 2 parejas de padres sin cruzar. Pérdida que evita cada opción:
+**Crías.** `node tools/simular.js 80 crias` juega noches sueltas (4 a 9) y suma lo que se pierde, en comida. Compara 2 zombies fijos más 2 de cada raza, y más 2 parejas de padres sin cruzar. Pérdida que evita cada opción:
 
 | Cría | La cría | El mejor padre solo | Los dos padres |
 | --- | --- | --- | --- |
-| Coloso | 245 | 166 | 272 |
-| Jauría | 275 | 157 | 259 |
-| Manantial | 227 | 135 | 237 |
-| Traca | 231 | 152 | 266 |
-| Toro | 252 | 166 | 249 |
-| Cuba | 245 | 166 | 246 |
-| Bola | 262 | 166 | 272 |
-| Rociador | 239 | 157 | 221 |
-| Mecha | 272 | 157 | 258 |
-| Géiser | 234 | 152 | 236 |
+| Coloso | 280 | 197 | 297 |
+| Jauría | 291 | 206 | 272 |
+| Manantial | 250 | 155 | 253 |
+| Traca | 253 | 151 | 287 |
+| Toro | 285 | 206 | 315 |
+| Cuba | 265 | 197 | 276 |
+| Bola | 274 | 197 | 274 |
+| Rociador | 257 | 206 | 266 |
+| Mecha | 289 | 206 | 298 |
+| Géiser | 263 | 155 | 267 |
 
-La mejor cría supera a la peor en un 21 %.
+La mejor cría supera a la peor en un 16 %.
 
-**Defensas.** `node tools/simular.js 80 defensas` hace lo mismo con las 3 zonas ocupadas por la misma raza. Entre crías, la mejor supera a la peor en un 29 % en la catapulta (Cuba y Rociador) y en un 41 % en la cerca (Mecha y Bola): **pendiente de afinar**. Las defensas hacen cerca del 30 % del daño de la partida.
+**Niveles y raras.** `node tools/simular.js 100 niveles`, con la misma cuenta y cuatro crías de muestra:
+
+| Cría | Nivel 1 | Rara | Nivel 2 | Nivel 3 | Rara de nivel 3 |
+| --- | --- | --- | --- | --- | --- |
+| Coloso | 256 | 271 | 292 | 284 | 293 |
+| Jauría | 286 | 349 | 338 | 349 | 358 |
+| Manantial | 236 | 257 | 265 | 275 | 287 |
+| Mecha | 277 | 325 | 324 | 342 | 351 |
+
+Como mucho se pueden evitar 395. Al Coloso el nivel 3 casi no le suma sobre el 2, porque ya mata de un golpe.
+
+**Defensas.** `node tools/simular.js 60 defensas` hace lo mismo con las 3 zonas ocupadas por la misma raza. En la cerca, la mejor cría (Manantial) supera a la peor (Traca) en un 22 %, y la Bola queda entre las primeras. En la catapulta, sin medir desde la fase anterior, un 29 %. Las defensas hacen cerca del 30 % del daño de la partida.
 
 Es una estimación: el jugador automático no sustituye a una persona.
 

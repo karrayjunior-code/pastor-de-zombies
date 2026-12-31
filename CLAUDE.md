@@ -40,4 +40,4 @@ Diseño completo y fases en `docs/DISENO.md`. Léelo antes de empezar una fase.
 - En `localStorage`: `pastor.vistos` (álbum) y `pastor.sinRara` (cruces seguidos sin rara). `suerte` guarda la tirada de cada cruce de la partida: deshacer no la repite.
 - `corral` son todos los zombies, `manada` los que salen esa noche (`z.va`) y `puestos` las 6 defensas: catapulta y cerca de cada zona de `ZONAS` (`p.en` es el zombie de dentro, `z.p` su puesto). El granero se conserva entre noches; sacos y cercas se reponen.
 - Enemigos por noche: ladrón 1, pirómano 2, secuestrador 3 (máximo 1), cazador 4 y bruto 6 (máximo 2 a la vez).
-- Equilibrio en el simulador: el normal gana el 20 % y el experto el 49 % (objetivo 10-20 % y 35-45 %). Pendiente: en la cerca, la Bola flojea frente a las demás crías.
+- Equilibrio en el simulador: el normal gana el 26 % y el experto el 53 % (objetivo 20-25 % y 45-55 %). A vigilar: el salto de la noche 5 a la 6.
