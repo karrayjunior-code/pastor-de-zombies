@@ -15,11 +15,11 @@ const discos = [];
 const geoOnda = new THREE.RingGeometry(0.93, 1, 48).rotateX(-Math.PI / 2), geoDisco = new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2);
 function disco(geo, x, z, color, op) { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false })); m.position.set(x, 0.06, z); scene.add(m); return m; }
 function onda(x, z, r, color = 0xe8dcc0) { discos.push({ m: disco(geoOnda, x, z, color, 0.8), t: 0, d: 0.38, r, tipo: 'onda' }); }
-function charco(x, z, R) { const m = disco(geoDisco, x, z, 0xa8c832, 0.55); discos.push({ m, t: 0, d: R.charco, r: R.radio, tipo: 'charco', R, x, z, burb: 0 }); }
+function charco(x, z, R, quien = 'lanzar') { const m = disco(geoDisco, x, z, 0xa8c832, 0.55); discos.push({ m, t: 0, d: R.charco, r: R.radio, tipo: 'charco', R, quien, x, z, burb: 0 }); }
 function golpeSeco(fuerza) { temblor = Math.max(temblor, 0.16 * fuerza); freno = Math.max(freno, 0.055 * fuerza); }
 
 // Sombras redondas bajo cada cuerpo
-const SOMN = 40, sombras = new THREE.InstancedMesh(geoDisco, new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.38, depthWrite: false }), SOMN); sombras.frustumCulled = false; scene.add(sombras); let somI = 0;
+const SOMN = 60, sombras = new THREE.InstancedMesh(geoDisco, new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.38, depthWrite: false }), SOMN); sombras.frustumCulled = false; scene.add(sombras); let somI = 0;
 function sombra(x, z, r) { if (somI < SOMN) sombras.setMatrixAt(somI++, mat4(x, z, 0, r, 1, 0.045)); }
 
 // Arco de puntos y marca donde va a caer
@@ -34,7 +34,7 @@ function pintaArco(x0, z0, x1, z1, radio, listo) {
   marca.position.set(x1, 0.02, z1); marcaAro.scale.setScalar(radio); marcaSombra.scale.setScalar(0.75);
 }
 function mueveEfectos(dt) {
-  for (let i = 0; i < FXN; i++) { const p = pts[i]; if (p.t > 0) { p.t -= dt; p.vy -= p.g * dt; p.x += p.vx * dt; p.z += p.vz * dt; p.y = Math.max(0.08, p.y + p.vy * dt); p.vx *= 1 - 2.5 * dt; p.vz *= 1 - 2.5 * dt; } const s = p.t > 0 ? p.s * Math.min(1, p.t / p.d * 2) : 0; trozos.setMatrixAt(i, mat4(p.x, p.z, p.t * 5, s, s, p.y)); }
+  for (let i = 0; i < FXN; i++) { const p = pts[i]; if (p.t <= 0 && p.fuera) continue; p.fuera = p.t <= 0; if (p.t > 0) { p.t -= dt; p.vy -= p.g * dt; p.x += p.vx * dt; p.z += p.vz * dt; p.y = Math.max(0.08, p.y + p.vy * dt); p.vx *= 1 - 2.5 * dt; p.vz *= 1 - 2.5 * dt; } const s = p.t > 0 ? p.s * Math.min(1, p.t / p.d * 2) : 0; trozos.setMatrixAt(i, mat4(p.x, p.z, p.t * 5, s, s, p.y)); }
   trozos.instanceMatrix.needsUpdate = true;
   for (let i = discos.length - 1; i >= 0; i--) {
     const o = discos[i], k = (o.t += dt) / o.d;

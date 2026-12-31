@@ -9,7 +9,8 @@ function apaga(m, sat) {
 function creaCuerpo(modelo, tinte, sat, brillo) {
   const root = new THREE.Group(), g = MODELOS[modelo], m = THREE.SkeletonUtils.clone(g.scene); root.add(m);
   const mat = new THREE.MeshLambertMaterial({ color: tinte, emissive: brillo || 0, skinning: true }); apaga(mat, sat);
-  m.traverse(o => { if (o.isMesh) { mat.map = o.material.map; o.material = mat; o.frustumCulled = false; } });
+  let arma = null;   // las armas no llevan huesos y no pueden compartir material con el cuerpo
+  m.traverse(o => { if (o.isMesh) { mat.map = o.material.map; o.material = o.isSkinnedMesh ? mat : arma = arma || new THREE.MeshLambertMaterial({ color: 0x8a8a8a, map: o.material.map }); o.frustumCulled = false; } });
   const mix = new THREE.AnimationMixer(m), acc = {};
   for (const c of g.animations) acc[c.name] = mix.clipAction(c);
   return { root, m, mat, mix, acc, act: null, hueso: n => m.getObjectByName(n) };
@@ -41,12 +42,17 @@ function creaZombie(raza) {
 }
 // La silueta de cada raza: se aplica después de la animación
 function proporciones(u) { for (const [h, k] of u.huesos) h.scale.setScalar(k); }
+const geoLaser = new THREE.BoxGeometry(1, 0.05, 1).translate(0, 0, 0.5);
 const geoSuelo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 function creaHumano(tipo) {
-  const H = HUMANOS[tipo], u = creaCuerpo(H.modelo, 0xc4c8d0, 0.5); anima(u, 'Run');
+  const H = HUMANOS[tipo], u = creaCuerpo(H.modelo, H.tinte || 0xc4c8d0, 0.5); if (H.escala) u.m.scale.setScalar(H.escala); anima(u, H.anda || 'Run');
   const luz = new THREE.Sprite(new THREE.SpriteMaterial({ map: texHalo(), color: H.luz, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, fog: false })); luz.scale.setScalar(tipo === 'piromano' ? 2.6 : 2);
   if (tipo === 'piromano') { const t = MODELOS.antorcha.scene.clone(); t.scale.setScalar(0.34); t.traverse(o => { if (o.isMesh) o.material = new THREE.MeshLambertMaterial({ color: o.material.color, emissive: /Fire|Yellow/.test(o.material.name) ? 0xff6a10 : 0 }); }); cuelga(u, 'Middle1R', t, -0.1); luz.position.y = 2.9; t.add(luz); luz.scale.setScalar(7); }
   else { luz.position.set(0.3, 0.9, 0.5); u.root.add(luz); if (tipo === 'secuestrador') luz.scale.setScalar(2.8); }
+  if (tipo === 'bruto') {   // el escudo va fijo delante del cuerpo
+    for (const [g, m] of piezas('escudo')) { const e = new THREE.Mesh(g, m); e.scale.set(0.72, 0.68, 0.72); e.position.set(0.05, 1.05, 0.95); u.root.add(e); } luz.position.set(0.7, 2, 0.6); luz.scale.setScalar(3);
+  }
+  if (tipo === 'cazador') { u.laser = new THREE.Mesh(geoLaser, new THREE.MeshBasicMaterial({ color: 0xff2a20, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); u.laser.position.y = 0.75; u.laser.visible = false; u.root.add(u.laser); }
   // su luz también tiñe el suelo, para verlos venir en lo oscuro
   const suelo = new THREE.Mesh(geoSuelo, new THREE.MeshBasicMaterial({ map: texHalo(), color: H.luz, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); suelo.position.y = 0.05; suelo.scale.setScalar(6.5); u.root.add(suelo);
   return u;

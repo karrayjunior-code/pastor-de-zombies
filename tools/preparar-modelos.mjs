@@ -1,10 +1,10 @@
-// Aligera los modelos originales y los deja en models/. Uso: node preparar-modelos.mjs <carpeta-originales> <models>
+// Aligera los modelos originales y los deja en models/. Uso: node preparar-modelos.mjs <carpeta-originales> <models> [solo estos, separados por comas]
 // Requiere: npm i @gltf-transform/core @gltf-transform/functions meshoptimizer
 import { NodeIO, Document } from '@gltf-transform/core';
 import { prune, dedup, weld, simplify, resample } from '@gltf-transform/functions';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import fs from 'fs';
-const [src, out] = process.argv.slice(2), io = new NodeIO();
+const [src, out, solo] = process.argv.slice(2), io = new NodeIO();
 // salida: [origen, animaciones que se quedan, nodos que se quitan, proporción de triángulos, error]
 // El maíz pierde las normales para poder simplificarlo; se recalculan en el juego
 const Z = ['Idle', 'Run', 'Walk', 'Punch', 'Run_Attack', 'Jump_Idle', 'HitReact', 'Death'];
@@ -14,6 +14,8 @@ const LIST = {
   pastor: ['Shaun.gltf', H, ['SMG'], 0.5], ladron: ['Sam.gltf', H, ['Pistol'], 0.4], piromano: ['Matt.gltf', H, ['Knife', 'WoodenBat_Saw'], 0.4],
   secuestrador: ['Lis.gltf', H, ['Guitar', 'Shoulder'], 0.4], saco: ['Saco.glb', [], [], 1],
   maiz: ['Corn_4.glb', [], [], 0.35, 0.2], arbol: ['CommonTree_Dead_3.glb', [], [], 1], paja: ['Hay.glb', [], [], 1], antorcha: ['WoodenTorch_Fire.glb', [], [], 1],
+  cazador: ['Sam.gltf', ['Idle_Gun', 'Run_Gun', 'HitReact', 'Death'], [], 0.4], bruto: ['Matt.gltf', H, ['Knife'], 0.4],
+  torre: ['Watchtower.glb', [], [], 1], escudo: ['Shield_Heater.glb', [], [], 1], caja: ['Crate.glb', [], [], 1], roca: ['Rock_1.glb', [], [], 1],
   granero: ['Barn.obj'], valla: ['Fence.obj'], silo: ['Silo.obj'],
 };
 function obj(file) {   // OBJ + MTL de Blender a un documento glTF (un primitivo por material)
@@ -32,6 +34,7 @@ function obj(file) {   // OBJ + MTL de Blender a un documento glTF (un primitivo
   doc.createScene().addChild(doc.createNode('n').setMesh(mesh)); return doc;
 }
 for (const [name, [file, anims, quitar, ratio, error = 0.01]] of Object.entries(LIST)) {
+  if (solo && !solo.split(',').includes(name)) continue;
   const doc = file.endsWith('.obj') ? obj(`${src}/${file}`) : await io.read(`${src}/${file}`), root = doc.getRoot();
   if (anims) for (const a of root.listAnimations()) if (!anims.includes(a.getName())) a.dispose();
   if (quitar) for (const n of root.listNodes()) if (quitar.includes(n.getName())) n.dispose();

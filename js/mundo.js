@@ -54,5 +54,6 @@ function creaSacos() {
   for (let i = 0; i < SACOS.n; i++) { const s = { ix: SACOS.x + [-0.55, 0.55, 0][i % 3], iz: SACOS.z + (i % 3 === 2 ? 0.75 : 0), iy: i > 2 ? 0.36 : 0, m: new THREE.Mesh(g, m) }; s.m.scale.setScalar(6.5); scene.add(s.m); sacos.push(s); guardaSaco(s); }
 }
 function guardaSaco(s) { s.st = 'monton'; s.x = s.ix; s.z = s.iz; s.m.visible = true; s.m.position.set(s.ix, s.iy, s.iz); s.m.rotation.set(0, s.ix * 3 + s.iy, 0); }
+// Los muros vivos solo cierran el paso a los humanos.
 // Saca un cuerpo de los obstáculos; al empujar en círculo los rodea sin buscar caminos
-function choca(o, r) { for (const b of OBST) { const dx = o.x - b.x, dz = o.z - b.z, d = Math.hypot(dx, dz) || 0.01, m = b.r + r; if (d < m) { const k = (m - d); o.x += dx / d * k - dz / d * k * 0.6; o.z += dz / d * k + dx / d * k * 0.6; } } }
+function choca(o, r, humano) { for (const b of OBST) { if (b.muro && !humano) continue; const dx = o.x - b.x, dz = o.z - b.z, d = Math.hypot(dx, dz) || 0.01, m = b.r + r; if (d < m) { const k = (m - d); o.x += dx / d * k - dz / d * k * 0.6; o.z += dz / d * k + dx / d * k * 0.6; } } }

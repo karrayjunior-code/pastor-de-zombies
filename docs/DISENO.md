@@ -23,8 +23,8 @@ Cada vuelta dura unos 3 minutos y termina con algo nuevo en el corral.
 
 El amanecer es **una sola pantalla**: comida ganada, zombie nuevo, corral y 3 mejoras. De ahí a la noche siguiente, menos de 30 segundos.
 
-- **Comida:** ladrón 1, pirómano 2, secuestrador 4 y 2 por cada saco que conservas. Los sacos perdidos no se cobran.
-- **Zombie salvaje:** básico, de la raza que menos tengas.
+- **Comida:** ladrón 1, pirómano 2, cazador 3, secuestrador 4, bruto 5 y 2 por cada saco que conservas. Los sacos perdidos no se cobran.
+- **Zombie salvaje:** básico, de una de las razas que menos tengas.
 - **Corral:** arrastrar uno sobre otro los cruza (los cruces sin hacer salen en gris). Tocar uno decide si sale esta noche o se queda en casa.
 - **Partida:** 10 noches. El granero no se repara solo entre noches. Si arde, derrota con la noche alcanzada y «Otra vez» en un toque.
 
@@ -96,16 +96,20 @@ Cada humano quiere algo distinto, así que siempre hay que decidir a cuál parar
 | Pirómano | Quema el granero | Antorcha naranja | 2 |
 | Secuestrador | Coge un zombie de la manada y huye | Farol verde | 3 |
 | Cazador | Te dispara a ti | Mira roja | 4 |
-| Bruto | Rompe muros, lleva escudo por delante | Farol amarillo | 6 |
+| Bruto | Rompe muros y luego el granero, lleva escudo por delante | Farol amarillo | 6 |
 
 - **Ladrón:** nunca toca a la manada. Si lo tumbas, el saco cae y lo recuperas al pasar por encima. Si escapa, ese saco se pierde. Hay 6 sacos por noche.
 - **Secuestrador:** el único que roba zombies. Sale como mucho uno por noche, con aviso, y va un 40 % más lento cuando carga. Si lo tumbas, recuperas el zombie. Si escapa, el zombie vuelve gratis al amanecer.
+- **Cazador:** se acerca, te marca con una línea roja y dispara. Avisa 1,7 s, y en el último medio segundo la línea ya no se mueve: es el momento de apartarse. Un zombie en medio recibe el tiro por ti. Dos a la vez como mucho.
+- **Bruto:** el escudo para casi todo lo que le llega de frente. Entra todo si le das por detrás, si está tumbado o con un golpe en área. Gira despacio, así que se le puede rodear. Dos a la vez como mucho.
+- **El pastor derribado** se levanta a los 3 s y tiene 2,5 s de protección. No es derrota.
 
 ### Dificultad
 
 - La noche 1 es para aprender a lanzar: solo ladrones, de uno en uno, con unos segundos de descanso entre ellos.
-- Cada noche sube un poco el número de enemigos a la vez (1, 2, 4, 5, 7...), el ritmo y la proporción de pirómanos.
-- Todos los enemigos normales caen con 1 o 2 lanzamientos bien dados.
+- Cada noche sube un poco el número de enemigos a la vez (1, 3, 4, 6, 7...), el ritmo y la proporción de pirómanos.
+- Todos los enemigos, menos el bruto, caen con 1 o 2 lanzamientos bien dados.
+- Desde la noche 3, algunas noches traen más de un tipo (antorchas, ladrones, disparos o pasos pesados) y lo avisan al empezar. Así no hay dos partidas iguales.
 
 ### Jefes
 
@@ -131,7 +135,20 @@ Siempre tiene que faltar poco para algo: un cruce, una mejora o un hueco del ál
 
 Cada amanecer salen 3 al azar. Reparar sale siempre si el granero baja del 60 %. El precio sube con cada compra.
 
-La torre y el muro van en 4 sitios fijos de la granja, no se colocan libremente.
+### Torre y muro vivo
+
+Hay 4 sitios fijos junto a los caminos de entrada: Sacos, Silo, Corral y Paja. Al amanecer pagas la torre (11 de comida) o el muro (9) y arrastras un zombie hasta su cartel. Ese zombie deja de ir en la manada. Tocarlo lo devuelve al corral. Cada construcción encarece la siguiente un 25 %.
+
+| Raza | En la torre | En el muro |
+| --- | --- | --- |
+| Hinchado | Tira rocas | Aguanta más que nadie y retiene más tiempo |
+| Corredor | Salta sobre el enemigo y vuelve | Empuja a quien se acerca |
+| Escupidor | Ácido a distancia | Deja un charco delante |
+| Explosivo | Lanza cargas | Revienta si lo rompen |
+| Toro | Como el Corredor, más fuerte | Como el Corredor, más fuerte |
+| Bola | Como el Explosivo, más fuerte | Como el Explosivo, más fuerte |
+
+El muro retiene a cada humano unos segundos y solo cierra el paso a los humanos. Si lo rompen, se rehace gratis al amanecer. Las torres no se pueden romper.
 
 El **álbum** tiene 24 huecos: 14 razas y 10 versiones raras. Completar filas da mejoras permanentes.
 
@@ -166,7 +183,7 @@ Terror rural en low-poly: granero, maíz alto, niebla baja, cercas de madera y l
 No se pasa de la fase 1 hasta que lanzar zombies sea divertido por sí solo.
 
 1. **Prueba.** Una granja, una noche de 90 s, los 4 básicos, ladrón y pirómano, y 2 cruces (Bola y Toro).
-2. **Vuelta completa.** Hecho: amanecer, comida, corral, mejoras y 10 noches. Falta: torre, muro y los enemigos cazador y bruto.
+2. **Vuelta completa.** Hecha: amanecer, comida, corral, mejoras, torre, muro, 10 noches y los enemigos cazador y bruto.
 3. **Cruces.** Las 14 razas, crías raras, niveles y álbum.
 4. **Jefes y progresión.** Capataz, Coleccionista, huesos y modo sin fin.
 5. **Pulido.** Estilo final, sonido, equilibrio y rendimiento en móvil.
@@ -174,13 +191,16 @@ No se pasa de la fase 1 hasta que lanzar zombies sea divertido por sí solo.
 
 ### Dificultad medida
 
-`node tools/simular.js 40` juega partidas enteras con un jugador automático. Noche en la que pierde:
+`node tools/simular.js 80` juega partidas enteras con un jugador automático. Última medida, con 80 partidas por perfil:
 
-| Jugador | Lo habitual | Mediana |
+| Jugador | Objetivo | Medido |
 | --- | --- | --- |
-| Novato | 4 a 6 | 5 |
-| Normal | 5 a 7 | 6 |
-| Experto | 6 a 9, gana 1 de cada 40 | 7 |
+| Novato | Pierde entre la 3 y la 6 | 75 % entre la 4 y la 6, el resto casi siempre en la 7 u 8 |
+| Normal | Pierde entre la 5 y la 9 | 78 % entre la 5 y la 9, gana el 19 % |
+| Experto | Gana el 35-45 % | Gana el 57 %: **demasiado fácil, pendiente** |
+
+- Los puestos hacen entre el 22 y el 29 % del daño de la partida, y del 31 al 42 % en las últimas noches de un jugador normal o experto.
+- `node tools/simular.js 20 detalle` compara mejoras, razas y puestos. Las mejoras quedan parejas (de 7,7 a 8,2 noches de media). Por razas, el Escupidor es la más fuerte (9,6 noches con una manada solo de ellos) y el Corredor la más floja (7,3): pendiente de afinar.
 
 Es una estimación: el jugador automático no sustituye a una persona.
 

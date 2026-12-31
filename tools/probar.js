@@ -25,11 +25,24 @@ async function prueba(nombre, opts) {
     // compras: suben de precio y cambian lo que dicen
     comida = 999; ofertas = [{ k: 'plaza' }, { k: 'granero' }, { k: 'golpe' }]; granero = 30; const p0 = precio('plaza'); compra(0); compra(1); compra(2); out.compra = [plazas(), granero, precio('plaza') > p0, compra(0), fuerza() > 1]; for (const k in mej) mej[k] = 0;
     nNoche = 10; termina(true); out.fin = [estado, $('titulo').textContent, $('sigue').textContent]; partidaNueva(); out.fin.push(nNoche, manada.length, comida);
-    out.tiros = {}; for (const k in RAZAS) for (const t in HUMANOS) { const h = uno(t, { x: 12, z: 6 }); h.H = { ...h.H, vel: 0 }; tactil = true; let n = 0; for (let i = 0; i < 1500 && vivo(h); i++) { const z = manada[0]; z.mord = P.cd = 99; h.t = -99; P.x = 6; P.z = 6; if (lista(z)) { lanza(); n++; } mundoTick(1 / 60); } out.tiros[k + '-' + t] = vivo(h) ? 99 : n; }
+    out.tiros = {}; for (const k in RAZAS) for (const t in HUMANOS) if (t !== 'bruto') { const h = uno(t, { x: 12, z: 6 }); h.H = { ...h.H, vel: 0 }; tactil = true; let n = 0; for (let i = 0; i < 1500 && vivo(h); i++) { const z = manada[0]; z.mord = P.cd = 99; h.t = t === 'cazador' ? 99 : -99; P.x = 6; P.z = 6; if (lista(z)) { lanza(); n++; } mundoTick(1 / 60); } out.tiros[k + '-' + t] = vivo(h) ? 99 : n; }
+    // puestos: el de dentro no va en la manada; cada raza hace daño en la torre y el muro frena, cae ante el bruto y vuelve al alba
+    const pon = (r, tipo) => { noche(['hinchado', r]); termina(true); comida = 99; construye(2, tipo); asigna(puestos[2], corral[1]); empiezaNoche(); tSale = tSecu = 999; P.x = 15; P.z = -15; manada.forEach(z => { z.mord = 999; }); return puestos[2]; };
+    const planta = (tipo, o) => { sale(tipo, HUECOS[0]); return Object.assign(humanos[humanos.length - 1], { dentro: true }, o); }, pasa = n => { for (let i = 0; i < n; i++) mundoTick(1 / 60); };
+    out.torres = {}; for (const r in RAZAS) { const p = pon(r, 'torre'), h = planta('piromano', { x: p.x + 5, z: p.z + 1 }); h.H = { ...h.H, vel: 0 }; pasa(420); out.torres[r] = +(vivo(h) ? h.vida : 0).toFixed(0); if (manada.includes(p.en)) out.torres[r] = 99; }
+    const anda = r => { const p = r && pon(r, 'muro'); if (!r) { noche(['hinchado']); tSale = tSecu = 999; P.x = 15; P.z = -15; manada[0].mord = 999; } const h = planta('ladron', { x: -6, z: 13 }); h.vida = 1e4; let t = 0; while (!h.saco && t < 40) { mundoTick(1 / 60); t += 1 / 60; } return t; };
+    const libre = anda(); out.muros = ['hinchado', 'corredor', 'escupidor', 'explosivo'].map(r => anda(r) - libre > 2);
+    { const p = pon('explosivo', 'muro'), b = planta('bruto', { x: p.x, z: p.z + 4 }), l = planta('ladron', { x: p.x + 1.5, z: p.z + 2 }); l.H = { ...l.H, vel: 0 }; for (let i = 0; i < 1800 && p.ok; i++) mundoTick(1 / 60); out.rompe = [p.ok, l.vida <= 0]; termina(true); out.rompe.push(p.ok, p.en.st); }
+    // bruto: el escudo para lo de frente; por detrás, tumbado o en área entra todo
+    { const golpe = f => { const h = uno('bruto', { x: 0, z: 0, ry: 0 }), v = h.vida; f(h); return Math.round(v - h.vida); }; out.bruto = [golpe(h => dana(h, 50, 0, -1, 1)), golpe(h => dana(h, 50, 0, 1, 1)), golpe(h => { h.tumba = 1; dana(h, 50, 0, -1, 1); }), golpe(h => dana(h, 50, 0, -1, 1, 'lanzar', true))]; }
+    // cazador: avisa, tumba al pastor si no se mueve, y este se levanta; si se aparta, falla
+    for (const esquiva of [0, 1]) { const h = uno('cazador', { x: 8, z: 8 }); P.x = 0; P.z = 8; manada[0].x = -8; manada[0].st = 'recompone'; manada[0].t = -99; const c = caidas; let avisa = 0; for (let i = 0; i < 180; i++) { if (h.apunta > 0) avisa += 1 / 60; if (esquiva && h.apunta > 0 && h.apunta < h.H.fija) P.z += 3 / 60; P.cd = 99; mundoTick(1 / 60); if (caidas > c) break; } (out.cazador = out.cazador || []).push(caidas - c, avisa > 1.5); if (!esquiva) { lanza(); out.cazador.push(P.caido > 0); fuera(h); pasa(240); out.cazador.push(P.caido <= 0, estado); } }
+    partidaNueva(); out.vacios = puestos.every(p => !p.tipo && !p.en);
     tactil = t; return out; });
+  console.log(nombre, 'torres', JSON.stringify(r.torres)); for (const k in r.torres) assert(r.torres[k] < 38, 'la torre no hace daño: ' + k); assert.deepEqual(r.muros, [true, true, true, true], 'el muro no frena'); assert.deepEqual(r.rompe, [false, true, true, 'puesto']); assert.deepEqual(r.bruto, [6, 50, 50, 50]); assert.deepEqual(r.cazador, [1, true, true, true, 'noche', 0, true]); assert(r.vacios);
   assert.equal(r.charco, 0, 'humano congelado en el charco'); assert.deepEqual(r.escapa, ['perdido', 0, 'corral']); assert.deepEqual(r.saco, ['manada', 'cargado', 'suelo', 'monton', 'perdido', 0]);
   const malos = Object.entries(r.tiros).filter(e => e[1] > 2); assert.deepEqual(malos, [], 'más de 2 lanzamientos: ' + malos.join(' ')); assert.deepEqual(r.vida, ['descansa', false, 'corral', 17, 2]); assert.deepEqual(r.compra, [5, 70, true, false, true]); assert.deepEqual(r.fin, ['fin', 'La granja aguanta', 'Otra vez', 1, 4, 0]);
-  for (const k of ['charco', 'escapa', 'saco', 'tiros', 'vida', 'compra', 'fin']) delete r[k];
+  for (const k of ['charco', 'escapa', 'saco', 'tiros', 'vida', 'compra', 'fin', 'torres', 'muros', 'rompe', 'bruto', 'cazador', 'vacios']) delete r[k];
   for (const k in r) { assert(r[k].vida < 38, k + ' no hace daño'); assert(r[k].vuelve > 0, k + ' no vuelve'); }
   // noches enteras, sin jugar (0) y con un jugador automático sencillo (1)
   const n = await p.evaluate(() => { const out = {}; const t = tactil;
@@ -47,8 +60,12 @@ async function prueba(nombre, opts) {
   // tocar un zombie lo deja en casa y otro toque lo devuelve a la manada
   const q = await p.evaluate(() => { const z = corral.find(z => z.va), v = new THREE.Vector3(z.x, 0.8, z.z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }), van = () => p.evaluate(() => corral.filter(z => z.va).length), v0 = await van();
   await p.mouse.click(...q); assert.equal(await van(), v0 - 1); await p.mouse.click(...q); assert.equal(await van(), v0);
+  // construir una torre y arrastrar un zombie hasta su cartel
+  await p.evaluate(() => { comida = 60; pintaAlba(); }); await toca('.sitio[data-i="1"] [data-t="torre"]'); await p.waitForTimeout(600);
+  const o = await p.evaluate(() => { const z = dentro().find(z => z.raza !== 'bola'), v = new THREE.Vector3(z.x, 0.8, z.z).project(camera), r = document.querySelector('.sitio[data-i="1"]').getBoundingClientRect(); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight, r.x + r.width / 2, r.y + r.height / 2]; });
+  await p.mouse.move(o[0], o[1]); await p.mouse.down(); await p.mouse.move(o[2], o[3], { steps: 6 }); await p.waitForTimeout(200); await foto('6b-puesto'); await p.mouse.up(); assert(await p.evaluate(() => puestos[1].en && puestos[1].en.st === 'puesto' && !dentro().includes(puestos[1].en)), 'no entra en la torre');
   await toca('#sigue');
-  assert.deepEqual(await p.evaluate(() => [estado, nNoche, manada.some(z => z.raza === 'bola'), manada.length]), ['noche', 2, true, 4]); await p.waitForTimeout(1500); await foto('7-noche2');
+  assert.deepEqual(await p.evaluate(() => [estado, nNoche, manada.some(z => z.raza === 'bola'), manada.length]), ['noche', 2, true, 3]); await p.waitForTimeout(1500); await foto('7-noche2');
   await p.evaluate(() => { granero = 0; nNoche = 6; }); await p.waitForFunction(() => estado === 'fin'); await p.waitForTimeout(1800); await foto('8-derrota'); await toca('#sigue'); assert.deepEqual(await p.evaluate(() => [estado, nNoche, granero > 99, manada.length]), ['noche', 1, true, 4]);
   // corral lleno con la manada de 10
   await p.evaluate(() => { mej.plaza = 6; ponManada([...BASICOS, ...BASICOS, 'toro', 'bola', 'corredor', 'toro']); corral.slice(10).forEach(z => { z.va = false; }); nNoche = 8; granero = 45; empiezaNoche(); }); await p.waitForTimeout(1500); await foto('9-manada10'); await p.evaluate(() => { ganada = 25; termina(true); }); await p.waitForTimeout(3000); await foto('10-corral13');
