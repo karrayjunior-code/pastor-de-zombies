@@ -41,11 +41,14 @@ function creaZombie(raza) {
 }
 // La silueta de cada raza: se aplica después de la animación
 function proporciones(u) { for (const [h, k] of u.huesos) h.scale.setScalar(k); }
+const geoSuelo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 function creaHumano(tipo) {
   const H = HUMANOS[tipo], u = creaCuerpo(H.modelo, 0xc4c8d0, 0.5); anima(u, 'Run');
   const luz = new THREE.Sprite(new THREE.SpriteMaterial({ map: texHalo(), color: H.luz, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, fog: false })); luz.scale.setScalar(tipo === 'piromano' ? 2.6 : 2);
   if (tipo === 'piromano') { const t = MODELOS.antorcha.scene.clone(); t.scale.setScalar(0.34); t.traverse(o => { if (o.isMesh) o.material = new THREE.MeshLambertMaterial({ color: o.material.color, emissive: /Fire|Yellow/.test(o.material.name) ? 0xff6a10 : 0 }); }); cuelga(u, 'Middle1R', t, -0.1); luz.position.y = 2.9; t.add(luz); luz.scale.setScalar(7); }
-  else { luz.position.set(0.3, 0.9, 0.5); u.root.add(luz); }
+  else { luz.position.set(0.3, 0.9, 0.5); u.root.add(luz); if (tipo === 'secuestrador') luz.scale.setScalar(2.8); }
+  // su luz también tiñe el suelo, para verlos venir en lo oscuro
+  const suelo = new THREE.Mesh(geoSuelo, new THREE.MeshBasicMaterial({ map: texHalo(), color: H.luz, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); suelo.position.y = 0.05; suelo.scale.setScalar(6.5); u.root.add(suelo);
   return u;
 }
 function creaPastor() {

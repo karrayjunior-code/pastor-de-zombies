@@ -11,13 +11,13 @@ const ALBA = { cielo: new THREE.Color(0x2b2c33), hemi: new THREE.Color(0xc3b8b4)
 scene.background = NOCTURNO.cielo.clone();
 scene.fog = new THREE.Fog(NOCTURNO.cielo.getHex(), 25, 47);
 const camera = new THREE.PerspectiveCamera(45, 1, 0.5, 60);
-const hemi = new THREE.HemisphereLight(0x7f9cc4, 0x1b241f, 0.95), luna = new THREE.DirectionalLight(0xa9c4ee, 0.75);
+const hemi = new THREE.HemisphereLight(0x7f9cc4, 0x1b241f, 0.75), luna = new THREE.DirectionalLight(0xa9c4ee, 0.55);
 luna.position.set(-8, 14, 4); scene.add(hemi, luna);
-const farol = new THREE.PointLight(0xffa850, 1.7, 11, 1.6), luzGranero = new THREE.PointLight(0xff9a3c, 0.9, 13, 1.6), destello = new THREE.PointLight(0xff8a30, 0, 16, 1.5);
+const farol = new THREE.PointLight(0xffa850, 2.6, 12, 1.5), luzGranero = new THREE.PointLight(0xff9a3c, 0.9, 13, 1.6), destello = new THREE.PointLight(0xff8a30, 0, 16, 1.5);
 scene.add(farol, luzGranero, destello);
 function ponLuz(k) {   // 0 noche, 1 amanecer
   scene.background.lerpColors(NOCTURNO.cielo, ALBA.cielo, k); scene.fog.color.copy(scene.background);
-  hemi.color.lerpColors(NOCTURNO.hemi, ALBA.hemi, k); luna.color.lerpColors(NOCTURNO.luna, ALBA.luna, k); luna.intensity = 0.75 + k * 0.35;
+  hemi.color.lerpColors(NOCTURNO.hemi, ALBA.hemi, k); luna.color.lerpColors(NOCTURNO.luna, ALBA.luna, k); luna.intensity = 0.55 + k * 0.75; hemi.intensity = 0.75 + k * 0.75;
 }
 
 // Calidad automática: si va lento, primero menos partículas y niebla; después baja la resolución, nunca del 60 %

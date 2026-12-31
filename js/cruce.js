@@ -6,10 +6,13 @@ function termina(ganada) {
   arco.visible = marca.visible = elegido.visible = false; $('lanzar').hidden = $('razas').hidden = $('hud').hidden = true; $('cruce').hidden = false;
   SND.play(ganada ? 'alba' : 'pierde');
   $('titulo').textContent = ganada ? 'Amanece' : 'Han quemado el granero';
-  $('cuenta').textContent = `${vencidos} humanos fuera`;
+  $('cuenta').textContent = `${vencidos} humanos fuera, ${sacos.filter(s => s.st !== 'perdido').length} de ${SACOS.n} sacos a salvo`; $('otro').hidden = true;
   if (!ganada) { $('pista').textContent = 'Vigila a los de la antorcha'; boton('Repetir la noche', () => empiezaNoche(manada.map(z => z.raza))); }
   else if (hayCruce()) { $('pista').textContent = 'Arrastra un zombie sobre otro para cruzarlos'; boton(`Noche ${nNoche + 1} sin cruzar`, () => { nNoche++; empiezaNoche(manada.map(z => z.raza)); }); }
-  else { $('pista').textContent = 'Fin de la prueba'; boton('Probar otro cruce', () => { nNoche = 1; ponManada(BASICOS); colocaCorral(); $('pista').textContent = 'Arrastra un zombie sobre otro para cruzarlos'; boton('Empezar la noche', () => empiezaNoche(manada.map(z => z.raza))); }); }
+  else {
+    $('pista').textContent = 'Sigue con la manada o vuelve a los 4 básicos'; boton(`Noche ${nNoche + 1}`, () => { nNoche++; empiezaNoche(manada.map(z => z.raza)); });
+    $('otro').hidden = false; $('otro').onclick = () => { ponManada(BASICOS); termina(true); };
+  }
   P.x = CORRAL.x + 2.2; P.z = CORRAL.z - 5.6; P.ry = -0.4; anima(P.u, 'Idle'); coloca(P); farol.position.set(CORRAL.x, 3, CORRAL.z + 1);
   ponLuz(ganada ? 1 : 0.25); CAM.modo = 'corral'; colocaCorral(); etiquetas();
 }

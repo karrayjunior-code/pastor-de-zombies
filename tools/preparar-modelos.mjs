@@ -12,6 +12,7 @@ const H = ['Idle', 'Run', 'Walk', 'Slash', 'HitReact', 'Death'];
 const LIST = {
   hinchado: ['Zombie_Chubby.gltf', Z, [], 0.7], corredor: ['Zombie_Basic.gltf', Z, [], 0.55], brazo: ['Zombie_Arm.gltf', Z, [], 0.7],
   pastor: ['Shaun.gltf', H, ['SMG'], 0.5], ladron: ['Sam.gltf', H, ['Pistol'], 0.4], piromano: ['Matt.gltf', H, ['Knife', 'WoodenBat_Saw'], 0.4],
+  secuestrador: ['Lis.gltf', H, ['Guitar', 'Shoulder'], 0.4], saco: ['Saco.glb', [], [], 1],
   maiz: ['Corn_4.glb', [], [], 0.35, 0.2], arbol: ['CommonTree_Dead_3.glb', [], [], 1], paja: ['Hay.glb', [], [], 1], antorcha: ['WoodenTorch_Fire.glb', [], [], 1],
   granero: ['Barn.obj'], valla: ['Fence.obj'], silo: ['Silo.obj'],
 };

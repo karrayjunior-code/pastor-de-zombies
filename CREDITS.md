@@ -10,11 +10,11 @@ Autor de todos: **Quaternius** (https://quaternius.com). Licencia: **CC0 1.0** (
 | hinchado (también Escupidor y Bola) | Zombie_Chubby | [Zombie Apocalypse Kit](https://quaternius.com/packs/zombieapocalypsekit.html) |
 | corredor (también Explosivo) | Zombie_Basic | Zombie Apocalypse Kit |
 | brazo (Toro) | Zombie_Arm | Zombie Apocalypse Kit |
-| pastor, ladron, piromano | Characters_Shaun, Sam y Matt (SingleWeapon) | Zombie Apocalypse Kit |
+| pastor, ladron, piromano, secuestrador | Characters_Shaun, Sam, Matt y Lis (SingleWeapon) | Zombie Apocalypse Kit |
 | granero, silo, valla | Barn, Silo, Fence | [Farm Buildings](https://quaternius.com/packs/farmbuildings.html) |
 | maiz | Corn_4 | [Ultimate Crops](https://quaternius.com/packs/ultimatecrops.html) |
 | arbol | CommonTree_Dead_3 | [Ultimate Nature](https://quaternius.com/packs/ultimatenature.html) |
-| paja | Hay | [Medieval Village](https://quaternius.com/packs/medievalvillage.html) |
+| paja, saco | Hay, Bag | [Medieval Village](https://quaternius.com/packs/medievalvillage.html) |
 | antorcha | WoodenTorch_Fire | [Survival Pack](https://quaternius.com/packs/survival.html) |
 
 Los dos primeros paquetes se bajaron del Google Drive del autor; el resto, de la copia en GLB de https://github.com/trebeljahr/quaternius-showcase. Se aligeraron con `tools/preparar-modelos.mjs`.

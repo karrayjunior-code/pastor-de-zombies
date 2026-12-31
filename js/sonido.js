@@ -39,6 +39,8 @@ const SND = (() => {
     escupe: v => { tone({ f: 420, f2: 160, d: 0.1, v: 0.08 * v }); },
     cencerro: v => { [1, 1.51, 2.63].forEach((h, i) => tone({ f: 610 * h, type: i ? 'sine' : 'triangle', d: 0.35 / (i + 1), v: 0.13 * v / (i + 1) })); },
     robo: v => { [660, 520, 660, 520].forEach((f, i) => tone({ f, type: 'square', d: 0.09, v: 0.07 * v, en: i * 0.11 })); },
+    secuestrador: v => { [196, 185, 131].forEach((f, i) => tone({ f, type: 'sawtooth', a: 0.03, d: 0.35, v: 0.09 * v, en: i * 0.22 })); },
+    saco: v => { noise({ type: 'lowpass', f: 900, f2: 200, d: 0.15, v: 0.4 * v }); tone({ f: 392, f2: 587, type: 'triangle', d: 0.16, v: 0.12 * v }); },
     cruce: v => { noise({ type: 'lowpass', f: 300, f2: 1500, a: 0.4, d: 0.3, v: 0.3 * v }); [0, 0.5, 0.68, 0.86].forEach((en, i) => tone({ f: 330 * (1 + i * 0.25), type: 'triangle', d: 0.5, v: 0.16 * v, en })); },
     alba: v => { [392, 494, 587, 784].forEach((f, i) => tone({ f, type: 'triangle', a: 0.05, d: 0.9, v: 0.13 * v, en: i * 0.16 })); },
     pierde: v => { [220, 185, 147, 110].forEach((f, i) => tone({ f, type: 'triangle', a: 0.05, d: 0.9, v: 0.18 * v, en: i * 0.25 })); },

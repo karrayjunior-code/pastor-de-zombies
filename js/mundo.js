@@ -13,7 +13,7 @@ const mat4 = (x, z, ry, s = 1, sy = s, y = 0) => { _o.position.set(x, y, z); _o.
 function creaMundo() {
   // suelo de triángulos sueltos con color por zonas: hierba apagada, tierra pisada y surcos
   const g = new THREE.PlaneGeometry(76, 76, 60, 60).toNonIndexed(); g.rotateX(-Math.PI / 2);
-  const p = g.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color(), hierba = new THREE.Color(0x1c2723), tierra = new THREE.Color(0x30291f), surco = new THREE.Color(0x141814);
+  const p = g.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color(), hierba = new THREE.Color(0x0c1214), tierra = new THREE.Color(0x17130e), surco = new THREE.Color(0x090b0a);
   for (let i = 0; i < p.count; i += 3) {
     const x = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, z = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3, r = Math.max(Math.abs(x), Math.abs(z));
     const pisa = clamp(1.25 - Math.min(Math.hypot(x - 1, z + 1) / 7.5, Math.hypot(x - CORRAL.x, z - CORRAL.z) / 5), 0, 1);
@@ -22,7 +22,7 @@ function creaMundo() {
   g.setAttribute('color', new THREE.BufferAttribute(col, 3)); scene.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })));
 
   instancias('granero', [mat4(GRAN.x, GRAN.z, 0.0, 1.12)]); instancias('silo', [mat4(8.6, -12.6, 0.6, 0.95)]);
-  instancias('paja', [mat4(8.5, 8.5, 0.4, 9), mat4(10, 9.6, 1.4, 8), mat4(-4.6, -6.6, 1, 7), mat4(-12.2, 6.8, 2, 6)]);
+  instancias('paja', [mat4(8.5, 8.5, 0.4, 9), mat4(10, 9.6, 1.4, 8), mat4(-5.2, -7.4, 1, 7), mat4(-12.2, 6.8, 2, 6)]);
   luzGranero.position.set(GRAN.x, 3.6, GRAN.z + 6.4);
   // ventanas encendidas: lo cálido es del jugador
   const vm = new THREE.MeshBasicMaterial({ color: 0xffb85a }), halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: texHalo(), color: 0xff9a3c, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -47,5 +47,12 @@ function creaMundo() {
   for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), nm); m.rotation.x = -Math.PI / 2; m.scale.set(rand(12, 20), rand(8, 14), 1); m.position.set(rand(-20, 20), rand(0.4, 1.1), rand(-20, 20)); m.userData.v = rand(0.3, 0.8); scene.add(m); nieblas.push(m); }
 }
 function mueveNiebla(dt) { for (const m of nieblas) { m.visible = !!Q.niebla; m.position.x += m.userData.v * dt; if (m.position.x > 26) m.position.x = -26; } }
+// Sacos de comida: están en el montón, los lleva un ladrón, han caído al suelo o se han perdido
+const sacos = [];
+function creaSacos() {
+  const [[g, m]] = piezas('saco'); m.color.setHex(0x5a4526);
+  for (let i = 0; i < SACOS.n; i++) { const s = { ix: SACOS.x + [-0.55, 0.55, 0][i % 3], iz: SACOS.z + (i % 3 === 2 ? 0.75 : 0), iy: i > 2 ? 0.36 : 0, m: new THREE.Mesh(g, m) }; s.m.scale.setScalar(6.5); scene.add(s.m); sacos.push(s); guardaSaco(s); }
+}
+function guardaSaco(s) { s.st = 'monton'; s.x = s.ix; s.z = s.iz; s.m.visible = true; s.m.position.set(s.ix, s.iy, s.iz); s.m.rotation.set(0, s.ix * 3 + s.iy, 0); }
 // Saca un cuerpo de los obstáculos; al empujar en círculo los rodea sin buscar caminos
 function choca(o, r) { for (const b of OBST) { const dx = o.x - b.x, dz = o.z - b.z, d = Math.hypot(dx, dz) || 0.01, m = b.r + r; if (d < m) { const k = (m - d); o.x += dx / d * k - dz / d * k * 0.6; o.z += dz / d * k + dx / d * k * 0.6; } } }

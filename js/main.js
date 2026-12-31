@@ -18,9 +18,9 @@ function bucle(t) {
   }
   mueveCamara(dt); pintaHud(dt); renderer.render(scene, camera);
 }
-Promise.all([cargaModelos(['hinchado', 'corredor', 'brazo', 'pastor', 'ladron', 'piromano', 'maiz', 'arbol', 'paja', 'antorcha', 'granero', 'valla', 'silo']), document.fonts.load('20px Tiza')]).then(() => {
-  haceRetratos(); resize(); creaMundo();
+Promise.all([cargaModelos(['hinchado', 'corredor', 'brazo', 'pastor', 'ladron', 'piromano', 'secuestrador', 'saco', 'maiz', 'arbol', 'paja', 'antorcha', 'granero', 'valla', 'silo']), document.fonts.load('20px Tiza')]).then(() => {
+  haceRetratos(); resize(); creaMundo(); creaSacos();
   P = { x: 0, z: 0, ry: 0, cd: 0, anim: 0, u: creaPastor() }; scene.add(P.u.root);
-  for (let i = 0; i < 5; i++) for (const t in reserva) reserva[t].push(creaHumano(t));
+  for (const t in reserva) for (let i = 0; i < (t === 'secuestrador' ? 1 : 5); i++) reserva[t].push(creaHumano(t));
   empiezaNoche(BASICOS); $('carga').remove(); requestAnimationFrame(t => { antes = t; bucle(t); });
 }).catch(e => { console.error(e); $('carga').textContent = 'No se ha podido cargar. Recarga la página.'; });

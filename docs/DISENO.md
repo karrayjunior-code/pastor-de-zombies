@@ -25,7 +25,7 @@ Pierdes si queman el granero. Conservas el álbum de razas y parte de la comida 
 
 ### Primer minuto
 
-La primera partida empieza directamente de noche, con 3 zombies y 2 ladrones cerca. Un único aviso enseña a lanzar. El primer cruce llega antes del minuto 2.
+La primera partida empieza directamente de noche, con los 4 básicos y un solo ladrón de camino. Un único aviso enseña a lanzar. El primer cruce llega antes del minuto 2.
 
 ## Controles y cámara
 
@@ -84,12 +84,20 @@ Cada humano quiere algo distinto, así que siempre hay que decidir a cuál parar
 
 | Enemigo | Qué busca | Luz | Desde la noche |
 | --- | --- | --- | --- |
-| Ladrón | Coge un zombie del corral y huye | Linterna blanca | 1 |
+| Ladrón | Coge un saco de comida junto al granero y huye | Linterna blanca | 1 |
 | Pirómano | Quema el granero | Antorcha naranja | 2 |
+| Secuestrador | Coge un zombie de la manada y huye | Farol verde | 3 |
 | Cazador | Te dispara a ti | Mira roja | 4 |
 | Bruto | Rompe muros, lleva escudo por delante | Farol amarillo | 6 |
 
-Si tumbas al ladrón antes de que salga, recuperas el zombie. Si escapa, vuelve al amanecer pagando comida.
+- **Ladrón:** nunca toca a la manada. Si lo tumbas, el saco cae y lo recuperas al pasar por encima. Si escapa, ese saco se pierde. Hay 6 sacos por noche.
+- **Secuestrador:** el único que roba zombies. Sale como mucho uno por noche, con aviso, y va un 40 % más lento cuando carga. Si lo tumbas, recuperas el zombie. Si escapa, el zombie vuelve gratis al amanecer.
+
+### Dificultad
+
+- La noche 1 es para aprender a lanzar: solo ladrones, de uno en uno, con unos segundos de descanso entre ellos.
+- Cada noche sube un poco el número de enemigos a la vez (1, 2, 4, 5, 7...), el ritmo y la proporción de pirómanos.
+- Todos los enemigos normales caen con 1 o 2 lanzamientos bien dados.
 
 ### Jefes
 
@@ -127,7 +135,7 @@ El anuncio normal sale solo entre partidas, nunca entre noches.
 
 Terror rural en low-poly: granero, maíz alto, niebla baja, cercas de madera y luna.
 
-- **Color:** azules y grises apagados. Lo cálido (faroles, ventanas) es tuyo y marca la zona segura.
+- **Color:** azules y grises apagados. El suelo es muy oscuro, para que destaquen el farol del pastor y las luces de los enemigos. Lo cálido (faroles, ventanas) es tuyo y marca la zona segura.
 - **Zombies:** piel pálida, ropa vieja, collar con número pintado. Los básicos se distinguen por la silueta y los raros por el brillo.
 - **Interfaz:** madera, chapa y tiza, como carteles de granja. Sin emojis y sin aspecto de plantilla.
 - **Sonido:** cencerros, viento, grillos que se callan antes de un ataque y golpes graves al caer un zombie.

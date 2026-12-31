@@ -33,5 +33,6 @@ Diseño completo y fases en `docs/DISENO.md`. Léelo antes de empezar una fase.
 - `tools/probar.js`: prueba automática en móvil y PC. `tools/preparar-modelos.mjs`: aligera modelos.
 
 ## Estado
-- Fase 1 (prueba) hecha. Falta que el dueño decida si lanzar es divertido antes de la fase 2.
-- Los zombies aún no tienen vida ni descansan; el cazador, la comida y el resto llegan en la fase 2.
+- Fase 1 (prueba) hecha y aprobada por el dueño, con la dificultad ya ajustada. Siguiente: fase 2, cuando la pida.
+- Enemigos: ladrón (sacos de comida), pirómano (granero, desde la noche 2) y secuestrador (zombies, desde la noche 3, máximo 1).
+- Los sacos se reponen cada noche: aún no sirven para comprar. Los zombies no tienen vida ni descansan. Todo eso es de la fase 2.
