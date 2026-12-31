@@ -25,5 +25,13 @@ Diseño completo y fases en `docs/DISENO.md`. Léelo antes de empezar una fase.
 - Modelos descargados y animados con licencia CC0, no esculpidos por código. Apunta autor, enlace y licencia en `CREDITS.md`.
 - Nada de personajes ni marcas ajenas.
 
+## Archivos
+- `js/datos.js`: números de equilibrio, razas, cruces y humanos.
+- `js/render.js`: luces, cámara y calidad automática. `js/sonido.js`: sonidos por código. `js/modelos.js`: carga, copias animadas, collar y retratos.
+- `js/mundo.js`: granja y choques. `js/efectos.js`: polvo, ondas, charcos, arco, temblor.
+- `js/juego.js`: noche, lanzamientos, manada y humanos. `js/cruce.js`: amanecer y cruce. `js/ui.js`: controles y marcadores. `js/main.js`: cámara y bucle.
+- `tools/probar.js`: prueba automática en móvil y PC. `tools/preparar-modelos.mjs`: aligera modelos.
+
 ## Estado
-- Fase 1 (prueba) pendiente de empezar.
+- Fase 1 (prueba) hecha. Falta que el dueño decida si lanzar es divertido antes de la fase 2.
+- Los zombies aún no tienen vida ni descansan; el cazador, la comida y el resto llegan en la fase 2.

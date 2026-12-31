@@ -1,0 +1,205 @@
+// Reglas de la noche: pastor, manada, lanzamientos y humanos.
+let estado = 'carga', reloj = 0, tNoche = 0, nNoche = 1, granero = GRANERO.vida, tSale = 0, manada = [], humanos = [], elegida = 0, lanzados = 0, vencidos = 0;
+let robos = 0;
+let P = null;                                  // pastor
+const mira = { x: 0, z: -5 };                  // punto del suelo al que apunta el ratón
+const apunta = { x: 0, z: 0, hay: false };
+const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const gira = (o, dx, dz, dt, v = 12) => { let d = Math.atan2(dx, dz) - o.ry; d = Math.atan2(Math.sin(d), Math.cos(d)); o.ry += d * Math.min(1, v * dt); };
+const coloca = (o, y = 0) => { o.u.root.position.set(o.x, y, o.z); o.u.root.rotation.set(0, o.ry, 0); };
+const vivo = h => h.vida > 0;
+
+// ---------- Manada ----------
+function nuevoZombie(raza, x, z) {
+  const u = creaZombie(raza), o = { raza, R: RAZAS[raza], u, x, z, y: 0, ry: 0, st: 'manada', cd: 0, cdMax: 1, mord: 0, t: 0 };
+  scene.add(u.root); return o;
+}
+function ponManada(razas) {
+  for (const z of manada) scene.remove(z.u.root);
+  manada = razas.map((r, i) => nuevoZombie(r, P.x + (i - 1.5) * 1.2, P.z + 1.8)); elegida = 0; pintaBotones();
+}
+const lista = z => z && z.st === 'manada' && z.cd <= 0;
+function sigueLista() { for (let i = 0; i < manada.length; i++) { const j = (elegida + i) % manada.length; if (lista(manada[j])) { elegida = j; return; } } }
+
+// Punto de lanzamiento: el ratón, o el humano más cercano adelantándose a su carrera
+function calculaMira() {
+  let tx, tz; apunta.hay = true;
+  if (tactil) {
+    let best = null, bd = LANZAR.max + 1; for (const h of humanos) if (vivo(h)) { const d = dist(h, P); if (d < bd) { bd = d; best = h; } }
+    if (best) { const t = LANZAR.tBase + bd * LANZAR.tDist; tx = best.x + best.vx * t; tz = best.z + best.vz * t; }
+    else { apunta.hay = false; tx = P.x + Math.sin(P.ry) * 7; tz = P.z + Math.cos(P.ry) * 7; }
+  } else { tx = mira.x; tz = mira.z; }
+  let dx = tx - P.x, dz = tz - P.z; const d = Math.hypot(dx, dz) || 1, k = clamp(d, LANZAR.min, LANZAR.max) / d;
+  apunta.x = clamp(P.x + dx * k, -LIM - 2, LIM + 2); apunta.z = clamp(P.z + dz * k, -LIM - 2, LIM + 2);
+}
+function lanza() {
+  if (estado !== 'noche') return;
+  if (!lista(manada[elegida])) sigueLista();
+  const z = manada[elegida]; if (!lista(z)) return;
+  calculaMira();
+  const dx = apunta.x - P.x, dz = apunta.z - P.z, d = Math.hypot(dx, dz) || 1;
+  Object.assign(z, { st: 'vuelo', t: 0, dur: LANZAR.tBase + d * LANZAR.tDist, x0: P.x, z0: P.z, xi: z.x, zi: z.z, x1: apunta.x, z1: apunta.z, d, dx: dx / d, dz: dz / d, ry: Math.atan2(dx, dz) });
+  P.ry = z.ry; P.vara = 0.3; anima(P.u, 'Slash', 1.8, true); P.anim = 0.35; anima(z.u, 'Jump_Idle', 1.5);
+  SND.play('lanza'); polvo(P.x, P.z, 5, { vel: 2.5, s: 0.18 }); lanzados++; if (lanzados === 1) aviso('');
+  sigueLista(); pintaBotones();
+}
+function dana(h, n, dx, dz, emp) {
+  if (!vivo(h)) return; h.vida -= n; h.flash = 0.1;
+  const l = Math.hypot(dx, dz) || 1; h.kx += dx / l * emp; h.kz += dz / l * emp; if (emp > 6) h.tumba = Math.max(h.tumba, 0.55);
+  if (h.vida <= 0) { vencidos++; suelta(h); anima(h.u, 'Death', 1.2, true); h.fin = 1.3; h.kx *= 1.3; h.kz *= 1.3; polvo(h.x, h.z, 6, { s: 0.2 }); }
+  else if (emp > 2) { anima(h.u, 'HitReact', 1.4, true); h.anim = 0.35; }
+}
+function enArea(x, z, r, n, emp) { let c = 0; for (const h of humanos) if (vivo(h)) { const d = Math.hypot(h.x - x, h.z - z); if (d < r + 0.4) { dana(h, n * (1 - 0.35 * d / r), h.x - x, h.z - z, emp); c++; } } return c; }
+function explota(x, z, r, n, emp) { enArea(x, z, r, n, emp); onda(x, z, r, 0xffa050); polvo(x, z, 34, { color: 0xff8a3a, vel: 10, sube: 6, s: 0.36, dur: 0.8 }); polvo(x, z, 14, { color: 0x55504a, vel: 5, sube: 5, s: 0.5, dur: 1.1, g: 2 }); destello.position.set(x, 1.6, z); destello.intensity = 5; golpeSeco(1.5); SND.play('explota'); }
+
+function cae(z) {
+  const R = z.R; z.x = z.x1; z.z = z.z1; z.y = 0; z.st = 'efecto'; z.t = 0; z.dados = new Set(); z.cd = z.cdMax = R.cd; SND.play('cencerro', 0.8);
+  if (R.efecto === 'explota') { explota(z.x, z.z, R.radio, R.golpe, R.empuje); z.st = 'recompone'; z.u.root.visible = false; return; }
+  polvo(z.x, z.z, R.efecto === 'aplasta' ? 26 : 12, { vel: R.efecto === 'aplasta' ? 8 : 5 }); onda(z.x, z.z, R.radio);
+  const n = enArea(z.x, z.z, R.radio, R.golpe, R.empuje); SND.play(R.efecto === 'charco' ? 'charco' : 'cae', R.efecto === 'aplasta' ? 1.2 : 0.8); if (n) SND.play('golpe');
+  golpeSeco(R.efecto === 'aplasta' ? 1.2 : n ? 0.7 : 0.35);
+  if (R.efecto === 'charco') charco(z.x, z.z, R);
+  if (R.corre) { anima(z.u, 'Run', 1.9); z.reb = R.rebotes || 0; }
+}
+// Lo que hace cada raza después de caer: seguir corriendo, rodar o embestir
+function efecto(z, dt) {
+  const R = z.R; z.t += dt;
+  if (!R.corre) { if (z.t > 0.45) z.st = 'manada'; return; }
+  z.x += z.dx * R.velCorre * dt; z.z += z.dz * R.velCorre * dt; z.ry = Math.atan2(z.dx, z.dz);
+  if (Math.random() < 0.5) polvo(z.x, z.z, 1, { vel: 1.5, s: 0.22, color: R.efecto === 'rueda' ? 0xc07040 : 0x8d8272 });
+  let borde = false;
+  if (Math.abs(z.x) > LIM) { z.x = Math.sign(z.x) * LIM; z.dx *= -1; borde = true; } if (Math.abs(z.z) > LIM) { z.z = Math.sign(z.z) * LIM; z.dz *= -1; borde = true; }
+  const ox = z.x, oz = z.z; choca(z, 0.6); if (z.x !== ox || z.z !== oz) { borde = true; const nx = z.x - ox, nz = z.z - oz, l = Math.hypot(nx, nz), p = (z.dx * nx + z.dz * nz) / l; if (p < 0) { z.dx -= 2 * p * nx / l; z.dz -= 2 * p * nz / l; } }
+  for (const h of humanos) if (vivo(h) && dist(h, z) < R.radio) {
+    if (R.efecto === 'embiste') { h.x = z.x + z.dx * 1.1 + (h.x - z.x) * 0.3; h.z = z.z + z.dz * 1.1 + (h.z - z.z) * 0.3; h.tumba = 0.4; }   // el Toro los lleva por delante
+    if (z.dados.has(h)) continue; z.dados.add(h);
+    dana(h, R.golpe, z.dx + (h.x - z.x) * 0.6, z.dz + (h.z - z.z) * 0.6, R.empuje); SND.play('golpe'); golpeSeco(0.6);
+    if (R.efecto === 'rueda' && --z.reb >= 0) {   // la Bola rebota hacia el siguiente
+      let b = null, bd = 9; for (const o of humanos) if (vivo(o) && !z.dados.has(o) && dist(o, z) < bd) { bd = dist(o, z); b = o; }
+      const a = b ? Math.atan2(b.x - z.x, b.z - z.z) : Math.atan2(z.dx, z.dz) + rand(-1.2, 1.2); z.dx = Math.sin(a); z.dz = Math.cos(a); break;
+    }
+  }
+  if (z.t < R.corre && !(borde && R.efecto !== 'rueda') && !(R.efecto === 'rueda' && z.reb < 0)) return;
+  if (R.efecto === 'rueda') { explota(z.x, z.z, R.radioFin, R.golpeFin, 15); z.st = 'recompone'; z.t = 0; z.u.root.visible = false; }
+  else { if (R.efecto === 'embiste') { enArea(z.x, z.z, R.radioFin, R.golpeFin, 14); onda(z.x, z.z, R.radioFin); polvo(z.x, z.z, 22, { vel: 8 }); SND.play('cae', 1.2); golpeSeco(1.2); } z.st = 'manada'; }
+}
+function mueveZombie(z, i, dt) {
+  const R = z.R, u = z.u; let y = 0; u.m.rotation.x = 0; u.m.position.y = 0; let esc = 1;
+  if (z.cd > 0 && z.st !== 'vuelo' && z.st !== 'efecto') { z.cd -= dt; if (z.cd <= 0) { z.cd = 0; if (!lista(manada[elegida])) sigueLista(); } }
+  if (z.st === 'vuelo') {
+    z.t += dt; const k = Math.min(1, z.t / z.dur), s = Math.max(0, 1 - z.t / 0.13);   // en el primer instante salta de su sitio a las manos del pastor
+    z.x = z.x0 + (z.x1 - z.x0) * k + (z.xi - z.x0) * s; z.z = z.z0 + (z.z1 - z.z0) * k + (z.zi - z.z0) * s; y = alturaArco(k, z.d) * (1 - s);
+    u.m.position.y = -0.8; u.m.rotation.x = k * Math.PI * 2; coloca(z, y + 0.8 * (1 - s)); u.m.position.applyAxisAngle(new THREE.Vector3(1, 0, 0), u.m.rotation.x);
+    sombra(z.x, z.z, 0.55); if (k >= 1) { u.m.rotation.x = 0; u.m.position.set(0, 0, 0); cae(z); coloca(z); }
+    return;
+  }
+  if (z.st === 'efecto') {
+    efecto(z, dt); esc = z.st === 'efecto' && !R.corre ? 1 + Math.max(0, 0.3 - z.t) * 0.8 : 1;
+    if (R.efecto === 'rueda' && z.st === 'efecto') { const a = z.t * 15; u.m.rotation.x = a; u.m.position.set(0, -0.85 * Math.cos(a), -0.85 * Math.sin(a)); y = 0.85; }
+    else { u.m.position.set(0, 0, 0); if (R.efecto === 'embiste') u.m.rotation.x = 0.35; }
+  } else if (z.st === 'recompone') {
+    z.t += dt; u.m.position.set(0, 0, 0); if (z.t > 0.6) { if (!u.root.visible) { u.root.visible = true; anima(u, 'Idle'); polvo(z.x, z.z, 8, { color: 0xff9a5a, vel: 2 }); } esc = Math.min(1, (z.t - 0.6) / 0.35); if (esc >= 1) z.st = 'manada'; } else return;
+  } else if (z.st === 'robado') { sombra(z.x, z.z, 0.4); return; }   // lo mueve el ladrón
+  else {
+    u.m.position.set(0, 0, 0);
+    // la manada: va con el pastor y muerde a lo que se acerque
+    let obj = null, bd = 5.5 + (R.alcance > 3 ? 2 : 0); if (estado === 'noche' && dist(z, P) < 9) for (const h of humanos) if (vivo(h) && dist(h, P) < 9) { const d = dist(h, z); if (d < bd) { bd = d; obj = h; } }
+    z.mord -= dt; let tx, tz, para;
+    if (obj) { tx = obj.x; tz = obj.z; para = R.alcance * 0.8; }
+    else { const a = P.ry + Math.PI + (i - (manada.length - 1) / 2) * 0.75; tx = P.x + Math.sin(a) * 2.1; tz = P.z + Math.cos(a) * 2.1; para = 0.5; }
+    const dx = tx - z.x, dz = tz - z.z, d = Math.hypot(dx, dz), v = R.vel * (d > 5 ? 1.35 : 1);
+    if (obj && d < R.alcance && z.mord <= 0) { z.mord = R.cada; anima(u, 'Punch', 1.6, true); z.anim = 0.4; if (R.alcance > 3) { escupitajos.push({ x: z.x, z: z.z, h: obj, n: R.dano, t: 0 }); SND.play('escupe'); } else { dana(obj, R.dano, dx, dz, 1.5); SND.play('muerde'); } }
+    if (d > para) { const m = Math.min(v * dt, d - para * 0.8); z.x += dx / d * m; z.z += dz / d * m; gira(z, dx, dz, dt); } else if (obj) gira(z, dx, dz, dt);
+    for (const o of manada) if (o !== z && o.st === 'manada') { const q = dist(o, z); if (q < 1 && q > 0.001) { z.x += (z.x - o.x) / q * (1 - q) * 4 * dt; z.z += (z.z - o.z) / q * (1 - q) * 4 * dt; } }
+    choca(z, 0.4); z.x = clamp(z.x, -LIM, LIM); z.z = clamp(z.z, -LIM, LIM);
+    if ((z.anim = (z.anim || 0) - dt) <= 0) anima(u, d > para + 0.15 ? 'Run' : 'Idle', d > para + 0.15 ? 1.15 : 1);
+  }
+  coloca(z, y); u.root.scale.setScalar(esc); if (z.u.root.visible) sombra(z.x, z.z, 0.55 * R.escala[0]);
+}
+const escupitajos = [], geoGota = new THREE.SphereGeometry(0.14, 6, 5), matGota = new THREE.MeshBasicMaterial({ color: 0xc6e04a });
+function mueveEscupitajos(dt) {
+  for (let i = escupitajos.length - 1; i >= 0; i--) {
+    const e = escupitajos[i]; if (!e.m) { e.m = new THREE.Mesh(geoGota, matGota); scene.add(e.m); }
+    e.t += dt / 0.35; e.m.position.set(e.x + (e.h.x - e.x) * e.t, 1.1 + Math.sin(e.t * 3.14) * 0.8, e.z + (e.h.z - e.z) * e.t);
+    if (e.t >= 1) { dana(e.h, e.n, e.h.x - e.x, e.h.z - e.z, 1); polvo(e.h.x, e.h.z, 3, { color: 0xc6e04a, vel: 2, s: 0.12, y: 0.9 }); scene.remove(e.m); escupitajos.splice(i, 1); }
+  }
+}
+
+// ---------- Humanos ----------
+const reserva = { ladron: [], piromano: [] };   // cuerpos ya creados, para no clonar en plena noche
+function sale(tipo, hueco) {
+  const H = HUMANOS[tipo], g = hueco || HUECOS[Math.floor(Math.random() * HUECOS.length)], u = reserva[tipo].pop() || creaHumano(tipo), l = rand(-1.3, 1.3);
+  const h = { tipo, H, u, g, x: g.x + g.nx * 7 + (g.nz ? l : 0), z: g.z + g.nz * 7 + (g.nx ? l : 0), ry: 0, vida: H.vida, vx: 0, vz: 0, kx: 0, kz: 0, dentro: false, tumba: 0, flash: 0, anim: 0, fin: 0, presa: null, t: 0, lado: l };
+  u.root.visible = true; u.root.scale.setScalar(1); scene.add(u.root); anima(u, 'Run'); humanos.push(h);
+}
+function suelta(h) { const z = h.presa; if (!z) return; h.presa = null; z.st = 'manada'; z.x = h.x; z.z = h.z; z.u.m.rotation.x = 0; SND.play('cencerro'); aviso(h.vida <= 0 ? `${z.R.nombre} recuperado` : '', 1.4); pintaBotones(); }
+function fuera(h) { scene.remove(h.u.root); reserva[h.tipo].push(h.u); humanos.splice(humanos.indexOf(h), 1); }
+function mueveHumano(h, dt) {
+  const u = h.u; h.flash -= dt; u.mat.emissive.setHex(h.flash > 0 ? 0x8a8a8a : 0);
+  h.x += h.kx * dt; h.z += h.kz * dt; const fr = Math.exp(-5 * dt); h.kx *= fr; h.kz *= fr;
+  if (h.fin > 0) { h.fin -= dt; coloca(h); u.root.scale.setScalar(clamp(h.fin * 3, 0.01, 1)); if (h.fin <= 0) { polvo(h.x, h.z, 5, { s: 0.2, vel: 2 }); fuera(h); } return; }
+  h.tumba -= dt; h.anim -= dt; let fren = 1; for (const c of discos) if (c.tipo === 'charco' && Math.hypot(h.x - c.x, h.z - c.z) < c.r) { fren = c.R.frena; if (h.vida <= c.R.dps * dt) dana(h, 99, h.x - c.x, h.z - c.z, 3); else h.vida -= c.R.dps * dt; }
+  if (!vivo(h)) return;
+  let tx, tz, v = h.H.vel * (1 + (nNoche - 1) * 0.04); h.vx = h.vz = 0;
+  if (h.presa) {   // huye con el zombie a cuestas por el hueco más cercano
+    v = h.H.velCarga; const g = h.g; if (Math.max(Math.abs(h.x - g.x), Math.abs(h.z - g.z)) < 1.6) h.sale = true;
+    tx = g.x + g.nx * (h.sale ? 9 : 0); tz = g.z + g.nz * (h.sale ? 9 : 0);
+    if (h.sale && Math.max(Math.abs(h.x), Math.abs(h.z)) > CERCA + 5) { const z = h.presa; z.st = 'perdido'; z.u.root.visible = false; h.presa = null; aviso(`Se han llevado a ${z.R.nombre}. Volverá al amanecer`, 3); SND.play('pierde', 0.6); sigueLista(); pintaBotones(); fuera(h); return; }
+  } else if (!h.dentro) { tx = h.g.x - h.g.nx * 2 + (h.g.nz ? h.lado : 0); tz = h.g.z - h.g.nz * 2 + (h.g.nx ? h.lado : 0); if (Math.max(Math.abs(h.x), Math.abs(h.z)) < CERCA - 1) h.dentro = true; }
+  else if (h.tipo === 'piromano') {
+    tx = GRAN.x; tz = GRAN.z;
+    if (dist(h, GRAN) < GRAN.r + 1.1) { v = 0; granero -= GRANERO.quema * dt; h.t -= dt; if (h.t <= 0) { h.t = 0.22; const k = GRAN.r * 0.82 / dist(h, GRAN); polvo(GRAN.x + (h.x - GRAN.x) * k, GRAN.z + (h.z - GRAN.z) * k, 2, { color: 0xff7a22, vel: 1, sube: 5, s: 0.4, g: -1, dur: 0.9, y: rand(0.5, 2.5) }); } if (h.anim <= 0) { h.anim = 0.6; anima(u, 'Slash', 1.3, true); } gira(h, tx - h.x, tz - h.z, dt); }
+  } else {
+    let b = null, bd = 99; for (const z of manada) if (z.st === 'manada' && !humanos.some(o => o !== h && o.meta === z && dist(o, z) < dist(h, z))) { const d = dist(z, h); if (d < bd) { bd = d; b = z; } }
+    h.meta = b; if (!b) { tx = P.x; tz = P.z; v *= 0.5; }
+    else { tx = b.x; tz = b.z; if (bd < 1.15 && h.tumba <= 0) { v = 0; h.t += dt; if (h.t > h.H.agarra && manada.filter(z => z.st === 'robado').length < h.H.aLaVez) { b.st = 'robado'; h.presa = b; robos++; h.sale = false; let q = 99; for (const g of HUECOS) if (dist(g, h) < q) { q = dist(g, h); h.g = g; } anima(b.u, 'HitReact', 1); aviso(`Roban a ${b.R.nombre}. Derriba al ladrón`, 2.2); SND.play('robo'); sigueLista(); pintaBotones(); } } else h.t = Math.max(0, h.t - dt); }
+  }
+  const dx = tx - h.x, dz = tz - h.z, d = Math.hypot(dx, dz) || 1;
+  if (h.tumba <= 0 && v > 0 && d > 0.1) { h.vx = dx / d * v * fren; h.vz = dz / d * v * fren; h.x += h.vx * dt; h.z += h.vz * dt; gira(h, dx, dz, dt); if (h.anim <= 0) anima(u, 'Run', v * fren / 3.6); }
+  for (const o of humanos) if (o !== h && vivo(o)) { const q = dist(o, h); if (q < 0.9 && q > 0.001) { h.x += (h.x - o.x) / q * 2 * dt; h.z += (h.z - o.z) / q * 2 * dt; } }
+  if (h.dentro) { choca(h, 0.4); if (!h.presa) { h.x = clamp(h.x, -LIM, LIM); h.z = clamp(h.z, -LIM, LIM); } }
+  coloca(h); sombra(h.x, h.z, 0.5);
+  if (h.presa) { const z = h.presa; z.x = h.x; z.z = h.z; z.u.root.position.set(h.x, 1.75, h.z); z.u.root.rotation.set(0, h.ry + Math.PI / 2, 0); z.u.m.rotation.x = -Math.PI / 2; z.u.m.position.set(0, 0, 0.8); }
+}
+
+// ---------- Pastor ----------
+function muevePastor(dt) {
+  let mx = joy.x, my = joy.y; if (teclas.KeyA || teclas.ArrowLeft) mx--; if (teclas.KeyD || teclas.ArrowRight) mx++; if (teclas.KeyW || teclas.ArrowUp) my--; if (teclas.KeyS || teclas.ArrowDown) my++;
+  const l = Math.hypot(mx, my), k = l > 1 ? 1 / l : 1, c = Math.cos(CAM.giro), s = Math.sin(CAM.giro), dx = (mx * c + my * s) * k, dz = (-mx * s + my * c) * k;
+  P.anim -= dt; P.cd -= dt;
+  if (l > 0.12) { P.x += dx * PASTOR.vel * dt; P.z += dz * PASTOR.vel * dt; gira(P, dx, dz, dt); }
+  choca(P, 0.45); P.x = clamp(P.x, -LIM, LIM); P.z = clamp(P.z, -LIM, LIM);
+  if (P.cd <= 0) { let b = null, bd = PASTOR.varaRadio; for (const h of humanos) if (vivo(h) && dist(h, P) < bd) { bd = dist(h, P); b = h; }
+    if (b) { P.cd = PASTOR.varaCd; P.anim = 0.42; P.ry = Math.atan2(b.x - P.x, b.z - P.z); anima(P.u, 'Slash', 1.9, true); SND.play('vara'); for (const h of humanos) if (vivo(h) && dist(h, P) < PASTOR.varaRadio + 0.3) dana(h, PASTOR.vara, h.x - P.x, h.z - P.z, PASTOR.varaEmpuje); golpeSeco(0.35); } }
+  if (P.anim <= 0) anima(P.u, l > 0.12 ? 'Run' : 'Idle', l > 0.12 ? 1.35 : 1);
+  coloca(P); sombra(P.x, P.z, 0.55); farol.position.set(P.x, 2.4, P.z);
+}
+
+// ---------- La noche ----------
+function empiezaNoche(razas) {
+  for (const h of [...humanos]) fuera(h); for (const e of escupitajos) scene.remove(e.m); escupitajos.length = 0;
+  for (const c of discos) c.t = c.d;
+  P.x = 0; P.z = 0.5; P.ry = 0; granero = GRANERO.vida; tNoche = 0; tSale = 5; vencidos = 0; ponManada(razas); ponLuz(0); estado = 'noche'; CAM.modo = 'pastor';
+  $('cruce').hidden = true; $('hud').hidden = false; $('lanzar').hidden = !tactil; $('razas').hidden = false;
+  sale('ladron', HUECOS[2]); sale('ladron', HUECOS[7]);
+  aviso(lanzados ? `Noche ${nNoche}` : tactil ? 'Pulsa LANZAR para tirar un zombie' : 'Haz clic para lanzar un zombie', lanzados ? 2 : 99);
+}
+function mueveNoche(dt) {
+  tNoche += dt; tSale -= dt; const k = tNoche / NOCHE.dura;
+  if (tSale <= 0) {
+    tSale = (NOCHE.pausaIni + (NOCHE.pausaFin - NOCHE.pausaIni) * k) / (1 + (nNoche - 1) * NOCHE.porNoche);
+    if (humanos.length < NOCHE.maxVivos) sale(tNoche > NOCHE.piromanoDesde && Math.random() < NOCHE.piromanoProb ? 'piromano' : 'ladron');
+  }
+  if (granero <= 0) { granero = 0; termina(false); } else if (tNoche >= NOCHE.dura) termina(true);
+}
+function mundoTick(dt) {   // un paso de simulación, sin dibujar
+  reloj += dt; somI = 0;
+  if (estado === 'noche') mueveNoche(dt);
+  if (estado !== 'cruce') muevePastor(dt);
+  if (estado === 'cruce') mueveCruce(dt); else manada.forEach((z, i) => z.st !== 'perdido' && mueveZombie(z, i, dt));
+  for (const h of [...humanos]) mueveHumano(h, dt);
+  mueveEscupitajos(dt); mueveEfectos(dt); mueveNiebla(dt);
+  for (; somI < SOMN;) sombra(0, 0, 0);
+  sombras.instanceMatrix.needsUpdate = true;
+  for (const o of [P, ...manada, ...humanos]) o.u.mix.update(dt); for (const z of manada) proporciones(z.u);
+}

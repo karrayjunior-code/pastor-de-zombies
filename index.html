@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Pastor de zombies</title>
+<link rel="icon" href="data:,">
+<style>
+  @font-face{font-family:Tiza;src:url(fonts/cabin-sketch.woff2) format('woff2');font-display:swap}
+  :root{--tiza:#ece6d6;--madera:#5b422d;--oscura:#2c2018;--ocre:#e6a544}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none!important}
+  html,body{margin:0;height:100%;overflow:hidden;background:#0c1520;color:var(--tiza);font-family:Tiza,Georgia,serif;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
+  #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  #carga{position:fixed;inset:0;display:grid;place-items:center;background:#0c1520;font-size:24px}
+  /* tabla de madera: vetas y dos clavos */
+  .tabla{background:radial-gradient(circle at 9px 50%,#b9b3a5 0 2px,#1a120c 2.5px 3.5px,transparent 4px),radial-gradient(circle at calc(100% - 9px) 50%,#b9b3a5 0 2px,#1a120c 2.5px 3.5px,transparent 4px),repeating-linear-gradient(178deg,rgba(0,0,0,.16) 0 1px,transparent 1px 6px,rgba(255,220,170,.05) 6px 7px,transparent 7px 11px),var(--madera);border:2px solid var(--oscura);border-radius:3px;box-shadow:0 3px 0 #1a120c}
+  #hud{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:10px;pointer-events:none}
+  #hud .tabla{width:min(44vw,210px);padding:4px 20px 8px;font-size:18px}
+  .barra{height:8px;background:#1d1510;margin-top:3px;overflow:hidden}.barra div{height:100%;background:#b9cbe0}#gran{background:var(--ocre)}
+  .arde{animation:arde .4s infinite alternate}@keyframes arde{to{background-color:#a5431f}}
+  #aviso{position:fixed;top:calc(78px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;text-align:center;font-size:24px;text-shadow:0 2px 3px #000,0 0 10px #000;opacity:0;transition:opacity .2s;pointer-events:none}#aviso.ve{opacity:1}
+  #razas{position:fixed;display:flex;gap:8px;bottom:14px;left:50%;transform:translateX(-50%)}
+  .raza{position:relative;width:78px;height:90px;padding:0;border:3px solid #55606a;border-radius:5px;background:#26313a;overflow:hidden;color:var(--tiza);font:16px Tiza,serif;cursor:pointer}
+  .raza img{width:100%;height:72px;object-fit:cover;display:block;pointer-events:none}.raza span{position:absolute;bottom:1px;left:0;right:0;text-align:center}
+  .raza b{position:absolute;top:3px;left:3px;width:20px;height:20px;line-height:20px;background:var(--ocre);color:#22170d;border-radius:3px 3px 9px 9px;font-size:15px}
+  .raza i{position:absolute;inset:0;background:rgba(8,12,18,.72);transform-origin:bottom;transform:scaleY(0)}
+  .raza.sel{border-color:var(--ocre)}.raza.no img{filter:grayscale(.7)}.raza.ido{opacity:.45}
+  #lanzar{position:fixed;right:calc(18px + env(safe-area-inset-right));bottom:calc(26px + env(safe-area-inset-bottom));width:112px;height:112px;border-radius:50%;border:5px solid #6d747a;background:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 3px,rgba(0,0,0,.12) 3px 8px),#a5552a;box-shadow:0 5px 0 #20140c,inset 0 0 0 3px #20140c;color:var(--tiza);font:25px Tiza,serif;touch-action:none}
+  #lanzar:active{transform:translateY(4px);box-shadow:0 1px 0 #20140c,inset 0 0 0 3px #20140c}#lanzar.no{filter:grayscale(.8) brightness(.7)}
+  #joy{display:none;position:fixed;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:3px solid rgba(236,230,214,.35);background:rgba(12,21,32,.35);pointer-events:none}
+  #knob{position:absolute;left:30px;top:30px;width:44px;height:44px;border-radius:50%;background:rgba(236,230,214,.6)}
+  #cruce{position:fixed;inset:0;pointer-events:none}
+  #cartel{position:absolute;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(92vw,440px);padding:8px 24px 12px;text-align:center}
+  #cartel h1{margin:0;font-size:32px;line-height:1.1}#cartel p{margin:3px 0 0;font-size:19px}#cuenta{color:#cfc0a4}
+  #sigue{pointer-events:auto;position:absolute;bottom:calc(24px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);min-width:230px;white-space:nowrap;min-height:54px;padding:8px 30px;color:var(--tiza);font:22px Tiza,serif;cursor:pointer}
+  #sigue:active{margin-bottom:-3px;box-shadow:none}
+  .et{position:absolute;left:0;top:0;white-space:nowrap;font-size:20px;text-shadow:0 2px 3px #000,0 0 6px #000}.et.vale{color:#ffd27a;font-size:24px}.et.novale{opacity:.45}
+  @media (pointer:coarse){#razas{left:auto;right:calc(18px + env(safe-area-inset-right));bottom:calc(154px + env(safe-area-inset-bottom));transform:none;display:grid;grid-template-columns:62px;gap:6px}.raza{width:62px;height:62px}.raza img{height:100%}.raza span{display:none}}
+  @media (pointer:coarse) and (max-height:500px){#razas{bottom:calc(20px + env(safe-area-inset-bottom));right:calc(144px + env(safe-area-inset-right));grid-template-columns:62px 62px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" hidden><div class="tabla">Hasta el alba<div class="barra"><div id="luna"></div></div></div><div class="tabla" id="hudG">Granero<div class="barra"><div id="gran"></div></div></div></div>
+<div id="aviso" role="status"></div>
+<div id="razas" hidden></div>
+<button id="lanzar" hidden>LANZAR</button>
+<div id="joy"><div id="knob"></div></div>
+<div id="cruce" hidden><div id="etiquetas"></div><div id="cartel" class="tabla"><h1 id="titulo"></h1><p id="cuenta"></p><p id="pista"></p></div><button id="sigue" class="tabla"></button></div>
+<div id="carga">Encendiendo el farol</div>
+<script src="vendor/three.min.js"></script><script src="vendor/GLTFLoader.js"></script><script src="vendor/SkeletonUtils.js"></script>
+<script src="js/datos.js?v=1"></script><script src="js/render.js?v=1"></script><script src="js/sonido.js?v=1"></script><script src="js/modelos.js?v=1"></script><script src="js/mundo.js?v=1"></script><script src="js/efectos.js?v=1"></script><script src="js/ui.js?v=1"></script><script src="js/juego.js?v=1"></script><script src="js/cruce.js?v=1"></script><script src="js/main.js?v=1"></script>
+</body>
+</html>

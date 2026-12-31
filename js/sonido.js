@@ -1,0 +1,56 @@
+// Sonido sintetizado con Web Audio (motor de Purple Dream Survivor, efectos propios de la granja).
+const SND = (() => {
+  let ctx = null, master, sfxBus, noiseBuf, voices = {};
+  document.addEventListener('touchend', () => { if (ctx && ctx.state !== 'running') ctx.resume(); });   // iOS lo suspende al volver de otra app
+  function init() {
+    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    ctx = new AC();
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 6; comp.connect(ctx.destination);
+    master = ctx.createGain(); master.gain.value = 1.4; master.connect(comp);
+    sfxBus = ctx.createGain(); sfxBus.gain.value = 0.6; sfxBus.connect(master);
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    // viento: ruido grave que sube y baja despacio
+    const w = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), l = ctx.createOscillator(), lg = ctx.createGain();
+    w.buffer = noiseBuf; w.loop = true; f.type = 'bandpass'; f.frequency.value = 260; f.Q.value = 1.2; g.gain.value = 0.05; l.frequency.value = 0.11; lg.gain.value = 0.03;
+    l.connect(lg); lg.connect(g.gain); w.connect(f); f.connect(g); g.connect(master); w.start(); l.start();
+    setInterval(() => { if (Math.random() < 0.55) play('grillo'); }, 900);
+  }
+  function env(g, t, a, d, peak) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
+  function tone(o) {
+    const t = ctx.currentTime + (o.en || 0), osc = ctx.createOscillator(), g = ctx.createGain(), a = o.a || 0.005;
+    osc.type = o.type || 'sine'; osc.frequency.setValueAtTime(o.f, t); if (o.f2) osc.frequency.exponentialRampToValueAtTime(o.f2, t + a + o.d);
+    env(g, t, a, o.d, o.v); osc.connect(g); g.connect(sfxBus); osc.start(t); osc.stop(t + a + o.d + 0.05);
+  }
+  function noise(o) {
+    const t = ctx.currentTime + (o.en || 0), src = ctx.createBufferSource(), flt = ctx.createBiquadFilter(), g = ctx.createGain(), a = o.a || 0.005;
+    src.buffer = noiseBuf; src.loop = true; flt.type = o.type || 'bandpass'; flt.frequency.setValueAtTime(o.f || 1000, t); flt.Q.value = o.q || 1;
+    if (o.f2) flt.frequency.exponentialRampToValueAtTime(o.f2, t + a + o.d);
+    env(g, t, a, o.d, o.v); src.connect(flt); flt.connect(g); g.connect(sfxBus); src.start(t, Math.random()); src.stop(t + a + o.d + 0.05);
+  }
+  const FX = {
+    lanza: v => { noise({ f: 350, f2: 1700, q: 1.6, a: 0.07, d: 0.22, v: 0.4 * v }); tone({ f: 130, f2: 300, type: 'triangle', a: 0.03, d: 0.18, v: 0.14 * v }); },
+    cae: v => { noise({ type: 'lowpass', f: 700, f2: 70, d: 0.4, v: 0.7 * v }); tone({ f: 105, f2: 30, d: 0.42, v: 0.75 * v }); },
+    explota: v => { noise({ type: 'lowpass', f: 1800, f2: 60, d: 0.9, v: 0.9 * v }); tone({ f: 85, f2: 24, d: 0.8, v: 0.8 * v }); noise({ type: 'highpass', f: 2200, d: 0.1, v: 0.25 * v }); },
+    charco: v => { noise({ type: 'lowpass', f: 1500, f2: 250, d: 0.35, v: 0.5 * v }); noise({ type: 'highpass', f: 3500, a: 0.1, d: 0.7, v: 0.09 * v }); tone({ f: 260, f2: 70, d: 0.22, v: 0.3 * v }); },
+    golpe: v => { noise({ f: 900, f2: 250, q: 0.8, d: 0.08, v: 0.5 * v }); tone({ f: 190, f2: 70, type: 'triangle', d: 0.1, v: 0.35 * v }); },
+    vara: v => { noise({ f: 900, f2: 2600, q: 1.5, a: 0.03, d: 0.08, v: 0.25 * v }); noise({ f: 1500, d: 0.04, v: 0.3 * v, en: 0.07 }); },
+    muerde: v => { noise({ f: 1300, f2: 500, q: 2, d: 0.05, v: 0.12 * v }); },
+    escupe: v => { tone({ f: 420, f2: 160, d: 0.1, v: 0.08 * v }); },
+    cencerro: v => { [1, 1.51, 2.63].forEach((h, i) => tone({ f: 610 * h, type: i ? 'sine' : 'triangle', d: 0.35 / (i + 1), v: 0.13 * v / (i + 1) })); },
+    robo: v => { [660, 520, 660, 520].forEach((f, i) => tone({ f, type: 'square', d: 0.09, v: 0.07 * v, en: i * 0.11 })); },
+    cruce: v => { noise({ type: 'lowpass', f: 300, f2: 1500, a: 0.4, d: 0.3, v: 0.3 * v }); [0, 0.5, 0.68, 0.86].forEach((en, i) => tone({ f: 330 * (1 + i * 0.25), type: 'triangle', d: 0.5, v: 0.16 * v, en })); },
+    alba: v => { [392, 494, 587, 784].forEach((f, i) => tone({ f, type: 'triangle', a: 0.05, d: 0.9, v: 0.13 * v, en: i * 0.16 })); },
+    pierde: v => { [220, 185, 147, 110].forEach((f, i) => tone({ f, type: 'triangle', a: 0.05, d: 0.9, v: 0.18 * v, en: i * 0.25 })); },
+    grillo: v => { for (let i = 0; i < 4; i++) tone({ f: 4300, d: 0.025, v: 0.012 * v, en: i * 0.05 }); },
+  };
+  function play(key, k = 1) {   // los repetidos suenan más bajo y nunca más de 4 a la vez
+    if (!ctx || ctx.state !== 'running') return;
+    const now = ctx.currentTime, list = (voices[key] = (voices[key] || []).filter(t => t > now));
+    if (list.length >= 4) return;
+    FX[key](k / (1 + list.length * 0.6)); list.push(now + 0.2);
+  }
+  document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
+  return { init, play };
+})();
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, SND.init);
