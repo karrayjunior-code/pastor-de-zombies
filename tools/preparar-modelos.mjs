@@ -16,7 +16,7 @@ const LIST = {
   maiz: ['Corn_4.glb', [], [], 0.35, 0.2], arbol: ['CommonTree_Dead_3.glb', [], [], 1], paja: ['Hay.glb', [], [], 1], antorcha: ['WoodenTorch_Fire.glb', [], [], 1],
   cazador: ['Sam.gltf', ['Idle_Gun', 'Run_Gun', 'HitReact', 'Death'], [], 0.4], bruto: ['Matt.gltf', H, ['Knife'], 0.4],
   escudo: ['Shield_Heater.glb', [], [], 1], carro: ['Cart.glb', [], [], 1], pala: ['Shovel.glb', [], [], 1], cerca: ['Fence_Medieval.glb', [], [], 1],
-  barril: ['Barrel.glb', [], [], 1], bombona: ['PropaneTank.glb', [], [], 0.6], vela: ['Candle.glb', [], [], 1], caldero: ['Cauldron.glb', [], [], 0.7], tronco: ['WoodLog.glb', [], [], 1], tubo: ['Pipe_End.glb', [], [], 0.5], botella: ['WaterBottle_2.glb', [], [], 0.7],
+  barril: ['Barrel.glb', [], [], 1], bombona: ['PropaneTank.glb', [], [], 0.6], vela: ['Candle.glb', [], [], 1], caldero: ['Cauldron.glb', [], [], 0.7], tronco: ['WoodLog.glb', [], [], 1], tubo: ['Pipe_End.glb', [], [], 0.5], botella: ['WaterBottle_2.glb', [], [], 0.7], hombreras: ['ShoulderPads.glb', [], [], 1], bandera: ['Flag.glb', [], [], 1],
   granero: ['Barn.obj'], valla: ['Fence.obj'], silo: ['Silo.obj'],
 };
 function obj(file) {   // OBJ + MTL de Blender a un documento glTF (un primitivo por material)

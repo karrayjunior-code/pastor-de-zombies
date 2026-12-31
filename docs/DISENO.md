@@ -99,7 +99,30 @@ En la catapulta, cada cría usa su mismo efecto de lanzamiento.
 
 ### Crías raras
 
-Cada cruce tiene un 8 % de salir raro: ojos y marcas que brillan, un 50 % más fuerte y hueco propio en el álbum. Dos crías iguales se pueden juntar para subirlas de nivel, hasta el 3.
+- Cada cruce tiene un **8 %** de salir raro. Tras 10 cruces sin ninguna, el siguiente sale raro seguro (la cuenta sigue entre partidas). En la práctica, 1 de cada 8 cruces.
+- **50 % más de daño y de vida**, también en la catapulta y en la cerca.
+- Se reconocen por la piel oscura con **marcas que laten y brillan**, distintas en cada raza (anillos, rayas, manchas o zigzag, cada una de su color), y por la luz en el suelo.
+- Al nacer, la luz cambia al color de sus marcas, sube en columna y suena una melodía propia. Dura lo mismo y se salta igual.
+- **La suerte de cada cruce queda echada:** deshacer y repetir, con la misma pareja o con otra, da el mismo resultado. Deshacer también borra del álbum lo que se descubrió con ese cruce y devuelve la cuenta de los 10.
+
+### Niveles
+
+- Dos crías de la misma raza se juntan arrastrando una sobre otra. El resultado sube **un nivel desde la mayor de las dos**, hasta el 3. Así, tres crías iguales dan una de nivel 3.
+- Si una es rara, el resultado es raro. Juntar no cuenta como cruce ni puede dar una rara nueva.
+- Al arrastrar se ve el retrato y el nivel que saldría.
+
+| Nivel | Daño y vida | Tamaño | Detalle |
+| --- | --- | --- | --- |
+| 1 | normal | normal | |
+| 2 | 45 % más | 10 % más | Hombreras de hierro |
+| 3 | 90 % más | 20 % más | Hombreras y estandarte rojo a la espalda |
+
+### Álbum
+
+- 24 huecos: 4 básicos, 10 crías y 10 crías raras. Los básicos se tienen desde el principio. Lo que falta sale en silueta con «?».
+- Se guarda en el navegador y sigue entre partidas.
+- Se abre con «Álbum», en el corral y en la pantalla final, y se cierra con «Volver» o Escape. El botón y el hueco llevan «Nuevo» hasta que se miran.
+- Al acabar la partida se ve lo descubierto en ella y cuántos huecos faltan.
 
 ## Enemigos
 
@@ -123,7 +146,7 @@ Cada humano quiere algo distinto, así que siempre hay que decidir a cuál parar
 
 - La noche 1 es para aprender a lanzar: solo ladrones, de uno en uno, con unos segundos de descanso entre ellos.
 - Cada noche sube un poco el número de enemigos a la vez (1, 3, 4, 6, 7...), el ritmo y la proporción de pirómanos.
-- De la 7 a la 10 aprieta más: hasta 15 a la vez, salen más seguidos y tienen un 4 % más de vida por noche.
+- De la 6 a la 10 sube en línea recta, sin escalones: de 8 a 15 a la vez (también crece un poco dentro de cada noche), un 13 % menos de espera entre uno y otro y un 4 % más de vida por noche.
 - Todos los enemigos, menos el bruto, caen con 1 o 2 lanzamientos bien dados.
 - Desde la noche 3, algunas noches traen más de un tipo (antorchas, ladrones, disparos o pasos pesados) y lo avisan al empezar. Así no hay dos partidas iguales.
 
@@ -169,7 +192,7 @@ Hay 3 zonas, que son a donde van los humanos: **sacos, granero y corral**. Cada 
 
 Para que el corral también sea un objetivo, el secuestrador va primero a por los zombies que se quedan en casa (si escapa, el rescate cuesta 8 de comida) y la mitad de los brutos va a destrozar el pienso (2 de comida por golpe). Se descuenta de lo ganado esa noche, nunca de lo ahorrado.
 
-El **álbum** tiene 24 huecos: 14 razas y 10 versiones raras. Completar filas da mejoras permanentes.
+Completar filas del **álbum** dará mejoras permanentes (fase 4).
 
 ## Anuncios
 
@@ -203,7 +226,7 @@ No se pasa de la fase 1 hasta que lanzar zombies sea divertido por sí solo.
 
 1. **Prueba.** Una granja, una noche de 90 s, los 4 básicos, ladrón y pirómano, y 2 cruces (Bola y Toro).
 2. **Vuelta completa.** Hecha: amanecer, comida, corral, mejoras, catapultas, cercas, 10 noches y los enemigos cazador y bruto.
-3. **Cruces.** Hecha la primera mitad: las 14 razas, nacimiento y descubrimientos. Faltan crías raras, niveles y álbum.
+3. **Cruces.** Hecha: las 14 razas, nacimiento, crías raras, niveles y álbum.
 4. **Jefes y progresión.** Capataz, Coleccionista, huesos y modo sin fin.
 5. **Pulido.** Estilo final, sonido, equilibrio y rendimiento en móvil.
 6. **CrazyGames.** Anuncios, inglés y español, portadas, vídeo y envío.

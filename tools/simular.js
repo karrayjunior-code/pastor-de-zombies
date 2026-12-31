@@ -2,6 +2,8 @@
 //   node tools/simular.js [partidas]            en qué noche pierde cada tipo de jugador y quién hace el daño
 //   node tools/simular.js [partidas] detalle [filtro]  qué gana un jugador normal al empezar con cada mejora o raza
 //   node tools/simular.js [noches] crias [filtro]      lo mismo con 2 básicos y 2 zombies de cada raza, y con 2 parejas de padres sin cruzar
+//   node tools/simular.js [noches] niveles [filtro]    lo mismo con 4 crías normales, raras y de nivel 2 y 3
+//   node tools/simular.js [noches] noches              qué se pierde de la noche 4 a la 10 con la misma manada: enseña si hay un escalón
 //   node tools/simular.js [noches] defensas [filtro]   qué se pierde por noche (4 a 9), en comida, con cada raza en las defensas y al proteger cada zona
 // El jugador automático usa el apuntado del móvil.
 const { chromium } = require('playwright'), N = +process.argv[2] || 40, MODO = process.argv[3], SOLO = new RegExp(process.argv[4] || ''), PAG = 4;
@@ -35,7 +37,7 @@ function juega([J, n, ini]) {   // se ejecuta en la página, sin dibujar ni anim
   };
   // noches sueltas con las defensas puestas; el granero no se acaba, para contar todo lo que se pierde
   if (ini.banco) for (let g = 0; g < n; g++) {
-    partidaNueva(); mej.plaza = 2; mej.golpe = 1; estado = 'cruce'; nNoche = 4 + g % 6;
+    partidaNueva(); mej.plaza = 2; mej.golpe = 1; estado = 'cruce'; nNoche = ini.nn || 4 + g % 6;
     if (ini.con2) { ponManada(['hinchado', 'escupidor', ...ini.con2, ...ini.con2]); corral.push(nuevoZombie('corredor', 0, 0)); corral[corral.length - 1].va = false; }
     else { ponManada([...BASICOS, ...BASICOS]); corral.slice(6).forEach(z => { z.va = false; }); for (const i of ini.banco) { const z = nuevoZombie(ini.con || BASICOS[Math.floor(Math.random() * 4)], 0, 0); corral.push(z); comida = 999; construye(i); asigna(puestos[i], z); } for (const z of dentro()) z.va = dentro().indexOf(z) < 6; }
     granero = 1e4; empiezaNoche(); const a = repartido.puesto; juegaNoche(); out.push({ granero: (1e4 - granero) * 0.35, sacos: 2 * sacos.filter(s => s.st === 'perdido').length, corral: perdida, dano: repartido.puesto - a });
@@ -47,7 +49,7 @@ function juega([J, n, ini]) {   // se ejecuta en la página, sin dibujar ni anim
       gr.push(Math.round(granero)); cm.push(ganada + 2 * sacos.filter(s => s.st !== 'perdido').length); rep.push(Object.fromEntries(Object.keys(repartido).map(k => [k, repartido[k] - antes[k]]))); if (estado !== 'cruce') break;
       if (ini.raza) { const s = corral.pop(); quita(s); const z = nuevoZombie(ini.raza, 0, 0); z.va = false; corral.push(z); rellena(); }
       for (const z of corral) z.llega = 0;
-      if (!ini.raza) for (const a of dentro()) { const b = dentro().find(b => b !== a && cruceDe(a.raza, b.raza)); if (b && Math.random() < J.cruza * (dentro().length > plazas() ? 1 : 0.25)) { cruza(a, b); for (let i = 0; i < 60; i++) mundoTick(dt); break; } }
+      if (!ini.raza) for (const a of dentro()) { const b = dentro().find(b => b !== a && resulta(a, b)); if (b && Math.random() < J.cruza * (dentro().length > plazas() ? 1 : 0.25)) { cruza(a, b); for (let i = 0; i < 60; i++) mundoTick(dt); break; } }
       if (granero < 70) ofertas.forEach((o, i) => o.k === 'granero' && compra(i));
       const bien = Math.random() < J.cabeza, vale = q => q === 'pon' ? 2 : { granero: granero < 75 ? 0 : 6, plaza: 1, golpe: 1.5, recarga: 3, vida: 4, vara: 5 }[ofertas[q]?.k] ?? 9;
       for (const q of bien ? [0, 1, 2, 'pon', 'pon'].sort((a, b) => vale(a) - vale(b)) : mezcla([0, 1, 2, 'pon', 'pon'])) { if (typeof q === 'number') compra(q); else { const p = mezcla(puestos.filter(p => !p.hecha)).sort((a, b) => bien ? (b.zona === 'Granero') - (a.zona === 'Granero') : 0)[0]; if (p && puestos.every(p => !p.hecha || p.en) && dentro().length > 3 && Math.random() < J.construye) construye(p.i); } }
@@ -63,10 +65,10 @@ const media = v => v.reduce((a, x) => a + x, 0) / (v.length || 1);
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const pags = await Promise.all(Array.from({ length: PAG }, async () => { const p = await b.newPage({ viewport: { width: 200, height: 200 } }); p.on('pageerror', e => { console.error(e); process.exit(1); }); await p.goto('http://localhost:8123/'); await p.waitForFunction(() => estado === 'noche', null, { timeout: 60000 }); return p; }));
   const corre = async (J, ini = {}) => (await Promise.all(pags.map(p => p.evaluate(juega, [J, Math.ceil(N / PAG), ini])))).flat();
-  if (MODO === 'defensas' || MODO === 'crias') {
+  if (['defensas', 'crias', 'niveles', 'noches'].includes(MODO)) {
     const [BAS, CRU, TODAS] = await pags[0].evaluate(() => [BASICOS, CRUCES, Object.keys(RAZAS)]);
-    const casos = MODO === 'crias' ? [['nada', { banco: [], con2: [] }], ...BAS.map(r => [r, { banco: [], con2: [r] }]), ...Object.keys(CRU).flatMap(k => [[CRU[k], { banco: [], con2: [CRU[k]] }], [k, { banco: [], con2: k.split('+') }]])] : [['nada', { banco: [] }], ...['Sacos', 'Granero', 'Corral'].map((z, i) => ['zona ' + z, { banco: [2 * i, 2 * i + 1] }]), ...['catapulta', 'cerca'].flatMap((t, i) => TODAS.map(r => [`${t} ${r}`, { banco: [i, 2 + i, 4 + i], con: r }]))]; let nada = 0;
-    for (const [nombre, ini] of casos.filter(c => c[0] === 'nada' || SOLO.test(c[0]))) { const r = await corre(PERFILES.normal, ini), q = k => media(r.map(x => x[k])), t = r.map(x => x.granero + x.sacos + x.corral), m = media(t); nada = nada || m; console.log(nombre.padEnd(21), 'pierde', m.toFixed(1), '±', Math.sqrt(media(t.map(x => (x - m) ** 2)) / t.length).toFixed(1), 'evita', (nada - m).toFixed(1).padStart(5), '| granero', q('granero').toFixed(1), 'sacos', q('sacos').toFixed(1), 'corral', q('corral').toFixed(1), '| daño', Math.round(q('dano'))); }
+    const casos = MODO === 'noches' ? [4, 5, 6, 7, 8, 9, 10].map(n => ['noche ' + n, { banco: [], con2: ['toro', 'cuba', 'mecha'], nn: n }]) : MODO === 'niveles' ? [['nada', { banco: [], con2: [] }], ...['coloso', 'jauria', 'manantial', 'mecha'].flatMap(r => [[r], [r, 1, true], [r, 2], [r, 3], [r, 3, true]].map(z => [z.join(' '), { banco: [], con2: [z] }]))] : MODO === 'crias' ? [['nada', { banco: [], con2: [] }], ...BAS.map(r => [r, { banco: [], con2: [r] }]), ...Object.keys(CRU).flatMap(k => [[CRU[k], { banco: [], con2: [CRU[k]] }], [k, { banco: [], con2: k.split('+') }]])] : [['nada', { banco: [] }], ...['Sacos', 'Granero', 'Corral'].map((z, i) => ['zona ' + z, { banco: [2 * i, 2 * i + 1] }]), ...['catapulta', 'cerca'].flatMap((t, i) => TODAS.map(r => [`${t} ${r}`, { banco: [i, 2 + i, 4 + i], con: r }]))]; let nada = 0;
+    for (const [nombre, ini] of casos.filter(c => c[0] === 'nada' || MODO === 'noches' || SOLO.test(c[0]))) { const r = await corre(PERFILES.normal, ini), q = k => media(r.map(x => x[k])), t = r.map(x => x.granero + x.sacos + x.corral), m = media(t); nada = nada || m; console.log(nombre.padEnd(21), 'pierde', m.toFixed(1), '±', Math.sqrt(media(t.map(x => (x - m) ** 2)) / t.length).toFixed(1), 'evita', (nada - m).toFixed(1).padStart(5), '| granero', q('granero').toFixed(1), 'sacos', q('sacos').toFixed(1), 'corral', q('corral').toFixed(1), '| daño', Math.round(q('dano'))); }
   } else if (MODO === 'detalle') {
     const casos = [['nada', {}], ...['plaza', 'golpe', 'recarga', 'vida', 'vara'].map(m => ['mejora ' + m, { mejora: m }]), ...['hinchado', 'corredor', 'escupidor', 'explosivo'].map(r => ['solo ' + r, { raza: r }])];
     for (const [nombre, ini] of casos.filter(c => SOLO.test(c[0]))) { const r = await corre(PERFILES.normal, ini), ns = r.map(x => x.noche), m = media(ns), e = Math.sqrt(media(ns.map(x => (x - m) ** 2)) / ns.length); console.log(nombre.padEnd(21), 'noche media', m.toFixed(1), '±', e.toFixed(1)); }

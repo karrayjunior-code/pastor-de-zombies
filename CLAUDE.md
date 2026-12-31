@@ -30,12 +30,14 @@ Diseño completo y fases en `docs/DISENO.md`. Léelo antes de empezar una fase.
 - `js/datos.js`: números de equilibrio, mejoras, razas, cruces y humanos.
 - `js/render.js`: luces, cámara y calidad automática. `js/sonido.js`: sonidos por código. `js/modelos.js`: carga, copias animadas, collar y retratos.
 - `js/mundo.js`: granja y choques. `js/efectos.js`: polvo, ondas, charcos, arco, temblor.
-- `js/juego.js`: noche, lanzamientos, manada y humanos. `js/cruce.js`: amanecer, corral, cruce, mejoras, deshacer, pausa y final. `js/puestos.js`: catapultas y cercas. `js/cruces.js`: lo propio de cada cría (pelea, efecto al lanzarla, gotas). `js/ui.js`: controles y marcadores. `js/main.js`: cámara y bucle.
-- `tools/probar.js`: prueba automática en móvil y PC. `tools/simular.js`: en qué noche se pierde y, con `detalle`, qué mejora o raza destaca, con `defensas`, cuánto protege cada raza en ellas, o con `crias`, cuánto vale cada cría frente a sus padres; pásalo al tocar el equilibrio. Las dos necesitan `python3 -m http.server 8123`. `tools/preparar-modelos.mjs`: aligera modelos.
+- `js/juego.js`: noche, lanzamientos, manada y humanos. `js/cruce.js`: amanecer, corral, cruce, niveles, raras, álbum, mejoras, deshacer, pausa y final. `js/puestos.js`: catapultas y cercas. `js/cruces.js`: lo propio de cada cría (pelea, efecto al lanzarla, gotas). `js/ui.js`: controles y marcadores. `js/main.js`: cámara y bucle.
+- `tools/probar.js`: prueba automática en móvil y PC. `tools/simular.js`: en qué noche se pierde y, con `detalle`, qué mejora o raza destaca, con `defensas`, cuánto protege cada raza en ellas, con `crias`, cuánto vale cada cría frente a sus padres, con `niveles`, cuánto suman niveles y rareza, o con `noches`, si hay un escalón entre noches; pásalo al tocar el equilibrio. Las dos necesitan `python3 -m http.server 8123`. `tools/preparar-modelos.mjs`: aligera modelos.
 
 ## Estado
-- Fases 1, 2 y primera mitad de la 3 (los 10 cruces) hechas, pendiente de que el dueño la pruebe. Siguiente: segunda mitad de la fase 3 (crías raras, niveles y álbum), solo cuando la pida.
-- Una raza nueva se define en `RAZAS`, `CRUCES`, `PUESTOS.catapulta` y `PUESTOS.cerca.razas`; su silueta, con `escala`, `huesos` y `piezas`. Los cruces descubiertos van en `localStorage` (`pastor.vistos`).
+- Fases 1, 2 y 3 hechas, pendiente de que el dueño pruebe la segunda mitad de la 3 (raras, niveles y álbum). Siguiente: fase 4, solo cuando la pida.
+- Una raza nueva se define en `RAZAS`, `CRUCES`, `MARCAS`, `PUESTOS.catapulta` y `PUESTOS.cerca.razas`; su silueta, con `escala`, `huesos` y `piezas`.
+- `z.R` sale de `datosDe(raza, nivel, rara)`, con la fuerza ya aplicada; no leas `RAZAS[z.raza]` para daño o vida. `clave(z)` es su hueco del álbum (`toro` o `toro*`).
+- En `localStorage`: `pastor.vistos` (álbum) y `pastor.sinRara` (cruces seguidos sin rara). `suerte` guarda la tirada de cada cruce de la partida: deshacer no la repite.
 - `corral` son todos los zombies, `manada` los que salen esa noche (`z.va`) y `puestos` las 6 defensas: catapulta y cerca de cada zona de `ZONAS` (`p.en` es el zombie de dentro, `z.p` su puesto). El granero se conserva entre noches; sacos y cercas se reponen.
 - Enemigos por noche: ladrón 1, pirómano 2, secuestrador 3 (máximo 1), cazador 4 y bruto 6 (máximo 2 a la vez).
 - Equilibrio en el simulador: el normal gana el 20 % y el experto el 49 % (objetivo 10-20 % y 35-45 %). Pendiente: en la cerca, la Bola flojea frente a las demás crías.

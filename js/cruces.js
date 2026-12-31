@@ -22,7 +22,7 @@ function ataca(z, h) {
     case 'pisa': enArea(z.x, z.z, R.area, R.dano, 7, Q); onda(z.x, z.z, R.area); polvo(z.x, z.z, 12, { vel: 6 }); SND.play('cae', 0.6); return;
     case 'rafaga': for (const o of cercanos(z, R.alcance).slice(0, 3)) escupitajos.push({ x: z.x, z: z.z, y: 1.9, h: o, n: R.dano, t: 0, quien: Q }); SND.play('escupe'); return;
     case 'petardo': case 'mortero': gota(z.x, z.z, h.x + h.vx * 0.5, h.z + h.vz * 0.5, { ...g, r: R.area, fuego: true }, Q, 0.5, R.pelea === 'mortero' ? 4 : 1.6); SND.play('escupe'); return;
-    case 'salpica': dana(h, R.dano, dx, dz, 5, Q); charco(h.x, h.z, { radio: 1.6, charco: 2.2, dps: 7, frena: 0.5 }, Q, z); SND.play('charco', 0.4); return;
+    case 'salpica': dana(h, R.dano, dx, dz, 5, Q); charco(h.x, h.z, { radio: 1.6, charco: 2.2, dps: 7 * R.k, frena: 0.5 }, Q, z); SND.play('charco', 0.4); return;
     case 'chorro': for (const o of cercanos(z, R.area)) { const l = Math.hypot(dx, dz) || 1; if (((o.x - z.x) * dx + (o.z - z.z) * dz) / l / (dist(o, z) || 1) > 0.7) dana(o, R.dano, dx, dz, 1, Q); } for (let i = 1; i < 5; i++) polvo(z.x + dx * i / 4, z.z + dz * i / 4, 2, { color: 0xc6e04a, vel: 1.5, sube: 1, s: 0.16, y: 0.9 }); SND.play('escupe'); return;
     case 'quema': dana(h, R.dano, dx, dz, 1, Q); Object.assign(h, { arde: 2, fuego: R.fuego, deQuien: Q }); SND.play('muerde'); return;
   }

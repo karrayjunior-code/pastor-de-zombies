@@ -2,10 +2,11 @@
 // La dificultad sube sola con el número de noche (n): en la 1 vienen de uno en uno y solo ladrones
 const NOCHE = {
   dura: 90, secuestradorDesde: 3, vuelta: 10,                                // vuelta: segundos en los que se puede volver al corral
-  vivos: n => [1, 3, 4, 6, 7, 8, 10, 11, 13, 15][n - 1],                          // humanos a la vez
-  duras: n => Math.max(0, n - 6),                                               // de la 7 a la 10 aprieta más: ritmo y vida
+  // humanos a la vez. k: parte de la noche. Desde la 6 sube en línea recta, también dentro de cada noche: no hay escalón entre una y otra
+  vivos: (n, k = 0) => n < 6 ? [1, 3, 4, 6, 7][n - 1] : Math.floor(8 + 1.75 * (n - 6) + k),
+  duras: n => Math.max(0, n - 6),                                               // noches por encima de la 6: ritmo y vida
   vida: n => 1 + 0.04 * NOCHE.duras(n),
-  pausa: (n, k) => Math.max(1.55 - 0.14 * NOCHE.duras(n), 5.1 - 0.56 * n) * (n > 1 ? 1 - 0.35 * k : 1),    // segundos entre uno y otro; k: parte de la noche
+  pausa: (n, k) => (n < 6 ? 5.1 - 0.56 * n : 1.74 * 0.87 ** NOCHE.duras(n)) * (n > 1 ? 1 - 0.35 * k : 1),    // segundos entre uno y otro; k: parte de la noche
   cazador: n => n < 4 ? 0 : 0.1, bruto: n => n < 6 ? 0 : 0.05 + (n - 6) * 0.015, maximo: { cazador: 2, bruto: 2 },   // maximo: a la vez
   piromano: n => n < 2 ? 0 : Math.min(0.52, 0.12 + n * 0.073),                  // probabilidad de que salga un pirómano
 };
@@ -38,10 +39,10 @@ const PUESTOS = {
   // quema: daño por segundo al tocarla; rompe: explosiones donde se abre; gota: lo que lanza a quien se acerca; charco: ácido a sus pies; rastro: ácido por donde pasa
   cerca: { base: 15, vida: 45, razas: {
     hinchado: { vida: 8, dice: 'la cerca aguanta mucho más' },
-    corredor: { corre: 11, golpe: { n: 3.2, cada: 0.25, r: 2.2, emp: 0.5, uno: true }, dice: 'patrulla y muerde' },
+    corredor: { corre: 11, golpe: { n: 4.2, cada: 0.25, r: 2.2, emp: 0.5, uno: true }, dice: 'patrulla y muerde' },
     escupidor: { quema: 20, dice: 'la cerca quema al tocarla' },
     explosivo: { rompe: { n: 60, r: 3.4, veces: 1 }, dice: 'revienta donde la rompan' },
-    bola: { corre: 11, golpe: { n: 13, cada: 0.9, r: 2.1, emp: 5 }, dice: 'rueda por toda la cerca' },
+    bola: { corre: 11, golpe: { n: 19, cada: 0.8, r: 2.2, emp: 5 }, dice: 'rueda por toda la cerca' },
     toro: { corre: 9, vida: 1.5, golpe: { n: 19, cada: 1.6, r: 2.5, emp: 12 }, dice: 'embiste y aparta a todos' },
     coloso: { vida: 3, golpe: { n: 13, cada: 2.6, r: 3.2, emp: 7, tumba: 1.3 }, dice: 'aguanta y tumba a quien se acerca' },
     jauria: { corre: 11, golpe: { n: 4, cada: 0.25, r: 2.2, emp: 0.5, uno: true }, dice: 'tres patrullas que muerden' },
@@ -67,7 +68,7 @@ const LANZAR = { min: 2.5, max: 12, tBase: 0.42, tDist: 0.026, alto: 2.4, altoDi
 // manada: vel, daño, cada (s), alcance · lanzado: cd (s) y los datos de su efecto
 const RAZAS = {
   hinchado: { nombre: 'Hinchado', vida: 90, modelo: 'hinchado', escala: [1.12, 1.0], huesos: { Abdomen: 1.3, Neck: 0.72 }, tinte: 0x9fb4d8, vel: 5.4, dano: 7, cada: 1.1, alcance: 1.6, cd: 4.2, efecto: 'aplasta', radio: 3.1, golpe: 37, empuje: 13 },
-  corredor: { nombre: 'Corredor', vida: 45, modelo: 'corredor', escala: [0.86, 1.08], huesos: {}, tinte: 0xb4d6a4, vel: 9.5, ritmo: 1.75, estela: 0x9a8f7c, dano: 2.6, cada: 0.3, alcance: 1.4, cd: 1.7, efecto: 'corre', radio: 1.7, golpe: 38, empuje: 8, corre: 1.15, velCorre: 18.7 },
+  corredor: { nombre: 'Corredor', vida: 45, modelo: 'corredor', escala: [0.86, 1.08], huesos: {}, tinte: 0xb4d6a4, vel: 9.5, ritmo: 1.75, estela: 0x9a8f7c, dano: 3.4, cada: 0.3, alcance: 1.4, cd: 1.7, efecto: 'corre', radio: 1.7, golpe: 38, empuje: 8, corre: 1.15, velCorre: 18.7 },
   escupidor: { nombre: 'Escupidor', vida: 50, modelo: 'hinchado', escala: [0.74, 1.12], huesos: { Neck: 1.45 }, tinte: 0xf4ff70, brillo: 0x232c00, vel: 5.8, dano: 5, cada: 1.3, alcance: 6, cd: 3.9, efecto: 'charco', radio: 2.9, golpe: 12, empuje: 3, charco: 5, dps: 19, frena: 0.45 },
   explosivo: { nombre: 'Explosivo', vida: 45, modelo: 'corredor', escala: [0.92, 0.86], huesos: { Torso: 1.35, Neck: 1.15, UpperArmL: 0.6, UpperArmR: 0.6 }, tinte: 0xff8a4a, brillo: 0x7a2200, vel: 5.8, dano: 2, cada: 0.9, alcance: 1.4, cd: 5.7, efecto: 'explota', radio: 3.9, golpe: 50, empuje: 15 },
   bola: { nombre: 'Bola', dice: 'Rueda, rebota y revienta', vida: 110, modelo: 'hinchado', escala: [1.3, 0.98], huesos: { Abdomen: 1.45, Neck: 0.6, UpperArmL: 0.55, UpperArmR: 0.55 }, tinte: 0xff9a6a, brillo: 0x5a1800, vel: 5.6, dano: 11, cada: 1, alcance: 1.7, cd: 3.4, efecto: 'rueda', radio: 1.8, golpe: 38, empuje: 9, corre: 1.7, velCorre: 13, rebotes: 5, radioFin: 4.6, golpeFin: 75 },
@@ -87,8 +88,27 @@ const CRUCES = {
   'hinchado+hinchado': 'coloso', 'corredor+corredor': 'jauria', 'escupidor+escupidor': 'manantial', 'explosivo+explosivo': 'traca', 'corredor+hinchado': 'toro',
   'escupidor+hinchado': 'cuba', 'explosivo+hinchado': 'bola', 'corredor+escupidor': 'rociador', 'corredor+explosivo': 'mecha', 'escupidor+explosivo': 'geiser',
 };
+// Crías raras: probabilidad en cada cruce y cruces sin ninguna tras los que la siguiente sale rara seguro
+const RARA = { prob: 0.08, seguro: 10, fuerza: 1.5 };
+// Dos crías de la misma raza se juntan y suben un nivel desde el mayor de las dos. fuerza: daño y vida; escala: tamaño
+const NIVEL = { fuerza: [1, 1.45, 1.9], escala: [1, 1.1, 1.2] };
+// Marcas de las raras: color, dibujo (0 anillos, 1 rayas, 2 manchas, 3 zigzag) y cuántas
+const MARCAS = {
+  coloso: [0x6ad0ff, 0, 24], jauria: [0x7dff6a, 1, 34], manantial: [0x3affd0, 2, 20], traca: [0xffe04a, 3, 26], toro: [0xff4a3a, 1, 22],
+  cuba: [0xc06aff, 0, 34], bola: [0xff8a1a, 2, 26], rociador: [0x5affff, 3, 34], mecha: [0xff5ac0, 0, 44], geiser: [0x7a9aff, 1, 44],
+};
 const NACE = { dura: 1.7, silueta: 1.05 };   // segundos que faltan al empezar y al verse la silueta
 const cruceDe = (a, b) => CRUCES[[a, b].sort().join('+')];
+// Datos de una raza con su nivel y rareza ya aplicados. E: lo que hace en la cerca
+const _cepas = {};
+function datosDe(raza, nivel = 1, rara = false) {
+  const id = raza + nivel + rara; if (_cepas[id]) return _cepas[id];
+  const k = NIVEL.fuerza[nivel - 1] * (rara ? RARA.fuerza : 1), sube = (o, ...ks) => { o = { ...o }; for (const q of ks) if (o[q]) o[q] *= k; return o; };
+  const R = sube(RAZAS[raza], 'vida', 'dano', 'golpe', 'golpeFin', 'gota', 'dps', 'fuego'), E = R.E = sube({ vida: 1, ...PUESTOS.cerca.razas[raza] }, 'vida', 'quema');
+  if (R.rastro) R.rastro = sube(R.rastro, 'dps'); for (const q of ['golpe', 'rompe', 'gota', 'charco', 'rastro']) if (E[q]) E[q] = sube(E[q], 'n', 'dps');
+  R.k = k; R.escala = R.escala.map(v => v * NIVEL.escala[nivel - 1]); if (rara) R.nombre += /a$/.test(R.nombre) ? ' rara' : ' raro'; if (nivel > 1) R.nombre += ' ' + 'I'.repeat(nivel);
+  return _cepas[id] = R;
+}
 
 // rompe: daño de cada golpe a la cerca
 const HUMANOS = {

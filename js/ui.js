@@ -35,7 +35,7 @@ $('lanzar').addEventListener('pointerdown', e => { e.preventDefault(); modoTacti
 function elige(i) { if (estado === 'noche' && manada[i] && manada[i].st !== 'perdido' && manada[i].st !== 'descansa') { elegida = i; SND.play('cencerro', 0.5); } }
 
 function pintaBotones() {
-  $('razas').innerHTML = manada.map((z, i) => `<button class="raza" data-i="${i}" aria-label="${z.R.nombre}"><img src="${RETRATO[z.raza]}" alt=""><i></i><u><s></s></u><b>${i + 1}</b><span>${z.R.nombre}</span></button>`).join('');
+  $('razas').innerHTML = manada.map((z, i) => `<button class="raza" data-i="${i}" aria-label="${z.R.nombre}"><img src="${RETRATO[clave(z)]}" alt=""><i></i><u><s></s></u><b>${i + 1}</b><span>${RAZAS[z.raza].nombre}</span>${galon(z)}</button>`).join('');
   manada.forEach((z, i) => { z.bt = $('razas').children[i]; z.cap = z.bt.children[1]; z.pv = z.bt.children[2].firstChild; }); $('razas').className = manada.length > 5 ? 'muchos' : '';
 }
 $('razas').addEventListener('pointerdown', e => { const b = e.target.closest('.raza'); if (b) { e.preventDefault(); elige(+b.dataset.i); } });

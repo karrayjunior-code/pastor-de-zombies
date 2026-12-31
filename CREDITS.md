@@ -19,6 +19,8 @@ Autor de todos: **Quaternius** (https://quaternius.com). Licencia: **CC0 1.0** (
 | paja, saco, carro (sin toldo), cerca, barril (Cuba), caldero (Manantial) | Hay, Bag, Cart, Fence, Barrel, Cauldron | [Medieval Village](https://quaternius.com/packs/medievalvillage.html) |
 | antorcha, pala (brazo de la catapulta), tronco (Coloso), bombona (Traca), botella (Rociador) | WoodenTorch_Fire, Shovel, WoodLog, PropaneTank, WaterBottle_2 | [Survival Pack](https://quaternius.com/packs/survival.html) |
 | vela (Mecha) | Candle | [Modular Dungeons Pack](https://quaternius.com/packs/modulardungeon.html) |
+| hombreras (nivel 2 y 3) | ShoulderPads | [Animated Knight Pack](https://quaternius.com/packs/knightcharacter.html) |
+| bandera (nivel 3) | Flag | [Modular Platformer Pack](https://quaternius.com/packs/modularplatformer.html) |
 | tubo (Géiser) | Pipe_End | [Platformer Game Kit](https://quaternius.com/packs/ultimateplatformer.html) |
 
 Los paquetes Zombie Apocalypse Kit y Farm Buildings se bajaron del Google Drive del autor; el resto, de la copia en GLB de https://github.com/trebeljahr/quaternius-showcase. Se aligeraron con `tools/preparar-modelos.mjs`.

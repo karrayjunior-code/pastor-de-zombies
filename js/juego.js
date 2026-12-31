@@ -13,12 +13,12 @@ const coloca = (o, y = 0) => { o.u.root.position.set(o.x, y, o.z); o.u.root.rota
 const vivo = h => h.vida > 0;
 
 // ---------- Manada ----------
-function nuevoZombie(raza, x, z) {
-  const u = creaZombie(raza), o = { raza, R: RAZAS[raza], u, x, z, y: 0, ry: 0, st: 'manada', cd: 0, cdMax: 1, mord: 0, t: 0, va: true, vida: 1 };
+function nuevoZombie(raza, x, z, nivel = 1, rara = false) {
+  const u = creaZombie(raza, false, nivel, rara), o = { raza, nivel, rara, R: datosDe(raza, nivel, rara), u, x, z, y: 0, ry: 0, st: 'manada', cd: 0, cdMax: 1, mord: 0, t: 0, va: true, vida: 1 };
   scene.add(u.root); return o;
 }
 function quita(z) { scene.remove(z.u.root); for (const e of z.u.ex || []) e.mat.dispose(); z.u.mat.dispose(); z.u.m.traverse(o => o.skeleton && o.skeleton.dispose()); if (z.aro) { scene.remove(z.aro); z.aro.material.dispose(); } }
-function ponManada(razas) { vaciaPuestos(); corral.forEach(quita); corral = razas.map(r => nuevoZombie(r, 0, 0)); sitios(); }
+function ponManada(razas) { vaciaPuestos(); corral.forEach(quita); corral = razas.map(r => { const [raza, nivel, rara] = [].concat(r); return nuevoZombie(raza, 0, 0, nivel, rara); }); sitios(); }
 const vidaMax = z => z.R.vida * (1 + MEJORAS.vida.valor * mej.vida);
 const fuerza = () => 1 + MEJORAS.golpe.valor * mej.golpe;
 function hiere(z, n) {   // sin vida no se pierde: descansa en el corral hasta el alba
@@ -133,6 +133,7 @@ function mueveZombie(z, i, dt) {
     if (R.estela && d > para + 0.15 && Math.random() < dt * 40) polvo(z.x - dx / d * 0.5, z.z - dz / d * 0.5, 1, { color: R.estela, vel: 1, sube: 1.6, s: 0.32, dur: 0.75, g: 2 });
   }
   coloca(z, y); u.root.scale.setScalar(esc); if (z.u.root.visible) sombra(z.x, z.z, 0.55 * R.escala[0] * (R.grupo ? 1.6 : 1)); if (R.humo && Math.random() < dt * 5) polvo(z.x, z.z, 1, { color: R.humo[0], vel: 0.4, sube: 2, s: 0.16, y: R.humo[1], g: 1 });
+  if (z.rara && Math.random() < dt * 7) polvo(z.x, z.z, 1, { color: MARCAS[z.raza][0], vel: 1, sube: 1.6, s: 0.1, y: 1, g: -0.5 });
 }
 const escupitajos = [], geoGota = new THREE.SphereGeometry(0.14, 6, 5), matGota = new THREE.MeshBasicMaterial({ color: 0xc6e04a });
 function mueveEscupitajos(dt) {
@@ -240,7 +241,7 @@ function muevePastor(dt) {
 
 // ---------- La noche ----------
 let temaDe = 0;   // al volver al corral, la noche conserva su tema
-function partidaNueva() { olvida(); temaDe = 0; nNoche = 1; comida = 0; granero = GRANERO.vida; for (const k in MEJORAS) mej[k] = 0; ponManada(BASICOS); empiezaNoche(); }
+function partidaNueva() { olvida(); suerte = []; nCruce = 0; vistosIni = [...vistos]; temaDe = 0; nNoche = 1; comida = 0; granero = GRANERO.vida; for (const k in MEJORAS) mej[k] = 0; ponManada(BASICOS); empiezaNoche(); }
 function empiezaNoche() {
   for (const h of [...humanos]) fuera(h); for (const e of escupitajos) scene.remove(e.m); escupitajos.length = 0;
   for (const c of discos) c.t = c.d; quitaGotas();
@@ -258,13 +259,13 @@ function quienSale() {
   return 'ladron';
 }
 function mueveNoche(dt) {
-  const lleno = humanos.length >= NOCHE.vivos(nNoche); tNoche += dt; if (!lleno) tSale -= dt;   // la pausa cuenta desde que hay sitio
+  const lleno = humanos.length >= NOCHE.vivos(nNoche, tNoche / NOCHE.dura); tNoche += dt; if (!lleno) tSale -= dt;   // la pausa cuenta desde que hay sitio
   if (tSale <= 0) { tSale = NOCHE.pausa(nNoche, tNoche / NOCHE.dura); sale(quienSale()); }
   if (tNoche >= tSecu) { tSecu = Infinity; sale('secuestrador'); aviso('Llega un secuestrador. Busca el farol verde', 3); SND.play('secuestrador'); }
   if (granero <= 0) { granero = 0; termina(false); } else if (tNoche >= NOCHE.dura) termina(true);
 }
 function mundoTick(dt) {   // un paso de simulación, sin dibujar
-  reloj += dt; somI = 0;
+  reloj += dt; latido.value = 0.8 + 0.3 * Math.sin(reloj * 3.5); somI = 0;
   if (estado === 'noche') mueveNoche(dt);
   if (estado === 'noche') muevePastor(dt);
   if (estado === 'cruce') mueveCruce(dt);

@@ -45,6 +45,7 @@ const SND = (() => {
     escudo: v => { [740, 1130].forEach(f => tone({ f, f2: f * 0.96, type: 'triangle', d: 0.18, v: 0.16 * v })); noise({ f: 2600, d: 0.04, v: 0.25 * v }); },
     saco: v => { noise({ type: 'lowpass', f: 900, f2: 200, d: 0.15, v: 0.4 * v }); tone({ f: 392, f2: 587, type: 'triangle', d: 0.16, v: 0.12 * v }); },
     cruce: v => { noise({ type: 'lowpass', f: 300, f2: 1500, a: 0.4, d: 0.3, v: 0.3 * v }); [0, 0.5, 0.68, 0.86].forEach((en, i) => tone({ f: 330 * (1 + i * 0.25), type: 'triangle', d: 0.5, v: 0.16 * v, en })); },
+    rara: v => { [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => { tone({ f, type: 'triangle', d: 0.7, v: 0.15 * v, en: i * 0.07 }); tone({ f: f * 2.01, d: 0.9, v: 0.05 * v, en: i * 0.07 + 0.04 }); }); tone({ f: 65, f2: 131, type: 'triangle', a: 0.3, d: 0.8, v: 0.4 * v }); noise({ type: 'highpass', f: 5000, a: 0.3, d: 0.9, v: 0.07 * v }); },
     alba: v => { [392, 494, 587, 784].forEach((f, i) => tone({ f, type: 'triangle', a: 0.05, d: 0.9, v: 0.13 * v, en: i * 0.16 })); },
     pierde: v => { [220, 185, 147, 110].forEach((f, i) => tone({ f, type: 'triangle', a: 0.05, d: 0.9, v: 0.18 * v, en: i * 0.25 })); },
     grillo: v => { for (let i = 0; i < 4; i++) tone({ f: 4300, d: 0.025, v: 0.012 * v, en: i * 0.05 }); },

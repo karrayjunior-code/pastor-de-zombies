@@ -33,7 +33,7 @@ function ponPuestos() {
   for (const p of puestos) {
     p.cd = rand(0.5, 2); p.cq = p.tiro = 0;
     if (p.tipo === 'catapulta') p.g.visible = p.hecha;
-    else { p.vida = PUESTOS.cerca.vida * (p.en && PUESTOS.cerca.razas[p.en.raza].vida || 1) * (1 + MEJORAS.vida.valor * (mej.vida || 0)); p.tr.forEach((t, k) => { t.v = t.max = p.vida; t.tem = 0; pintaTramo(p, k); }); }
+    else { p.vida = PUESTOS.cerca.vida * (p.en ? p.en.R.E.vida : 1) * (1 + MEJORAS.vida.valor * (mej.vida || 0)); p.tr.forEach((t, k) => { t.v = t.max = p.vida; t.tem = 0; pintaTramo(p, k); }); }
     if (p.en) montaZombie(p);
   }
 }
@@ -61,7 +61,7 @@ function montaZombie(p) {
   else { z.x = p.x + Math.sin(p.a) * (p.r - 0.85); z.z = p.z + Math.cos(p.a) * (p.r - 0.85); coloca(z); }
 }
 function golpeaCerca(p, k, n) {
-  const t = p.tr[k], a = (k + 0.5) / p.tr.length * 6.283, x = p.x + Math.sin(a) * p.r, z = p.z + Math.cos(a) * p.r, B = PUESTOS.cerca.razas[p.en.raza].rompe;
+  const t = p.tr[k], a = (k + 0.5) / p.tr.length * 6.283, x = p.x + Math.sin(a) * p.r, z = p.z + Math.cos(a) * p.r, B = p.en.R.E.rompe;
   t.v -= n; t.tem = 0.25; polvo(x, z, 3, { color: 0x7a5a3a, vel: 3, y: 0.7, s: 0.16 }); SND.play('golpe', 0.45);
   if (!avisado[p.zona]) { avisado[p.zona] = 1; aviso(`Atacan la cerca: ${p.zona.toLowerCase()}`, 2); }
   if (t.v > 0) return; t.v = 0; pintaTramo(p, k); polvo(x, z, 18, { color: 0x7a5a3a, vel: 6, sube: 5 }); SND.play('cae', 0.8);
@@ -101,7 +101,7 @@ function mueveCatapulta(p, dt) {
 }
 // El zombie de la cerca corre por dentro hacia quien la ataca y hace lo suyo
 function mueveCerca(p, dt) {
-  const z = p.en, raza = z.raza, E = PUESTOS.cerca.razas[raza]; p.tr.forEach((t, k) => { if (t.tem > 0) { t.tem -= dt; pintaTramo(p, k); } });
+  const z = p.en, raza = z.raza, E = z.R.E; p.tr.forEach((t, k) => { if (t.tem > 0) { t.tem -= dt; pintaTramo(p, k); } });
   let b = null, bd = 9; for (const h of humanos) if (vivo(h)) { const d = dist(h, z); if (h.toca === p && d < bd + (b && b.toca !== p ? 9 : 0) || !(b && b.toca === p) && dist(h, p) < p.r + 4 && d < bd) { bd = d; b = h; } }
   const vel = E.corre || 4, patrulla = !!E.corre; let giro = 0; p.pat = p.pat || 1;
   if (b) { giro = Math.atan2(b.x - p.x, b.z - p.z) - p.a; giro = Math.atan2(Math.sin(giro), Math.cos(giro)); } else if (patrulla && estado === 'noche') giro = p.pat;
