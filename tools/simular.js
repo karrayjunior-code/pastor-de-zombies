@@ -42,11 +42,11 @@ function juega([J, n, ini]) {   // se ejecuta en la página, sin dibujar ni anim
     else { ponManada([...BASICOS, ...BASICOS]); corral.slice(6).forEach(z => { z.va = false; }); for (const i of ini.banco) { const z = nuevoZombie(ini.con || BASICOS[Math.floor(Math.random() * 4)], 0, 0); corral.push(z); comida = 999; construye(i); asigna(puestos[i], z); } for (const z of dentro()) z.va = dentro().indexOf(z) < 6; }
     granero = 1e4; empiezaNoche(); const a = repartido.puesto; juegaNoche(); out.push({ granero: (1e4 - granero) * 0.35, sacos: 2 * sacos.filter(s => s.st === 'perdido').length, corral: perdida, dano: repartido.puesto - a });
   } else for (let g = 0; g < n; g++) {
-    partidaNueva(); const gr = [], cm = [], rep = [], temas = []; let caidas0 = caidas;
+    partidaNueva(); const gr = [], cm = [], so = [], rep = [], temas = []; let caidas0 = caidas;
     if (ini.mejora) mej[ini.mejora] = 2; if (ini.raza) { ponManada([ini.raza, ini.raza, ini.raza, ini.raza]); empiezaNoche(); }
     while (estado !== 'fin') {
       const antes = { ...repartido }; temas.push(tema.dice || 'normal'); juegaNoche();
-      gr.push(Math.round(granero)); cm.push(ganada + 2 * sacos.filter(s => s.st !== 'perdido').length); rep.push(Object.fromEntries(Object.keys(repartido).map(k => [k, repartido[k] - antes[k]]))); if (estado !== 'cruce') break;
+      gr.push(Math.round(granero)); so.push(comida); cm.push(ganada + 2 * sacos.filter(s => s.st !== 'perdido').length); rep.push(Object.fromEntries(Object.keys(repartido).map(k => [k, repartido[k] - antes[k]]))); if (estado !== 'cruce') break;
       if (ini.raza) { const s = corral.pop(); quita(s); const z = nuevoZombie(ini.raza, 0, 0); z.va = false; corral.push(z); rellena(); }
       for (const z of corral) z.llega = 0;
       if (!ini.raza) for (const a of dentro()) { const b = dentro().find(b => b !== a && resulta(a, b)); if (b && Math.random() < J.cruza * (dentro().length > plazas() ? 1 : 0.25)) { cruza(a, b); for (let i = 0; i < 60; i++) mundoTick(dt); break; } }
@@ -54,9 +54,10 @@ function juega([J, n, ini]) {   // se ejecuta en la página, sin dibujar ni anim
       const bien = Math.random() < J.cabeza, vale = q => q === 'pon' ? 2 : { granero: granero < 75 ? 0 : 6, plaza: 1, golpe: 1.5, recarga: 3, vida: 4, vara: 5 }[ofertas[q]?.k] ?? 9;
       for (const q of bien ? [0, 1, 2, 'pon', 'pon'].sort((a, b) => vale(a) - vale(b)) : mezcla([0, 1, 2, 'pon', 'pon'])) { if (typeof q === 'number') compra(q); else { const p = mezcla(puestos.filter(p => !p.hecha)).sort((a, b) => bien ? (b.zona === 'Granero') - (a.zona === 'Granero') : 0)[0]; if (p && puestos.every(p => !p.hecha || p.en) && dentro().length > 3 && Math.random() < J.construye) construye(p.i); } }
       for (const p of puestos) if (p.hecha && !p.en && dentro().length > 3) asigna(p, mezcla(dentro()).sort((a, b) => a.va - b.va)[0]);
+      for (let q = 0; q < 6 && Math.random() < J.construye && comida >= precioOtras() + 12; q++) { otras(); for (const i of [0, 1, 2].sort((a, b) => bien ? vale(a) - vale(b) : Math.random() - 0.5)) compra(i); }   // gasta lo que sobra
       siguienteNoche();
     }
-    const f = { noche: granero > 0 ? 11 : nNoche, gr, cm, rep, temas, mej: { ...mej }, puestos: puestos.filter(p => p.en).length, caidas: caidas - caidas0 }; out.push(f);
+    const f = { noche: granero > 0 ? 11 : nNoche, gr, cm, so, rep, temas, mej: { ...mej }, puestos: puestos.filter(p => p.en).length, caidas: caidas - caidas0 }; out.push(f);
   }
   return out;
 }
@@ -75,7 +76,7 @@ const media = v => v.reduce((a, x) => a + x, 0) / (v.length || 1);
   } else for (const k in PERFILES) {
     const r = await corre(PERFILES[k]), ns = r.map(x => x.noche).sort((a, b) => a - b), med = (f, i) => { const v = r.filter(x => x[f][i] !== undefined); return v.length ? Math.round(media(v.map(x => x[f][i]))) : '-'; };
     const cuenta = {}; for (const n of ns) cuenta[n > 10 ? 'gana' : n] = (cuenta[n > 10 ? 'gana' : n] || 0) + 1; const parte = i => { const s = {}; let t = 0; for (const x of r) if (x.rep[i]) for (const q in x.rep[i]) { s[q] = (s[q] || 0) + x.rep[i][q]; t += x.rep[i][q]; } return t ? Object.keys(s).map(q => Math.round(s[q] / t * 100)).join('/') : '-'; };
-    console.log(`${k}: gana ${Math.round((cuenta.gana || 0) / r.length * 100)} % | pierde en ${Object.entries(cuenta).map(([n, c]) => `${n}:${c}`).join('  ')} | puestos ${(() => { let a = 0, t = 0; for (const x of r) for (const q of x.rep) for (const k in q) { t += q[k]; if (k === 'puesto') a += q[k]; } return Math.round(a / t * 100); })()} % del daño | mediana ${ns[ns.length >> 1]} | caídas del pastor ${media(r.map(x => x.caidas)).toFixed(1)}, puestos al final ${media(r.map(x => x.puestos)).toFixed(1)}\n  granero al acabar: ${[...Array(10)].map((_, i) => med('gr', i)).join(' ')}\n  comida ganada: ${[...Array(10)].map((_, i) => med('cm', i)).join(' ')}\n  daño % lanzar/manada/vara/puestos: ${[...Array(10)].map((_, i) => parte(i)).join('  ')}`);
+    console.log(`${k}: gana ${Math.round((cuenta.gana || 0) / r.length * 100)} % | pierde en ${Object.entries(cuenta).map(([n, c]) => `${n}:${c}`).join('  ')} | puestos ${(() => { let a = 0, t = 0; for (const x of r) for (const q of x.rep) for (const k in q) { t += q[k]; if (k === 'puesto') a += q[k]; } return Math.round(a / t * 100); })()} % del daño | mediana ${ns[ns.length >> 1]} | caídas del pastor ${media(r.map(x => x.caidas)).toFixed(1)}, puestos al final ${media(r.map(x => x.puestos)).toFixed(1)}\n  granero al acabar: ${[...Array(10)].map((_, i) => med('gr', i)).join(' ')}\n  comida sin gastar antes de cada amanecer: ${[...Array(10)].map((_, i) => med('so', i)).join(' ')}\n  comida ganada: ${[...Array(10)].map((_, i) => med('cm', i)).join(' ')}\n  daño % lanzar/manada/vara/puestos: ${[...Array(10)].map((_, i) => parte(i)).join('  ')}`);
   }
   await b.close();
 })();

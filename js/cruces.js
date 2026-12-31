@@ -50,6 +50,10 @@ function efectoCria(z, dt) {
     z.x += z.dx * R.salto / 0.36 * dt; z.z += z.dz * R.salto / 0.36 * dt; choca(z, 0.6); z.x = clamp(z.x, -LIM, LIM); z.z = clamp(z.z, -LIM, LIM);
     if (z.t > 0.36 * (z.dadas + 1)) { z.dadas++; explota(z.x, z.z, R.radio, R.golpe * k, R.empuje, Q); if (z.dadas === 2) { z.st = 'recompone'; z.t = 0; z.u.root.visible = false; } } return true;
   }
+  if (R.replicas) {   // Coloso de nivel 3: salta y vuelve a temblar, cada vez más lejos
+    if (z.dadas < R.replicas && z.t > 0.5 * (z.dadas + 1)) { z.dadas++; const r = R.radio * (1 + 0.15 * z.dadas); enArea(z.x, z.z, r, R.golpe * 0.6 * k, R.empuje, Q, null, R.tumba); onda(z.x, z.z, r, 0xffd890); polvo(z.x, z.z, 26, { vel: 10 }); SND.play('cae', z.p ? 0.6 : 1.2); if (!z.p) golpeSeco(0.9); }
+    if (z.t > 0.5 * R.replicas + 0.3) z.st = libre(z); return true;
+  }
   if (R.efecto === 'jauria') {   // cada una corre a por el suyo
     z.trio.forEach((c, j) => {
       let b = null, bd = 9; for (const h of humanos) if (vivo(h) && !z.dados.has(h) && !z.trio.some(o => o !== c && o.h === h)) { const d = dist(h, c); if (d < bd) { bd = d; b = h; } } c.h = b;

@@ -16,6 +16,8 @@ const TEMAS = [
 ];
 const SACOS = { x: -8.5, z: -4.6, n: 6, recoge: 1.4 };             // montón de comida junto al granero
 // Partida: comida por saco guardado y plazas de la manada
+// Otras mejoras: cambia las 3 del amanecer. El precio sube con cada uso y vuelve al base en el siguiente
+const OTRAS = { base: 5, sube: 1.5 };
 const PARTIDA = { noches: 10, plazas: 4, plazasMax: 10, comidaSaco: 2 };
 // Precio: base * sube^compras. El valor es lo que suma cada compra
 const MEJORAS = {
@@ -63,6 +65,7 @@ const LANZAR = { min: 2.5, max: 12, tBase: 0.42, tDist: 0.026, alto: 2.4, altoDi
 // escala: [ancho, alto]; huesos: proporciones que cambian la silueta; tinte: color sobre la piel apagada
 // vida: al llegar a 0 descansa en el corral hasta el alba
 // marco: aire en el retrato; piezas: accesorios [modelo, hueso, escala, [x, y, z], [giro x, y, z], color encima]; ritmo: velocidad de sus animaciones; estela y humo: polvo que suelta
+// nivel3: lo que cambia en ese nivel, además de la fuerza; replicas: temblores de más, a 0,5 s y con el 60 % del golpe
 // pelea: cómo ataca en la manada, si no es a mordiscos (lo hace `ataca`)
 // manada: vel, daño, cada (s), alcance · lanzado: cd (s) y los datos de su efecto
 const RAZAS = {
@@ -72,7 +75,8 @@ const RAZAS = {
   explosivo: { nombre: 'Explosivo', vida: 45, modelo: 'corredor', escala: [0.92, 0.86], huesos: { Torso: 1.35, Neck: 1.15, UpperArmL: 0.6, UpperArmR: 0.6 }, tinte: 0xff8a4a, brillo: 0x7a2200, vel: 5.8, dano: 2, cada: 0.9, alcance: 1.4, cd: 5.7, efecto: 'explota', radio: 3.9, golpe: 50, empuje: 15 },
   bola: { nombre: 'Bola', dice: 'Rueda, rebota y revienta', vida: 110, modelo: 'hinchado', escala: [1.3, 0.98], huesos: { Abdomen: 1.45, Neck: 0.6, UpperArmL: 0.55, UpperArmR: 0.55 }, tinte: 0xff9a6a, brillo: 0x5a1800, vel: 5.6, dano: 11, cada: 1, alcance: 1.7, cd: 3.4, efecto: 'rueda', radio: 1.8, golpe: 38, empuje: 9, corre: 1.7, velCorre: 13, rebotes: 5, radioFin: 4.6, golpeFin: 75 },
   toro: { nombre: 'Toro', dice: 'Embiste y se los lleva por delante', vida: 130, modelo: 'brazo', escala: [1.15, 1.12], huesos: { Neck: 0.85 }, tinte: 0xd0a08c, vel: 6.6, dano: 9, cada: 0.9, alcance: 1.7, cd: 3.4, efecto: 'embiste', radio: 2.1, golpe: 24, empuje: 4, corre: 0.95, velCorre: 17, radioFin: 3.6, golpeFin: 45 },
-  coloso: { nombre: 'Coloso', dice: 'Al caer tira a todos al suelo', vida: 190, modelo: 'hinchado', escala: [1.42, 1.42], huesos: { Neck: 0.5, UpperArmL: 1.25, UpperArmR: 1.25, Abdomen: 1.15 }, piezas: [['tronco', 'Torso', 0.4, [0, 0.2, -0.38], [0, 0.79, 0]]], marco: 1.55, tinte: 0x7f96c4, vel: 4.9, ritmo: 0.8, pelea: 'pisa', dano: 13, area: 2.4, cada: 1.8, alcance: 2, cd: 5, efecto: 'aplasta', radio: 4.6, golpe: 55, empuje: 13, tumba: 1.8 },
+  coloso: { nombre: 'Coloso', dice: 'Al caer tira a todos al suelo', vida: 190, modelo: 'hinchado', escala: [1.42, 1.42], huesos: { Neck: 0.5, UpperArmL: 1.25, UpperArmR: 1.25, Abdomen: 1.15 }, piezas: [['tronco', 'Torso', 0.4, [0, 0.2, -0.38], [0, 0.79, 0]]], marco: 1.55, tinte: 0x7f96c4, vel: 4.9, ritmo: 0.8, pelea: 'pisa', dano: 13, area: 2.4, cada: 1.8, alcance: 2, cd: 5, efecto: 'aplasta', radio: 4.6, golpe: 55, empuje: 13, tumba: 1.8,
+    nivel3: { dice: 'La tierra tiembla tres veces', replicas: 2, radio: 5.4, tumba: 2.4, area: 3.4, cada: 1.2 } },
   jauria: { nombre: 'Jauría', dice: 'Son tres y se separan para cazar', vida: 100, modelo: 'corredor', grupo: 3, escala: [0.66, 0.74], huesos: { Head: 1.25 }, piezas: [], marco: 1.12, tinte: 0x9ccf86, vel: 9.5, ritmo: 1.9, estela: 0x9a8f7c, dano: 2.2, cada: 0.14, alcance: 1.6, cd: 2.8, efecto: 'jauria', radio: 1.6, golpe: 31, empuje: 6, dura: 1.5, velCorre: 16 },
   manantial: { nombre: 'Manantial', dice: 'Se planta y escupe en círculo', vida: 90, modelo: 'hinchado', escala: [0.8, 1.2], huesos: { Neck: 1.7, Abdomen: 1.2, UpperArmL: 0.6, UpperArmR: 0.6 }, piezas: [['caldero', 'Head', 1.75, [0, 0.02, -0.04], [0, 0, 0]]], marco: 1.4, tinte: 0xe4ff5a, brillo: 0x2c3800, humo: [0xc6e04a, 2.6], vel: 5.6, pelea: 'rafaga', dano: 6, cada: 1.2, alcance: 6.5, cd: 4.6, efecto: 'riega', radio: 2, golpe: 14, empuje: 3, dura: 2.6, gotas: 20, lejos: 4.4, area: 1.7, gota: 22 },
   traca: { nombre: 'Traca', dice: 'Tres explosiones que avanzan', vida: 85, modelo: 'corredor', escala: [1.02, 0.92], huesos: { Torso: 1.4, UpperArmL: 0.6, UpperArmR: 0.6 }, piezas: [['bombona', 'Torso', 0.17, [-0.38, 0.35, -0.3], [-0.2, 0, 0.55], 0xa01c10], ['bombona', 'Torso', 0.17, [0.38, 0.35, -0.3], [-0.2, 0, -0.55], 0xa01c10], ['bombona', 'Torso', 0.17, [0, 0.72, -0.38], [-0.2, 0, 0], 0xa01c10]], marco: 1.15, tinte: 0xff6a3a, brillo: 0x7a1800, vel: 6, pelea: 'petardo', dano: 11, area: 1.6, cada: 1.7, alcance: 5, cd: 5.6, efecto: 'traca', radio: 3.4, golpe: 44, empuje: 10, salto: 2.8 },
@@ -104,7 +108,7 @@ const _cepas = {};
 function datosDe(raza, nivel = 1, rara = false) {
   const id = raza + nivel + rara; if (_cepas[id]) return _cepas[id];
   const k = NIVEL.fuerza[nivel - 1] * (rara ? RARA.fuerza : 1), sube = (o, ...ks) => { o = { ...o }; for (const q of ks) if (o[q]) o[q] *= k; return o; };
-  const R = sube(RAZAS[raza], 'vida', 'dano', 'golpe', 'golpeFin', 'gota', 'dps', 'fuego'), E = R.E = sube({ vida: 1, ...PUESTOS.cerca.razas[raza] }, 'vida', 'quema');
+  const R = sube({ ...RAZAS[raza], ...RAZAS[raza]['nivel' + nivel] }, 'vida', 'dano', 'golpe', 'golpeFin', 'gota', 'dps', 'fuego'), E = R.E = sube({ vida: 1, ...PUESTOS.cerca.razas[raza] }, 'vida', 'quema');
   if (R.rastro) R.rastro = sube(R.rastro, 'dps'); for (const q of ['golpe', 'rompe', 'gota', 'charco', 'rastro']) if (E[q]) E[q] = sube(E[q], 'n', 'dps');
   R.k = k; R.cd /= k ** PRISA; R.escala = R.escala.map(v => v * NIVEL.escala[nivel - 1]); if (rara) R.nombre += /a$/.test(R.nombre) ? ' rara' : ' raro'; if (nivel > 1) R.nombre += ' ' + 'I'.repeat(nivel);
   return _cepas[id] = R;

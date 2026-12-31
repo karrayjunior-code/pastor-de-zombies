@@ -110,7 +110,7 @@ function mueveZombie(z, i, dt) {
     return;
   }
   if (z.st === 'efecto') {
-    efecto(z, dt); if (R.efecto === 'traca') y = Math.abs(Math.sin(z.t / 0.36 * Math.PI)) * 1.3; esc = z.st === 'efecto' && !R.corre ? 1 + Math.max(0, 0.3 - z.t) * 0.8 : 1;
+    efecto(z, dt); if (R.efecto === 'traca') y = Math.abs(Math.sin(z.t / 0.36 * Math.PI)) * 1.3; else if (R.replicas && z.dadas < R.replicas) y = Math.abs(Math.sin(z.t * 2 * Math.PI)) * 1.4; esc = z.st === 'efecto' && !R.corre ? 1 + Math.max(0, 0.3 - z.t) * 0.8 : 1;
     if (R.efecto === 'rueda' && z.st === 'efecto') { const a = z.t * 15; u.m.rotation.x = a; u.m.position.set(0, -0.85 * Math.cos(a), -0.85 * Math.sin(a)); y = 0.85; }
     else { u.m.position.set(0, 0, 0); if (R.efecto === 'embiste') u.m.rotation.x = 0.35; }
   } else if (z.st === 'recompone') {

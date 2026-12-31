@@ -11,13 +11,13 @@ function rellena() { const cs = dentro(); for (const z of cs) if (!z.va && !z.ca
 
 // Deshacer: una foto antes de cada cosa que se hace al amanecer
 let historia = [], retirados = [];   // retirados: padres de un cruce, guardados por si se deshace
-function guarda() { historia.push({ zs: corral.map(z => ({ z, va: z.va, casa: z.casa, p: z.p })), ps: puestos.map(p => ({ hecha: p.hecha, en: p.en, pago: p.pago, dia: p.dia })), comida, granero, mej: { ...mej }, hechas: ofertas.map(o => o.hecha), album: [vistos, nuevos, sinRara, nCruce] }); }
+function guarda() { historia.push({ zs: corral.map(z => ({ z, va: z.va, casa: z.casa, p: z.p })), ps: puestos.map(p => ({ hecha: p.hecha, en: p.en, pago: p.pago, dia: p.dia })), comida, granero, mej: { ...mej }, hechas: ofertas.map(o => o.hecha), album: [vistos, nuevos, sinRara, nCruce], ofertas, nOtras }); }
 function olvida() { retirados.forEach(quita); retirados = []; historia = []; }
 function deshaz() {
-  if (estado !== 'cruce' || naciendo > 0 || arr || !historia.length) return; const f = historia.pop(); naciendo = 0;
+  if (estado !== 'cruce' || naciendo > 0 || arr || !historia.length) return; if (escena) muestraNombre(null); const f = historia.pop(); naciendo = 0;
   for (const z of corral) if (!f.zs.some(q => q.z === z)) quita(z);
   corral = f.zs.map(({ z, va, casa, p }) => { Object.assign(z, { va, casa, p }); scene.add(z.u.root); reposa(z); z.st = p ? 'puesto' : 'corral'; return z; }); retirados = retirados.filter(z => !corral.includes(z));
-  puestos.forEach((p, i) => Object.assign(p, f.ps[i])); ponPuestos(); comida = f.comida; granero = f.granero; Object.assign(mej, f.mej); ofertas.forEach((o, i) => { o.hecha = f.hechas[i]; });
+  puestos.forEach((p, i) => Object.assign(p, f.ps[i])); ponPuestos(); comida = f.comida; granero = f.granero; Object.assign(mej, f.mej); ofertas = f.ofertas; nOtras = f.nOtras; ofertas.forEach((o, i) => { o.hecha = f.hechas[i]; });
   [vistos, nuevos, sinRara, nCruce] = f.album; guardaAlbum();
   sitios(); for (const z of dentro()) { z.x = z.cx; z.z = z.cz; } etiquetas(); SND.play('saco'); pintaAlba('Deshecho');
 }
@@ -32,27 +32,39 @@ function termina(gana) {
   limpiaNoche(); olvida(); SND.play(gana ? 'alba' : 'pierde');
   if (!gana || nNoche >= PARTIDA.noches) return acaba(gana);
   estado = 'cruce'; const ns = sacos.filter(s => s.st !== 'perdido').length, porSacos = ns * PARTIDA.comidaSaco, total = Math.max(0, ganada + porSacos - perdida); comida += total;
-  $('titulo').textContent = `Noche ${nNoche} superada`; $('cuenta').textContent = `Ganas ${total}: humanos ${ganada}, ${ns} sacos ${porSacos}${perdida ? `, corral -${perdida}` : ''}`;
+  $('cuenta').textContent = `+${total}: humanos ${ganada}, sacos ${porSacos}${perdida ? `, corral -${perdida}` : ''}`;
   // el salvaje es de una raza básica de las que menos tengas
   const cuantos = r => corral.filter(z => z.raza === r).length + Math.random() * 1.6, raza = [...BASICOS].sort((a, b) => cuantos(a) - cuantos(b))[0], s = nuevoZombie(raza, 0, 0);
   s.va = false; s.llega = 1; s.st = 'corral'; corral.push(s); rellena(); sitios(); for (const z of dentro()) { z.x = z.cx; z.z = z.cz; }
-  ofertas = Object.keys(MEJORAS).filter(k => MEJORAS[k].hay()).map(k => ({ k, orden: (k === 'granero' && granero < 60) ? -1 : Math.random(), hecha: false })).sort((a, b) => a.orden - b.orden).slice(0, 3);
+  nOtras = 0; tandas = []; ofertas = sacaOfertas();
   abreCorral(`Llega un ${s.R.nombre} salvaje`);
 }
+// Tres mejoras al azar; las que ya están a la vista, solo si no hay otras. El azar de cada tanda queda echado, para que deshacer no lo repita
+let nOtras = 0, tandas = [];
+function sacaOfertas(antes = []) {
+  const azar = tandas[nOtras] = tandas[nOtras] || Object.fromEntries(Object.keys(MEJORAS).map(k => [k, Math.random()]));
+  return Object.keys(MEJORAS).filter(k => MEJORAS[k].hay()).map(k => ({ k, orden: k === 'granero' && granero < 60 ? -1 : azar[k] + (antes.includes(k) ? 1 : 0), hecha: false })).sort((a, b) => a.orden - b.orden).slice(0, 3);
+}
+const precioOtras = () => Math.round(OTRAS.base * OTRAS.sube ** nOtras);
+function otras() {
+  const n = precioOtras(); if (estado !== 'cruce' || naciendo > 0 || comida < n) return false;
+  guarda(); comida -= n; nOtras++; ofertas = sacaOfertas(ofertas.map(o => o.k)); SND.play('saco'); pintaAlba('Tres mejoras nuevas'); return true;
+}
+$('otras').onclick = otras;
 function abreCorral(pista) {
   P.x = CORRAL.x + 2.4; P.z = CORRAL.z - 6.6; P.ry = -0.4; anima(P.u, 'Idle'); coloca(P); farol.position.set(CORRAL.x, 3, CORRAL.z + 1);
-  ponLuz(1); CAM.modo = 'corral'; boton(`Noche ${nNoche + 1}`, siguienteNoche); $('deshacer').hidden = false; etiquetas(); pintaAlba(pista);
+  ponLuz(1); CAM.modo = 'corral'; boton(`Noche ${nNoche + 1}`, siguienteNoche); $('deshacer').hidden = $('otras').hidden = false; etiquetas(); pintaAlba(pista);
 }
 let graneroAntes = 0;
-function siguienteNoche() { graneroAntes = granero; nNoche++; empiezaNoche(); }
+function siguienteNoche() { if (escena) muestraNombre(null); graneroAntes = granero; nNoche++; empiezaNoche(); }
 // Volver al corral si se empezó la noche sin querer; solo al principio, para no repetir noches que van mal
 const puedeVolver = () => nNoche > 1 && tNoche < NOCHE.vuelta;
 function vuelveCorral() { nNoche--; granero = graneroAntes; limpiaNoche(); estado = 'cruce'; for (const z of dentro()) { z.x = z.cx; z.z = z.cz; } abreCorral('Has vuelto al corral'); }
 function acaba(gana) {   // granero quemado o diez noches superadas
-  estado = 'fin'; $('cruce').className = 'fin'; CAM.modo = 'granero'; ponLuz(gana ? 1 : 0); $('etiquetas').innerHTML = $('mejoras').innerHTML = $('puestos').innerHTML = $('comida').textContent = '';
+  estado = 'fin'; $('cruce').classList.add('fin'); CAM.modo = 'granero'; ponLuz(gana ? 1 : 0); $('etiquetas').innerHTML = $('mejoras').innerHTML = $('puestos').innerHTML = $('comida').textContent = '';
   for (const z of dentro()) { z.st = 'descansa'; z.x = z.cx; z.z = z.cz; } anima(P.u, 'Idle');
   $('titulo').textContent = gana ? 'La granja aguanta' : 'Han quemado el granero'; $('cuenta').textContent = gana ? `Has superado las ${PARTIDA.noches} noches` : `Has llegado a la noche ${nNoche} de ${PARTIDA.noches}`; $('pista').textContent = '';
-  $('deshacer').hidden = true; boton('Otra vez', partidaNueva); pintaBotonAlbum();
+  $('deshacer').hidden = $('otras').hidden = true; boton('Otra vez', partidaNueva); pintaBotonAlbum();
   // lo descubierto en esta partida y lo que queda por descubrir
   const hay = vistos.filter(k => !vistosIni.includes(k)), faltan = HUECOS_ALBUM.length - vistos.length;
   $('hallado').innerHTML = `<p>${hay.length ? 'Descubierto en esta partida' : 'Sin descubrimientos en esta partida'}</p>${hay.length ? `<div>${hay.map(k => `<figure><img src="${RETRATO[k]}" alt=""><figcaption>${nombreHueco(k)}</figcaption></figure>`).join('')}</div>` : ''}<p>${faltan ? `Te ${faltan > 1 ? 'faltan' : 'falta'} ${faltan} de ${HUECOS_ALBUM.length} huecos del álbum` : 'Álbum completo'}</p>`; $('hallado').hidden = false;
@@ -60,11 +72,12 @@ function acaba(gana) {   // granero quemado o diez noches superadas
 function boton(t, f) { $('sigue').textContent = t; $('sigue').onclick = f; $('sigue').disabled = false; }
 function pintaAlba(pista) {
   if (pista) $('pista').textContent = pista; $('deshacer').disabled = !historia.length;
-  $('hallado').hidden = true; $('cruce').className = ''; pintaBotonAlbum();
-  $('comida').textContent = `Comida ${comida}. Manada ${dentro().filter(z => z.va).length} de ${plazas()}`;
-  $('mejoras').innerHTML = ofertas.map((o, i) => { const M = MEJORAS[o.k]; return `<button class="mejora tabla" data-i="${i}" ${o.hecha || comida < precio(o.k) ? 'disabled' : ''}>${M.nombre}<small>${o.hecha ? 'Comprado' : M.dice()}</small><em>${o.hecha ? '' : precio(o.k) + ' de comida'}</em></button>`; }).join('');
+  $('hallado').hidden = true; $('cruce').classList.remove('fin'); CAM.falta = true; pintaBotonAlbum();
+  $('titulo').textContent = `Comida ${comida}`; $('comida').textContent = `Manada ${dentro().filter(z => z.va).length} de ${plazas()}`;
+  $('otras').innerHTML = `Otras mejoras <em>${precioOtras()}</em>`; $('otras').disabled = comida < precioOtras();
+  $('mejoras').innerHTML = ofertas.map((o, i) => { const M = MEJORAS[o.k]; return `<button class="mejora tabla" data-i="${i}" ${o.hecha || comida < precio(o.k) ? 'disabled' : ''}>${M.nombre}<small>${o.hecha ? 'Comprado' : M.dice().replace(/ %/g, '\u00a0%')}</small><em>${o.hecha ? '' : precio(o.k) + ' comida'}</em></button>`; }).join('');
   $('puestos').innerHTML = ZONAS.map(Z => `<div class="sitio tabla"><b>${Z.nombre}</b>${puestos.filter(p => p.zona === Z.nombre).map(p => { const t = p.tipo === 'cerca' ? 'Cerca' : 'Catapulta'; return `<div class="fila" data-i="${p.i}">${!p.hecha
-    ? `<button data-t="pon" ${comida < precioPuesto(p.tipo) ? 'disabled' : ''}>${t} <em>${precioPuesto(p.tipo)}</em></button>`
+    ? `<button data-t="pon" ${comida < precioPuesto(p.tipo) ? 'disabled' : ''}>${t}<em>${precioPuesto(p.tipo)}</em></button>`
     : `<div class="hueco${p.en ? '' : ' vacio'}">${p.en ? `<img src="${RETRATO[clave(p.en)]}" alt="${p.en.R.nombre}">${galon(p.en)}` : ''}</div><button data-t="${p.en ? 'saca' : 'desmonta'}"><small>${t}</small>${p.en ? 'Sacar' : 'Quitar'}</button>`}</div>`; }).join('')}</div>`).join('');
 }
 $('puestos').addEventListener('click', e => {   // construir, sacar al de dentro o desmontar
@@ -88,32 +101,46 @@ function alterna(z) {   // tocar: sale esta noche o se queda en casa
 }
 function mueveCruce(dt) {
   if (naciendo > 0) nace(dt); if (nombreT > 0 && (nombreT -= dt) <= 0) muestraNombre(null);
-  sobre = null;
+  sobre = null; const cajas = [];
   for (const z of dentro()) if (arr && arr.mov && z !== arr && dist(z, arr) < 1.3 && (!sobre || dist(z, arr) < dist(sobre, arr))) sobre = z;
   for (const z of dentro()) {
     let y = 0;
     if (z === arr && arr.mov) { y = 0.9; z.u.root.rotation.z = Math.sin(reloj * 9) * 0.12; }
-    else if (!(naciendo > 0 && (padres.includes(z) || z === cria))) {
-      z.x += (z.cx - z.x) * Math.min(1, dt * 9); z.z += (z.cz - z.z) * Math.min(1, dt * 9);
+    else if (!(naciendo > 0 && padres.includes(z)) && !(escena && z === cria)) {
+      let tx = z.cx, tz = z.cz; if (escena && dist({ x: tx, z: tz }, CORRAL) < 2.4) { const a = Math.atan2(tx - CORRAL.x, tz - CORRAL.z); tx = CORRAL.x + Math.sin(a) * 3.1; tz = CORRAL.z + Math.cos(a) * 3.1; }   // le hacen sitio a la que nace
+      z.x += (tx - z.x) * Math.min(1, dt * 9); z.z += (tz - z.z) * Math.min(1, dt * 9);
       if (z.llega > 0) { z.llega = Math.max(0, z.llega - dt * 0.9); z.x = z.cx + z.llega * 8; y = Math.sin(z.llega * Math.PI) * 2; if (!z.llega) { polvo(z.x, z.z, 10); SND.play('cencerro'); } }   // salta la valla
+    }
+    if (z !== arr) {
       if (z.cria > 0) { z.cria -= dt * 1.8; z.u.root.scale.setScalar(Math.max(0.05, 1 + Math.sin((1 - z.cria) * 9) * 0.35 * Math.max(0, z.cria))); }
     }
     const rz = z.u.root.rotation.z; coloca(z, y); z.u.root.rotation.z = y === 0.9 ? rz : 0; sombra(z.x, z.z, 0.6);
     if (!z.aro) z.aro = disco(geoOnda, 0, 0, 0xffc060, 0.8); z.aro.visible = z.va && !(naciendo > 0 && (padres.includes(z) || z === cria)); z.aro.position.set(z.x, 0.07, z.z); z.aro.scale.setScalar(0.85);
     if (z.et) {
       const v = new THREE.Vector3(z.x, y + 2.15, z.z).project(camera), otro = arr && arr.mov && z !== arr, c = otro && resulta(arr, z), k = c && clave(c);
-      z.et.style.transform = `translate(-50%,-100%) translate(${(v.x + 1) / 2 * innerWidth}px,${(1 - v.y) / 2 * innerHeight}px)`;
-      const t = z === arr && sobre ? '' : c ? (c.nivel > 1 ? `<img src="${RETRATO[k]}" alt="">Nivel ${c.nivel}` : visto(k) ? `<img src="${SILUETA[k]}" alt="${RAZAS[k].nombre}">${z === sobre ? RAZAS[k].nombre : ''}` : '<b>?</b>') : otro && z === sobre ? porQueNo(arr, z) : RAZAS[z.raza].nombre + (z.nivel > 1 ? ' ' + 'I'.repeat(z.nivel) : '');
-      z.et.className = 'et' + (c ? z === sobre ? ' vale cerca' : ' vale' : otro ? ' novale' : (z.rara ? ' rara' : '') + (z.va ? '' : ' casa')); if (z.etT !== t) z.et.innerHTML = z.etT = t;
+      const ex = (v.x + 1) / 2 * innerWidth, ey = (1 - v.y) / 2 * innerHeight; z.et.style.transform = `translate(-50%,-100%) translate(${ex}px,${ey}px)`;
+      const t = z === arr && sobre ? '' : c ? (c.nivel > 1 ? `<img src="${RETRATO[k]}" alt="">${z === sobre ? `Nivel ${c.nivel}` : ''}` : visto(k) ? `<img src="${SILUETA[k]}" alt="${RAZAS[k].nombre}">${z === sobre ? RAZAS[k].nombre : ''}` : '<b>?</b>') : otro && z === sobre ? porQueNo(arr, z) : RAZAS[z.raza].nombre + (z.nivel > 1 ? ' ' + 'I'.repeat(z.nivel) : '');
+      z.et.className = 'et' + (c ? z === sobre ? ' vale cerca' : ' vale' : otro ? ' novale' : (z.rara ? ' rara' : '') + (z.va ? '' : ' casa')); if (z.etT !== t) { z.et.innerHTML = z.etT = t; z.etW = z.et.offsetWidth; z.etH = z.et.offsetHeight; }
+      cajas.push({ z, x: ex, y: ey, w: z.etW, h: z.etH, orden: z === sobre ? 0 : c ? 1 : 2, fija: !!c });
     }
   }
+  separa(cajas);
+}
+// Un nombre que taparía a otro no se escribe
+function separa(cajas) {
+  const puestas = []; cajas.sort((a, b) => a.orden - b.orden);
+  for (const a of cajas) { const choca = !a.fija && puestas.some(b => Math.abs(a.x - b.x) < (a.w + b.w) / 2 + 3 && a.y - a.h < b.y && b.y - b.h < a.y); a.z.et.style.visibility = choca ? 'hidden' : ''; if (!choca && a.w) puestas.push(a); }
 }
 // Nacimiento: los padres se juntan entre temblores, sale luz, se ve la silueta y aparece la cría con su nombre
 const luzNace = new THREE.Sprite(new THREE.SpriteMaterial({ map: texHalo(), color: 0xffd890, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); luzNace.visible = false; scene.add(luzNace);
 const sueloNace = new THREE.Mesh(geoSuelo, new THREE.MeshBasicMaterial({ map: texHalo(), color: 0xffc870, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); sueloNace.position.set(CORRAL.x, 0.08, CORRAL.z); sueloNace.visible = false; scene.add(sueloNace);
 const apagaNace = () => { luzNace.visible = sueloNace.visible = false; };
-let nombreT = 0, cria = null;
-function muestraNombre(R, mas) { nombreT = R ? mas ? 2.4 : 1.8 : 0; const e = $('nombre'); e.hidden = !R; $('etiquetas').hidden = !!R; if (R) e.innerHTML = R.nombre + (mas ? `<small>${mas}</small>` : ''); }
+let nombreT = 0, cria = null, escena = false;   // escena: desde que se juntan los padres hasta que se va el nombre; sin paneles y con la cámara en la cría
+function ponEscena(si) { escena = si; $('cruce').classList.toggle('nace', si); CAM.falta = true; }
+function muestraNombre(R, lema) {   // lema: «¡Raza nueva!», «¡Rara!» o el nivel
+  nombreT = R ? 2.4 : 0; $('nombre').hidden = !R; if (!R) return ponEscena(false);
+  $('nombre').innerHTML = `${lema ? `<b>${lema}</b>` : ''}<strong style="font-size:min(62px,${Math.min(20, 165 / R.nombre.length).toFixed(1)}vw)">${R.nombre}</strong><small>${R.dice}</small>`;
+}
 function nace(dt) {
   const antes = naciendo; naciendo -= dt;
   if (naciendo > NACE.silueta) {
@@ -135,11 +162,11 @@ function revela() {
   naciendo = 0; apagaNace(); sitios(); enNegro(cria.u, false); cria.u.root.scale.setScalar(1); cria.cria = 1; const nuevo = aprende(clave(cria)), n = cria.nivel, mc = cria.rara && MARCAS[cria.raza][0];
   onda(CORRAL.x, CORRAL.z, 3.4, 0xffd890); polvo(CORRAL.x, CORRAL.z, 26, { vel: 6, sube: 5, color: 0xd8c8a0 }); destello.intensity = 4; temblor = 0.12; SND.play('cencerro', 1.4); SND.play('saco');
   if (mc) { for (const r of [2.2, 5, 7]) onda(CORRAL.x, CORRAL.z, r, mc); polvo(CORRAL.x, CORRAL.z, 50, { vel: 9, sube: 8, color: mc, s: 0.22, dur: 1.2, g: 4 }); destello.intensity = 9; temblor = 0.22; }
-  $('sigue').disabled = false; etiquetas(); pintaAlba(n > 1 ? `${cria.R.nombre}: ${Math.round((NIVEL.fuerza[n - 1] / NIVEL.fuerza[n - 2] - 1) * 100)} % más fuerte` : `${cria.R.nombre}: ${cria.R.dice.toLowerCase()}`);
-  muestraNombre(cria.R, [mc && n < 2 && '50 % más fuerte', nuevo && 'Nuevo en el álbum'].filter(x => x).join('. '));
+  $('sigue').disabled = false; etiquetas(); pintaAlba(n > 1 ? `${cria.R.nombre}: ${Math.round((NIVEL.fuerza[n - 1] / NIVEL.fuerza[n - 2] - 1) * 100)} % más fuerte` : mc ? `${cria.R.nombre}: ${Math.round((RARA.fuerza - 1) * 100)} % más fuerte` : `${cria.R.nombre}: ${cria.R.dice.toLowerCase()}`);
+  muestraNombre(cria.R, mc && n < 2 ? '¡Rara!' : nuevo ? '¡Raza nueva!' : n > 1 ? `Nivel ${n}` : '');
 }
-// Tocar en cualquier sitio salta la escena
-function saltaNacer() { if (!(naciendo > 0) || estado !== 'cruce') return false; if (naciendo > NACE.silueta) saleCria(); revela(); return true; }
+// Tocar en cualquier sitio salta al nombre; otro toque devuelve los paneles
+function saltaNacer() { if (!escena || estado !== 'cruce') return false; if (!(naciendo > 0)) { muestraNombre(null); return true; } if (naciendo > NACE.silueta) saleCria(); revela(); return true; }
 addEventListener('pointerdown', e => { if (saltaNacer()) { e.stopPropagation(); e.preventDefault(); } }, true);
 // Álbum: lo descubierto y los cruces seguidos sin rara se recuerdan entre partidas. nuevos: lo que aún no se ha mirado
 const lee = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };   // sin almacenamiento: solo esta visita
@@ -167,9 +194,9 @@ const porQueNo = (a, b) => a.raza === b.raza ? 'Nivel máximo' : 'No se cruzan';
 // La suerte de cada cruce de la partida queda echada: deshacer y repetir, con la misma pareja o con otra, da lo mismo
 let suerte = [], nCruce = 0;
 function tiraRara() { if (suerte[nCruce] === undefined) suerte[nCruce] = Math.random() < RARA.prob; const r = suerte[nCruce++] || sinRara >= RARA.seguro; sinRara = r ? 0 : sinRara + 1; return r; }
-function cruza(a, b) { guarda(); criaDe = resulta(a, b); if (criaDe.nivel === 1) { criaDe.rara = tiraRara(); guardaAlbum(); } $('verAlbum').disabled = true; padres = [a, b]; naciendo = NACE.dura; $('sigue').disabled = $('deshacer').disabled = true; $('etiquetas').innerHTML = ''; for (const z of corral) z.et = null; SND.play('cruce'); }
+function cruza(a, b) { guarda(); criaDe = resulta(a, b); if (criaDe.nivel === 1) { criaDe.rara = tiraRara(); guardaAlbum(); } $('verAlbum').disabled = true; padres = [a, b]; naciendo = NACE.dura; muestraNombre(null); ponEscena(true); $('sigue').disabled = $('deshacer').disabled = true; $('etiquetas').innerHTML = ''; for (const z of corral) z.et = null; SND.play('cruce'); }
 // Arrastrar cruza y tocar elige: el dedo o el ratón se proyecta al suelo del corral
-canvas.addEventListener('pointerdown', e => { if (estado !== 'cruce' || naciendo > 0 || arr) return; const p = alSuelo(e, 0.8); let bd = 1.5; for (const z of dentro()) { const d = dist(z, p); if (d < bd && !z.llega) { bd = d; arr = z; } } if (arr) Object.assign(arr, { pid: e.pointerId, px: e.clientX, py: e.clientY, mov: false }); });
+canvas.addEventListener('pointerdown', e => { if (estado !== 'cruce' || escena || arr) return; const p = alSuelo(e, 0.8); let bd = 1.5; for (const z of dentro()) { const d = dist(z, p); if (d < bd && !z.llega) { bd = d; arr = z; } } if (arr) Object.assign(arr, { pid: e.pointerId, px: e.clientX, py: e.clientY, mov: false }); });
 addEventListener('pointermove', e => {
   if (!arr || e.pointerId !== arr.pid) return;
   if (!arr.mov) { if (Math.hypot(e.clientX - arr.px, e.clientY - arr.py) < 10) return; arr.mov = true; anima(arr.u, 'Jump_Idle'); SND.play('cencerro'); }
