@@ -239,11 +239,11 @@ No se pasa de la fase 1 hasta que lanzar zombies sea divertido por sí solo.
 
 | Jugador | Objetivo | Medido |
 | --- | --- | --- |
-| Novato | Pierde entre la 3 y la 6 | 69 % entre la 3 y la 6, gana el 2 % |
-| Normal | Gana el 20-25 % | Gana el 26 %: un punto por encima; el resto pierde casi siempre entre la 6 y la 10 |
-| Experto | Gana el 45-55 % | Gana el 53 % |
+| Novato | Pierde entre la 3 y la 6 | 76 % entre la 3 y la 6, gana el 3 % |
+| Normal | Gana el 20-25 % | Gana el 24 %; el resto pierde casi siempre entre la 6 y la 10 |
+| Experto | Gana el 45-55 % | Gana el 63 %: **fácil** desde que «Otras mejoras» le deja gastar todo |
 
-**Escalones.** `node tools/simular.js 60 noches` juega cada noche con la misma manada. De la 4 a la 10 se pierde 9, 20, 57, 71, 92, 126 y 178, en comida: de la 6 a la 10 sube poco a poco. El salto mayor es ahora el de la 5 a la 6, cuando llega el bruto: **a vigilar**.
+**Escalones.** `node tools/simular.js 60 noches` juega cada noche con la misma manada. De la 4 a la 10 se pierde 12, 21, 48, 65, 106, 135 y 198, en comida: de la 6 a la 10 sube poco a poco. El salto mayor es ahora el de la 5 a la 6, cuando llega el bruto: **a vigilar**.
 
 Al amanecer, el experto simulado gasta la comida con criterio: primero granero, plazas, daño y defensas del granero. El normal lo hace a veces y el novato, al azar.
 
@@ -268,12 +268,12 @@ La mejor cría supera a la peor en un 16 %.
 
 | Cría | Nivel 1 | Rara | Nivel 2 | Nivel 3 | Rara de nivel 3 |
 | --- | --- | --- | --- | --- | --- |
-| Coloso | 256 | 271 | 292 | 284 | 293 |
+| Coloso | 275 | 290 | 289 | 323 | 333 |
 | Jauría | 286 | 349 | 338 | 349 | 358 |
 | Manantial | 236 | 257 | 265 | 275 | 287 |
 | Mecha | 277 | 325 | 324 | 342 | 351 |
 
-Como mucho se pueden evitar 395. Al Coloso el nivel 3 casi no le suma sobre el 2, porque ya mata de un golpe.
+Como mucho se pueden evitar unas 400. El Coloso se midió aparte, con 160 noches y sus tres temblores: con el nivel 3 se pierde un 27 % menos que con el 2.
 
 **Defensas.** `node tools/simular.js 60 defensas` hace lo mismo con las 3 zonas ocupadas por la misma raza. En la cerca, la mejor cría (Manantial) supera a la peor (Traca) en un 22 %, y la Bola queda entre las primeras. En la catapulta, sin medir desde la fase anterior, un 29 %. Las defensas hacen cerca del 30 % del daño de la partida.
 
