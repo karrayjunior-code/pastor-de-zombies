@@ -25,7 +25,7 @@ El amanecer es **una sola pantalla**: comida ganada, zombie nuevo, corral y 3 me
 
 - **Comida:** ladrón 1, pirómano 2, cazador 3, secuestrador 4, bruto 5 y 2 por cada saco que conservas. Los sacos perdidos no se cobran.
 - **Zombie salvaje:** básico, de una de las razas que menos tengas.
-- **Corral:** arrastrar uno sobre otro los cruza (los cruces sin hacer salen en gris). Tocar uno decide si sale esta noche o se queda en casa.
+- **Corral:** arrastrar uno sobre otro los cruza (ver Cruces). Tocar uno decide si sale esta noche o se queda en casa.
 - **Partida:** 10 noches. El granero no se repara solo entre noches. Si arde, derrota con la noche alcanzada y «Otra vez» en un toque.
 
 ### Siempre se puede volver atrás
@@ -70,24 +70,32 @@ Hay 14 razas: 4 básicas y 10 cruces. Cada una tiene que reconocerse por su silu
 | Raza | En la manada | Al lanzarlo |
 | --- | --- | --- |
 | Hinchado | Lento, aguanta mucho | Aplasta y empuja |
-| Corredor | Rápido, muerde poco | Derriba al primero y sigue corriendo |
+| Corredor | El más rápido, muerde muy seguido y flojo, deja estela de polvo | Derriba al primero y sigue corriendo |
 | Escupidor | Ataca de lejos | Deja un charco de ácido |
 | Explosivo | Débil | Revienta en área y se recompone |
 
 ### Cruces
 
-| Padres | Cría | Efecto al lanzarla |
-| --- | --- | --- |
-| Hinchado + Hinchado | Coloso | Onda que tira al suelo a todos alrededor |
-| Corredor + Corredor | Jauría | Se separa en 3 corredores pequeños |
-| Escupidor + Escupidor | Manantial | Queda fijo escupiendo en círculo |
-| Explosivo + Explosivo | Traca | Tres explosiones seguidas avanzando |
-| Hinchado + Corredor | Toro | Embiste en línea recta y arrastra enemigos |
-| Hinchado + Escupidor | Cuba | Charco enorme que frena |
-| Hinchado + Explosivo | Bola | Rueda, rebota y revienta |
-| Corredor + Escupidor | Rociador | Corre dejando un rastro de ácido |
-| Corredor + Explosivo | Mecha | Persigue al enemigo más fuerte y explota |
-| Escupidor + Explosivo | Géiser | Lluvia de gotas que estallan |
+Entre dos básicos siempre hay cruce. Las crías no se cruzan entre sí.
+
+| Padres | Cría | Se reconoce por | Al lanzarla | En la manada | En la cerca |
+| --- | --- | --- | --- | --- | --- |
+| Hinchado + Hinchado | Coloso | El más grande, con un tronco al hombro | Onda que tira al suelo a todos | Pisotón en área | Aguanta y tumba |
+| Corredor + Corredor | Jauría | Tres corredores pequeños | Se separan y cada uno caza al suyo | Muerden sin parar | Tres patrullas |
+| Escupidor + Escupidor | Manantial | Cuello muy largo y caldero en la cabeza | Queda fijo escupiendo en círculo | Escupe a tres a la vez | Riega de ácido |
+| Explosivo + Explosivo | Traca | Tres bombonas a la espalda | Tres explosiones avanzando | Tira petardos | Estalla tres veces donde la rompen |
+| Hinchado + Corredor | Toro | Hombros enormes | Embiste y arrastra | Pega fuerte | Embiste al grupo |
+| Hinchado + Escupidor | Cuba | Metido en un barril | Charco enorme que frena | Golpea y encharca | Encharca y frena |
+| Hinchado + Explosivo | Bola | Redondo, sin brazos apenas | Rueda, rebota y revienta | Pega fuerte | Rueda por dentro |
+| Corredor + Escupidor | Rociador | Delgado, dos botellas de ácido a la espalda | Corre dejando un rastro de ácido | Chorro a los de delante | Rodea la cerca de ácido |
+| Corredor + Explosivo | Mecha | Muy alto y flaco, vela encendida en la cabeza | Persigue al más fuerte y explota | Muerde y prende fuego | Corre a reventar junto a quien ataca |
+| Escupidor + Explosivo | Géiser | Una tubería por cabeza | Lluvia de gotas que estallan | Mortero de lejos | Bombardea |
+
+En la catapulta, cada cría usa su mismo efecto de lanzamiento.
+
+- **Nacimiento (1,7 s):** el corral tiembla mientras los padres se juntan, sale luz, se ve la silueta y aparece la cría con su nombre. Tocar en cualquier sitio, o Escape, espacio o intro, lo salta. Luego se puede deshacer.
+- **Al arrastrar:** sobre cada pareja posible sale «?» si no conoces el cruce, o la silueta de la cría si ya lo has descubierto. Lo descubierto se recuerda entre partidas en ese navegador.
+- **Valor:** una cría vale más que cualquiera de sus padres y algo menos que los dos juntos, pero ocupa una sola plaza. Cruzar compensa cuando la manada está llena.
 
 ### Crías raras
 
@@ -115,6 +123,7 @@ Cada humano quiere algo distinto, así que siempre hay que decidir a cuál parar
 
 - La noche 1 es para aprender a lanzar: solo ladrones, de uno en uno, con unos segundos de descanso entre ellos.
 - Cada noche sube un poco el número de enemigos a la vez (1, 3, 4, 6, 7...), el ritmo y la proporción de pirómanos.
+- De la 7 a la 10 aprieta más: hasta 15 a la vez, salen más seguidos y tienen un 4 % más de vida por noche.
 - Todos los enemigos, menos el bruto, caen con 1 o 2 lanzamientos bien dados.
 - Desde la noche 3, algunas noches traen más de un tipo (antorchas, ladrones, disparos o pasos pesados) y lo avisan al empezar. Así no hay dos partidas iguales.
 
@@ -194,32 +203,41 @@ No se pasa de la fase 1 hasta que lanzar zombies sea divertido por sí solo.
 
 1. **Prueba.** Una granja, una noche de 90 s, los 4 básicos, ladrón y pirómano, y 2 cruces (Bola y Toro).
 2. **Vuelta completa.** Hecha: amanecer, comida, corral, mejoras, catapultas, cercas, 10 noches y los enemigos cazador y bruto.
-3. **Cruces.** Las 14 razas, crías raras, niveles y álbum.
+3. **Cruces.** Hecha la primera mitad: las 14 razas, nacimiento y descubrimientos. Faltan crías raras, niveles y álbum.
 4. **Jefes y progresión.** Capataz, Coleccionista, huesos y modo sin fin.
 5. **Pulido.** Estilo final, sonido, equilibrio y rendimiento en móvil.
 6. **CrazyGames.** Anuncios, inglés y español, portadas, vídeo y envío.
 
 ### Dificultad medida
 
-`node tools/simular.js 80` juega partidas enteras con un jugador automático. Última medida, con 100 partidas por perfil:
+`node tools/simular.js 80` juega partidas enteras con un jugador automático. Última medida, con 160 partidas por perfil:
 
 | Jugador | Objetivo | Medido |
 | --- | --- | --- |
-| Novato | Pierde entre la 3 y la 6 | 74 % entre la 3 y la 6, gana el 5 % |
-| Normal | Pierde entre la 5 y la 9 | 61 % entre la 5 y la 9, gana el 38 %: **algo fácil** |
-| Experto | Gana el 35-45 % | Gana el 61 %: **demasiado fácil, pendiente** |
+| Novato | Pierde entre la 3 y la 6 | 65 % entre la 3 y la 6, gana el 5 % |
+| Normal | Gana el 10-20 % | Gana el 20 %; el resto pierde casi siempre entre la 6 y la 10 |
+| Experto | Gana el 35-45 % | Gana el 49 %: **un poco fácil** |
 
-- Las defensas hacen entre el 23 y el 27 % del daño de la partida, y del 37 al 47 % en las últimas noches.
-- `node tools/simular.js 20 detalle` compara mejoras y razas de la manada. Sin repetir desde que hay catapultas; antes, el Escupidor destacaba en la manada y el Corredor flojeaba.
+Al amanecer, el experto simulado gasta la comida con criterio: primero granero, plazas, daño y defensas del granero. El normal lo hace a veces y el novato, al azar.
 
-`node tools/simular.js 200 defensas` juega noches sueltas (4 a 9) y suma lo que se pierde, en comida. Con las 3 zonas ocupadas por la misma raza, pérdida que evita por noche:
+**Crías.** `node tools/simular.js 100 crias` juega noches sueltas (4 a 9) y suma lo que se pierde, en comida. Compara 2 zombies fijos más 2 de cada raza, y más 2 parejas de padres sin cruzar. Pérdida que evita cada opción:
 
-| Defensa | Hinchado | Corredor | Escupidor | Explosivo | Bola | Toro | Mejor entre peor |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Catapulta | 43,6 | 35,7 | 40,8 | 41,5 | 40,0 | 42,2 | 1,22 |
-| Cerca | 30,1 | 30,6 | 27,9 | 30,8 | 27,9 | 30,6 | 1,10 |
+| Cría | La cría | El mejor padre solo | Los dos padres |
+| --- | --- | --- | --- |
+| Coloso | 245 | 166 | 272 |
+| Jauría | 275 | 157 | 259 |
+| Manantial | 227 | 135 | 237 |
+| Traca | 231 | 152 | 266 |
+| Toro | 252 | 166 | 249 |
+| Cuba | 245 | 166 | 246 |
+| Bola | 262 | 166 | 272 |
+| Rociador | 239 | 157 | 221 |
+| Mecha | 272 | 157 | 258 |
+| Géiser | 234 | 152 | 236 |
 
-Con catapulta y cerca, lo que se pierde en cada zona baja así: sacos de 4,3 a 0, granero de 35 a 8 y corral de 20 a 7.
+La mejor cría supera a la peor en un 21 %.
+
+**Defensas.** `node tools/simular.js 80 defensas` hace lo mismo con las 3 zonas ocupadas por la misma raza. Entre crías, la mejor supera a la peor en un 29 % en la catapulta (Cuba y Rociador) y en un 41 % en la cerca (Mecha y Bola): **pendiente de afinar**. Las defensas hacen cerca del 30 % del daño de la partida.
 
 Es una estimación: el jugador automático no sustituye a una persona.
 

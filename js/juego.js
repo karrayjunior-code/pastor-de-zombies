@@ -17,7 +17,7 @@ function nuevoZombie(raza, x, z) {
   const u = creaZombie(raza), o = { raza, R: RAZAS[raza], u, x, z, y: 0, ry: 0, st: 'manada', cd: 0, cdMax: 1, mord: 0, t: 0, va: true, vida: 1 };
   scene.add(u.root); return o;
 }
-function quita(z) { scene.remove(z.u.root); z.u.mat.dispose(); z.u.m.traverse(o => o.skeleton && o.skeleton.dispose()); if (z.aro) { scene.remove(z.aro); z.aro.material.dispose(); } }
+function quita(z) { scene.remove(z.u.root); for (const e of z.u.ex || []) e.mat.dispose(); z.u.mat.dispose(); z.u.m.traverse(o => o.skeleton && o.skeleton.dispose()); if (z.aro) { scene.remove(z.aro); z.aro.material.dispose(); } }
 function ponManada(razas) { vaciaPuestos(); corral.forEach(quita); corral = razas.map(r => nuevoZombie(r, 0, 0)); sitios(); }
 const vidaMax = z => z.R.vida * (1 + MEJORAS.vida.valor * mej.vida);
 const fuerza = () => 1 + MEJORAS.golpe.valor * mej.golpe;
@@ -60,7 +60,7 @@ function dana(h, n, dx, dz, emp, quien = 'lanzar', area = false) {
   else if (emp > 2) { anima(h.u, 'HitReact', 1.4, true); h.anim = 0.35; }
 }
 // dir: por dónde llega el golpe si es pequeño; los grandes no los para el escudo
-function enArea(x, z, r, n, emp, quien = 'lanzar', dir) { if (quien === 'lanzar') n *= fuerza(); let c = 0; for (const h of humanos) if (vivo(h)) { const d = Math.hypot(h.x - x, h.z - z); if (d < r + 0.4) { const a = r >= 2.5, v = dir && !a; dana(h, n * (1 - 0.35 * d / r), v ? dir.x : h.x - x, v ? dir.z : h.z - z, emp, quien, a); c++; } } return c; }
+function enArea(x, z, r, n, emp, quien = 'lanzar', dir, tumba = 0) { if (quien === 'lanzar') n *= fuerza(); let c = 0; for (const h of humanos) if (vivo(h)) { const d = Math.hypot(h.x - x, h.z - z); if (d < r + 0.4) { const a = r >= 2.5, v = dir && !a; dana(h, n * (1 - 0.35 * d / r), v ? dir.x : h.x - x, v ? dir.z : h.z - z, emp, quien, a); if (tumba) h.tumba = Math.max(h.tumba, tumba); c++; } } return c; }
 // De quién es el golpe y cuánto pega: del pastor o de una catapulta
 const dueno = z => z.p ? 'puesto' : 'lanzar', fz = z => z.p ? PUESTOS.catapulta.fuerza[z.raza] : 1;
 function explota(x, z, r, n, emp, quien = 'lanzar') { enArea(x, z, r, n, emp, quien); onda(x, z, r, 0xffa050); polvo(x, z, 34, { color: 0xff8a3a, vel: 10, sube: 6, s: 0.36, dur: 0.8 }); polvo(x, z, 14, { color: 0x55504a, vel: 5, sube: 5, s: 0.5, dur: 1.1, g: 2 }); destello.position.set(x, 1.6, z); destello.intensity = 5; if (quien === 'lanzar') golpeSeco(1.5); SND.play('explota', quien === 'lanzar' ? 1 : 0.45); }
@@ -68,33 +68,35 @@ function explota(x, z, r, n, emp, quien = 'lanzar') { enArea(x, z, r, n, emp, qu
 const libre = z => z.p ? 'vuelve' : 'manada';   // qué hace al terminar su efecto
 function cae(z) {
   const R = z.R; z.x = z.x1; z.z = z.z1; z.y = 0; z.st = 'efecto'; z.t = 0; z.dados = new Set(); z.cd = z.cdMax = R.cd * MEJORAS.recarga.valor ** mej.recarga; SND.play('cencerro', 0.8);
+  preparaCria(z);
   if (R.efecto === 'explota') { explota(z.x, z.z, R.radio, R.golpe * fz(z), R.empuje, dueno(z)); z.st = 'recompone'; z.u.root.visible = false; return; }
+  if (R.efecto === 'traca') { explota(z.x, z.z, R.radio, R.golpe * fz(z), R.empuje, dueno(z)); return; }
   polvo(z.x, z.z, R.efecto === 'aplasta' ? 26 : 12, { vel: R.efecto === 'aplasta' ? 8 : 5 }); onda(z.x, z.z, R.radio);
-  const n = enArea(z.x, z.z, R.radio, R.golpe * fz(z), R.empuje, dueno(z), { x: z.dx, z: z.dz }); SND.play(R.efecto === 'charco' ? 'charco' : 'cae', R.efecto === 'aplasta' ? 1.2 : 0.8); if (n) SND.play('golpe');
+  const n = enArea(z.x, z.z, R.radio, R.golpe * fz(z), R.empuje, dueno(z), { x: z.dx, z: z.dz }, R.tumba); SND.play(R.efecto === 'charco' ? 'charco' : 'cae', R.efecto === 'aplasta' ? 1.2 : 0.8); if (n) SND.play('golpe');
   if (!z.p) golpeSeco(R.efecto === 'aplasta' ? 1.2 : n ? 0.7 : 0.35);
   if (R.efecto === 'charco') charco(z.x, z.z, z.p ? { ...R, dps: R.dps * fz(z) } : R, dueno(z));
-  if (R.corre) { anima(z.u, 'Run', 1.9); z.reb = R.rebotes || 0; }
+  if (R.corre || z.trio) { anima(z.u, 'Run', R.ritmo > 1 ? 2.6 : 1.9); z.reb = R.rebotes || 0; }
 }
 // Lo que hace cada raza después de caer: seguir corriendo, rodar o embestir
 function efecto(z, dt) {
-  const R = z.R; z.t += dt;
+  const R = z.R; z.t += dt; if (efectoCria(z, dt)) return;
   if (!R.corre) { if (z.t > 0.45) z.st = libre(z); return; }
   z.x += z.dx * R.velCorre * dt; z.z += z.dz * R.velCorre * dt; z.ry = Math.atan2(z.dx, z.dz);
-  if (Math.random() < 0.5) polvo(z.x, z.z, 1, { vel: 1.5, s: 0.22, color: R.efecto === 'rueda' ? 0xc07040 : 0x8d8272 });
+  if (Math.random() < 0.5) polvo(z.x, z.z, 1, { vel: 1.5, s: 0.22, color: R.efecto === 'rueda' ? 0xc07040 : R.estela || 0x8d8272 });
   let borde = false;
   if (Math.abs(z.x) > LIM) { z.x = Math.sign(z.x) * LIM; z.dx *= -1; borde = true; } if (Math.abs(z.z) > LIM) { z.z = Math.sign(z.z) * LIM; z.dz *= -1; borde = true; }
   const ox = z.x, oz = z.z; choca(z, 0.6); if (z.x !== ox || z.z !== oz) { borde = true; const nx = z.x - ox, nz = z.z - oz, l = Math.hypot(nx, nz), p = (z.dx * nx + z.dz * nz) / l; if (p < 0) { z.dx -= 2 * p * nx / l; z.dz -= 2 * p * nz / l; } }
   for (const h of humanos) if (vivo(h) && dist(h, z) < R.radio) {
     if (R.efecto === 'embiste') { h.x = z.x + z.dx * 1.1 + (h.x - z.x) * 0.3; h.z = z.z + z.dz * 1.1 + (h.z - z.z) * 0.3; h.tumba = 0.4; }   // el Toro los lleva por delante
     if (z.dados.has(h)) continue; z.dados.add(h);
-    dana(h, R.golpe * (z.p ? fz(z) : fuerza()), z.dx + (h.x - z.x) * 0.6, z.dz + (h.z - z.z) * 0.6, R.empuje, dueno(z)); SND.play('golpe'); if (!z.p) golpeSeco(0.6);
+    dana(h, R.golpe * (z.p ? fz(z) : fuerza()), z.dx + (h.x - z.x) * 0.6, z.dz + (h.z - z.z) * 0.6, R.empuje, dueno(z)); SND.play('golpe'); if (!z.p) golpeSeco(0.6); if (R.efecto === 'mecha' && h === z.fijo) z.t = 99;
     if (R.efecto === 'rueda' && --z.reb >= 0) {   // la Bola rebota hacia el siguiente
       let b = null, bd = 9; for (const o of humanos) if (vivo(o) && !z.dados.has(o) && dist(o, z) < bd) { bd = dist(o, z); b = o; }
       const a = b ? Math.atan2(b.x - z.x, b.z - z.z) : Math.atan2(z.dx, z.dz) + rand(-1.2, 1.2); z.dx = Math.sin(a); z.dz = Math.cos(a); break;
     }
   }
-  if (z.t < R.corre && !(borde && R.efecto !== 'rueda') && !(R.efecto === 'rueda' && z.reb < 0)) return;
-  if (R.efecto === 'rueda') { explota(z.x, z.z, R.radioFin, R.golpeFin * fz(z), 15, dueno(z)); z.st = 'recompone'; z.t = 0; z.u.root.visible = false; }
+  if (z.t < R.corre && !(borde && R.efecto !== 'rueda' && R.efecto !== 'mecha') && !(R.efecto === 'rueda' && z.reb < 0)) return;
+  if (R.efecto === 'rueda' || R.efecto === 'mecha') { explota(z.x, z.z, R.radioFin, R.golpeFin * fz(z), 15, dueno(z)); z.st = 'recompone'; z.t = 0; z.u.root.visible = false; }
   else { if (R.efecto === 'embiste') { enArea(z.x, z.z, R.radioFin, R.golpeFin * fz(z), 14, dueno(z)); onda(z.x, z.z, R.radioFin); polvo(z.x, z.z, 22, { vel: 8 }); SND.play('cae', 1.2); if (!z.p) golpeSeco(1.2); } z.st = libre(z); }
 }
 function mueveZombie(z, i, dt) {
@@ -108,7 +110,7 @@ function mueveZombie(z, i, dt) {
     return;
   }
   if (z.st === 'efecto') {
-    efecto(z, dt); esc = z.st === 'efecto' && !R.corre ? 1 + Math.max(0, 0.3 - z.t) * 0.8 : 1;
+    efecto(z, dt); if (R.efecto === 'traca') y = Math.abs(Math.sin(z.t / 0.36 * Math.PI)) * 1.3; esc = z.st === 'efecto' && !R.corre ? 1 + Math.max(0, 0.3 - z.t) * 0.8 : 1;
     if (R.efecto === 'rueda' && z.st === 'efecto') { const a = z.t * 15; u.m.rotation.x = a; u.m.position.set(0, -0.85 * Math.cos(a), -0.85 * Math.sin(a)); y = 0.85; }
     else { u.m.position.set(0, 0, 0); if (R.efecto === 'embiste') u.m.rotation.x = 0.35; }
   } else if (z.st === 'recompone') {
@@ -123,13 +125,14 @@ function mueveZombie(z, i, dt) {
     if (obj) { tx = obj.x; tz = obj.z; para = R.alcance * 0.8; }
     else { const f = Math.floor(i / 4), n = Math.min(4, manada.length - f * 4), a = P.ry + Math.PI + (i % 4 - (n - 1) / 2) * (0.75 - f * 0.12), q = 2.1 + f * 1.2; tx = P.x + Math.sin(a) * q; tz = P.z + Math.cos(a) * q; para = 0.5; }   // filas de 4
     const dx = tx - z.x, dz = tz - z.z, d = Math.hypot(dx, dz), v = R.vel * (d > 5 ? 1.35 : 1);
-    if (obj && d < R.alcance && z.mord <= 0) { z.mord = R.cada; anima(u, 'Punch', 1.6, true); z.anim = 0.4; if (R.alcance > 3) { escupitajos.push({ x: z.x, z: z.z, y: 1.1, h: obj, n: R.dano, t: 0, quien: 'manada' }); SND.play('escupe'); } else { dana(obj, R.dano, dx, dz, 1.5, 'manada'); SND.play('muerde'); } }
+    if (obj && d < R.alcance && z.mord <= 0) { z.mord = R.cada; anima(u, R.ritmo > 1 ? 'Run_Attack' : 'Punch', R.ritmo > 1 ? 2.2 : 1.6, true); z.anim = 0.4; if (R.pelea) ataca(z, obj); else if (R.alcance > 3) { escupitajos.push({ x: z.x, z: z.z, y: 1.1, h: obj, n: R.dano, t: 0, quien: 'manada' }); SND.play('escupe'); } else { dana(obj, R.dano, dx, dz, 1.5, 'manada'); SND.play('muerde'); } }
     if (d > para) { const m = Math.min(v * dt, d - para * 0.8); z.x += dx / d * m; z.z += dz / d * m; gira(z, dx, dz, dt); } else if (obj) gira(z, dx, dz, dt);
     for (const o of manada) if (o !== z && o.st === 'manada') { const q = dist(o, z); if (q < 1 && q > 0.001) { z.x += (z.x - o.x) / q * (1 - q) * 4 * dt; z.z += (z.z - o.z) / q * (1 - q) * 4 * dt; } }
     choca(z, 0.4); z.x = clamp(z.x, -LIM, LIM); z.z = clamp(z.z, -LIM, LIM);
-    if ((z.anim = (z.anim || 0) - dt) <= 0) anima(u, d > para + 0.15 ? 'Run' : 'Idle', d > para + 0.15 ? 1.15 : 1);
+    if ((z.anim = (z.anim || 0) - dt) <= 0) anima(u, d > para + 0.15 ? 'Run' : 'Idle', d > para + 0.15 ? 1.15 * (R.ritmo || 1) : 1);
+    if (R.estela && d > para + 0.15 && Math.random() < dt * 40) polvo(z.x - dx / d * 0.5, z.z - dz / d * 0.5, 1, { color: R.estela, vel: 1, sube: 1.6, s: 0.32, dur: 0.75, g: 2 });
   }
-  coloca(z, y); u.root.scale.setScalar(esc); if (z.u.root.visible) sombra(z.x, z.z, 0.55 * R.escala[0]);
+  coloca(z, y); u.root.scale.setScalar(esc); if (z.u.root.visible) sombra(z.x, z.z, 0.55 * R.escala[0] * (R.grupo ? 1.6 : 1)); if (R.humo && Math.random() < dt * 5) polvo(z.x, z.z, 1, { color: R.humo[0], vel: 0.4, sube: 2, s: 0.16, y: R.humo[1], g: 1 });
 }
 const escupitajos = [], geoGota = new THREE.SphereGeometry(0.14, 6, 5), matGota = new THREE.MeshBasicMaterial({ color: 0xc6e04a });
 function mueveEscupitajos(dt) {
@@ -144,7 +147,7 @@ function mueveEscupitajos(dt) {
 const reserva = { ladron: [], piromano: [], secuestrador: [], cazador: [], bruto: [] };   // cuerpos ya creados, para no clonar en plena noche
 function sale(tipo, hueco) {
   const H = HUMANOS[tipo], g = hueco || HUECOS[Math.floor(Math.random() * HUECOS.length)], u = reserva[tipo].pop() || creaHumano(tipo), l = rand(-1.3, 1.3);
-  const h = { tipo, H, u, g, x: g.x + g.nx * 7 + (g.nz ? l : 0), z: g.z + g.nz * 7 + (g.nx ? l : 0), ry: 0, vida: H.vida, vx: 0, vz: 0, kx: 0, kz: 0, dentro: false, tumba: 0, flash: 0, anim: 0, fin: 0, presa: null, saco: null, huye: false, t: 0, lado: l, meta: Math.random() < 0.5 ? 'corral' : 'granero' };
+  const h = { tipo, H, u, g, x: g.x + g.nx * 7 + (g.nz ? l : 0), z: g.z + g.nz * 7 + (g.nx ? l : 0), ry: 0, vida: H.vida * NOCHE.vida(nNoche), vx: 0, vz: 0, kx: 0, kz: 0, dentro: false, tumba: 0, flash: 0, anim: 0, fin: 0, presa: null, saco: null, huye: false, t: 0, lado: l, meta: Math.random() < 0.5 ? 'corral' : 'granero' };
   u.root.visible = true; u.root.scale.setScalar(1); scene.add(u.root); anima(u, H.anda || 'Run'); humanos.push(h); return h;
 }
 function suelta(h) {
@@ -160,7 +163,7 @@ function mueveHumano(h, dt) {
   const u = h.u, ox = h.x, oz = h.z; h.flash -= dt; u.mat.emissive.setHex(h.flash > 0 ? 0x8a8a8a : 0);
   h.x += h.kx * dt; h.z += h.kz * dt; const fr = Math.exp(-5 * dt); h.kx *= fr; h.kz *= fr;
   if (h.fin > 0) { h.fin -= dt; coloca(h); u.root.scale.setScalar(clamp(h.fin * 3, 0.01, 1)); if (h.fin <= 0) { polvo(h.x, h.z, 5, { s: 0.2, vel: 2 }); fuera(h); } return; }
-  h.tumba -= dt; h.anim -= dt; let fren = 1; for (const c of discos) if (c.tipo === 'charco' && Math.hypot(h.x - c.x, h.z - c.z) < c.r) { fren = c.R.frena; const q = c.R.dps * (c.quien === 'lanzar' ? fuerza() : 1) * dt; if (h.vida <= q) dana(h, 99, h.x - c.x, h.z - c.z, 3, c.quien, true); else { h.vida -= q; repartido[c.quien] += q; } }
+  h.tumba -= dt; h.anim -= dt; let fren = 1; if (h.arde > 0) arde(h, dt); const pisados = new Set(); for (const c of discos) if (c.tipo === 'charco' && !pisados.has(c.de) && Math.hypot(h.x - c.x, h.z - c.z) < c.r) { if (c.de) pisados.add(c.de); fren = c.R.frena; const q = c.R.dps * (c.quien === 'lanzar' ? fuerza() : 1) * dt; if (h.vida <= q) dana(h, 99, h.x - c.x, h.z - c.z, 3, c.quien, true); else { h.vida -= q; repartido[c.quien] += q; } }
   if (!vivo(h)) return;
   let tx, tz, mira = null, v = h.H.vel * (1 + (nNoche - 1) * 0.04); h.vx = h.vz = 0;
   if (h.huye) {   // con lo robado a cuestas
@@ -240,7 +243,7 @@ let temaDe = 0;   // al volver al corral, la noche conserva su tema
 function partidaNueva() { olvida(); temaDe = 0; nNoche = 1; comida = 0; granero = GRANERO.vida; for (const k in MEJORAS) mej[k] = 0; ponManada(BASICOS); empiezaNoche(); }
 function empiezaNoche() {
   for (const h of [...humanos]) fuera(h); for (const e of escupitajos) scene.remove(e.m); escupitajos.length = 0;
-  for (const c of discos) c.t = c.d;
+  for (const c of discos) c.t = c.d; quitaGotas();
   P.caido = P.inm = 0;
   const ts = TEMAS.filter(t => nNoche >= (t.desde || 3)); if (temaDe !== nNoche) tema = ts.length && Math.random() < 0.65 ? ts[Math.floor(Math.random() * ts.length)] : TEMAS[0]; temaDe = nNoche;
   P.x = 0; P.z = 0.5; P.ry = 0; tNoche = ganada = perdida = 0; tSale = 3; tSecu = nNoche >= NOCHE.secuestradorDesde ? rand(20, 45) : Infinity; sacos.forEach(guardaSaco); vencidos = 0; ponLuz(0);
@@ -268,8 +271,8 @@ function mundoTick(dt) {   // un paso de simulación, sin dibujar
   else { manada.forEach((z, i) => z.st !== 'perdido' && mueveZombie(z, i, dt)); for (const z of corral) if (!z.va && !z.p && z.st === 'descansa') { coloca(z); sombra(z.x, z.z, 0.55); } }
   if (estado === 'fin' && granero <= 0) polvo(GRAN.x + rand(-3.5, 3.5), GRAN.z + rand(-3, 4.5), 2, { color: 0xff7a22, vel: 1, sube: 6, s: 0.6, g: -1.5, dur: 1.2, y: rand(1, 5) });
   for (const h of [...humanos]) mueveHumano(h, dt);
-  muevePuestos(dt); mueveEscupitajos(dt); mueveEfectos(dt); mueveNiebla(dt);
+  muevePuestos(dt); mueveEscupitajos(dt); mueveGotas(dt); mueveEfectos(dt); mueveNiebla(dt);
   for (; somI < SOMN;) sombra(0, 0, 0);
   sombras.instanceMatrix.needsUpdate = true;
-  for (const o of [P, ...corral, ...humanos]) o.u.mix.update(dt); for (const z of corral) proporciones(z.u);
+  for (const o of [P, ...corral, ...humanos]) o.u.mix.update(dt); for (const z of corral) { if (z.u.ex) ponGrupo(z); proporciones(z.u); }
 }

@@ -7,8 +7,8 @@ Autor de todos: **Quaternius** (https://quaternius.com). Licencia: **CC0 1.0** (
 
 | En el juego (`models/`) | Original | Paquete |
 | --- | --- | --- |
-| hinchado (también Escupidor y Bola) | Zombie_Chubby | [Zombie Apocalypse Kit](https://quaternius.com/packs/zombieapocalypsekit.html) |
-| corredor (también Explosivo) | Zombie_Basic | Zombie Apocalypse Kit |
+| hinchado (también Escupidor, Bola, Coloso, Manantial, Cuba y Géiser) | Zombie_Chubby | [Zombie Apocalypse Kit](https://quaternius.com/packs/zombieapocalypsekit.html) |
+| corredor (también Explosivo, Jauría, Traca, Rociador y Mecha) | Zombie_Basic | Zombie Apocalypse Kit |
 | brazo (Toro) | Zombie_Arm | Zombie Apocalypse Kit |
 | pastor, ladron, piromano, secuestrador | Characters_Shaun, Sam, Matt y Lis (SingleWeapon) | Zombie Apocalypse Kit |
 | cazador, bruto | Characters_Sam y Matt (SingleWeapon) | Zombie Apocalypse Kit |
@@ -16,8 +16,10 @@ Autor de todos: **Quaternius** (https://quaternius.com). Licencia: **CC0 1.0** (
 | granero, silo, valla | Barn, Silo, Fence | [Farm Buildings](https://quaternius.com/packs/farmbuildings.html) |
 | maiz | Corn_4 | [Ultimate Crops](https://quaternius.com/packs/ultimatecrops.html) |
 | arbol | CommonTree_Dead_3 | [Ultimate Nature](https://quaternius.com/packs/ultimatenature.html) |
-| paja, saco, carro (sin toldo), cerca | Hay, Bag, Cart, Fence | [Medieval Village](https://quaternius.com/packs/medievalvillage.html) |
-| antorcha, pala (brazo de la catapulta) | WoodenTorch_Fire, Shovel | [Survival Pack](https://quaternius.com/packs/survival.html) |
+| paja, saco, carro (sin toldo), cerca, barril (Cuba), caldero (Manantial) | Hay, Bag, Cart, Fence, Barrel, Cauldron | [Medieval Village](https://quaternius.com/packs/medievalvillage.html) |
+| antorcha, pala (brazo de la catapulta), tronco (Coloso), bombona (Traca), botella (Rociador) | WoodenTorch_Fire, Shovel, WoodLog, PropaneTank, WaterBottle_2 | [Survival Pack](https://quaternius.com/packs/survival.html) |
+| vela (Mecha) | Candle | [Modular Dungeons Pack](https://quaternius.com/packs/modulardungeon.html) |
+| tubo (Géiser) | Pipe_End | [Platformer Game Kit](https://quaternius.com/packs/ultimateplatformer.html) |
 
 Los paquetes Zombie Apocalypse Kit y Farm Buildings se bajaron del Google Drive del autor; el resto, de la copia en GLB de https://github.com/trebeljahr/quaternius-showcase. Se aligeraron con `tools/preparar-modelos.mjs`.
 La vara, el collar y el cencerro son piezas simples hechas por código.

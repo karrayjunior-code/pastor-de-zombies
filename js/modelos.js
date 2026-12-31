@@ -16,6 +16,7 @@ function creaCuerpo(modelo, tinte, sat, brillo) {
   return { root, m, mat, mix, acc, act: null, hueso: n => m.getObjectByName(n) };
 }
 function anima(u, n, vel = 1, una = false) {
+  if (u.ex) u.ex.forEach((e, i) => anima(e, n, vel * (0.92 + i * 0.17), una));
   const a = u.acc[n]; if (!a) return; a.timeScale = vel;
   if (u.act === a && !una) return;
   a.reset(); a.setLoop(una ? THREE.LoopOnce : THREE.LoopRepeat); a.clampWhenFinished = una; a.play();
@@ -23,25 +24,39 @@ function anima(u, n, vel = 1, una = false) {
   u.act = a;
 }
 // Cuelga un objeto de un hueso dándole posición y giro en el espacio del modelo
-function cuelga(u, hueso, obj, y, z = 0) {
+function cuelga(u, hueso, obj, y, z = 0, x = 0) {
   u.mix.update(0.01); u.root.updateMatrixWorld(true);
   const b = u.hueso(hueso), p = b.getWorldPosition(new THREE.Vector3());
-  obj.position.set(p.x, p.y + y, p.z + z); u.root.worldToLocal(obj.position); u.root.add(obj); obj.updateMatrixWorld(true); b.attach(obj);
+  obj.position.set(p.x + x, p.y + y, p.z + z); u.root.worldToLocal(obj.position); u.root.add(obj); obj.updateMatrixWorld(true); b.attach(obj);
 }
-function creaZombie(raza) {
+// Un accesorio en una sola malla, con el color en los vértices
+const PIEZA = {};
+function pieza(n, tinte = 0xffffff) {
+  if (PIEZA[n + tinte]) return PIEZA[n + tinte]; const pos = [], nor = [], col = [], t = new THREE.Color(tinte);
+  for (const [g, m] of piezas(n)) {   // vértice a vértice: los .glb guardan posición y normal entrelazadas
+    const c = m.color.clone().multiplyScalar(1.5).multiply(t), a = g.attributes, N = g.index ? g.index.count : a.position.count;
+    for (let i = 0; i < N; i++) { const v = g.index ? g.index.getX(i) : i; for (const [d, q] of [[pos, a.position], [nor, a.normal]]) d.push(q.getX(v), q.getY(v), q.getZ(v)); col.push(c.r, c.g, c.b); }
+  }
+  const g = new THREE.BufferGeometry(); for (const [k, v] of [['position', pos], ['normal', nor], ['color', col]]) g.setAttribute(k, new THREE.Float32BufferAttribute(v, 3));
+  g.computeBoundingBox(); const b = g.boundingBox; g.translate(-(b.min.x + b.max.x) / 2, 0, -(b.min.z + b.max.z) / 2); return PIEZA[n + tinte] = g;
+}
+function creaZombie(raza, solo) {
   const R = RAZAS[raza], u = creaCuerpo(R.modelo, R.tinte, 0.55, R.brillo);
+  if (R.grupo && !solo) { u.ex = CASA.map(([x, z]) => { const e = creaZombie(raza, true); e.root.position.set(x, 0, z); u.root.add(e.root); return e; }); const mix = u.mix; u.mix = { update: dt => { mix.update(dt); u.ex.forEach(e => e.mix.update(dt)); } }; }
   anima(u, 'Idle');
   // collar con cencerro
   const col = new THREE.Group(), cuero = MATS.cuero = MATS.cuero || new THREE.MeshLambertMaterial({ color: 0x7a2a1c }), laton = MATS.laton = MATS.laton || new THREE.MeshLambertMaterial({ color: 0xe0b04a, emissive: 0x3a2400 });
   const aro = new THREE.Mesh(new THREE.TorusGeometry(R.modelo === 'corredor' ? 0.2 : 0.33, 0.045, 5, 14), cuero); aro.rotation.x = Math.PI / 2 + 0.25;
   const cen = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.1, 0.16, 6), laton); cen.position.set(0, -0.14, R.modelo === 'corredor' ? 0.22 : 0.36);
   col.add(aro, cen); cuelga(u, 'Neck', col, 0.02);
+  for (const [n, hueso, s, [x, y, z], giro, tinte] of R.piezas || []) { const o = new THREE.Mesh(pieza(n, tinte), MATS.pieza = MATS.pieza || new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); o.scale.setScalar(s); o.rotation.set(...giro); cuelga(u, hueso, o, y, z, x); }
+  if (R.llama) { const l = new THREE.Sprite(MATS.llama = MATS.llama || new THREE.SpriteMaterial({ map: texHalo(), color: 0xffa040, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); l.scale.setScalar(1.5); cuelga(u, R.llama[0], l, R.llama[1]); }
   u.huesos = Object.entries(R.huesos).map(([n, k]) => [u.hueso(n), k]);
   u.m.scale.set(R.escala[0], R.escala[1], R.escala[0]);
   return u;
 }
 // La silueta de cada raza: se aplica después de la animación
-function proporciones(u) { for (const [h, k] of u.huesos) h.scale.setScalar(k); }
+function proporciones(u) { if (u.ex) u.ex.forEach(proporciones); for (const [h, k] of u.huesos) h.scale.setScalar(k); }
 const geoLaser = new THREE.BoxGeometry(1, 0.05, 1).translate(0, 0, 0.5);
 const geoSuelo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 function creaHumano(tipo) {
@@ -68,10 +83,16 @@ let _halo; function texHalo() {
   return _halo = new THREE.CanvasTexture(c);
 }
 // Retratos para los botones: cada raza dibujada una vez con el propio juego
-const RETRATO = {};
+const RETRATO = {}, SILUETA = {};   // silueta: la misma raza en negro, para no destripar el cruce
+const matSombra = new THREE.MeshBasicMaterial({ color: 0x070a0e, skinning: true, fog: false }), matNegro = new THREE.MeshBasicMaterial({ color: 0x070a0e, fog: false });
+function enNegro(u, si) { u.root.traverse(o => { if (o.isSprite) o.visible = !si; else if (o.isMesh) { if (si) { o.userData.mat = o.material; o.material = o.isSkinnedMesh ? matSombra : matNegro; } else if (o.userData.mat) { o.material = o.userData.mat; o.userData.mat = null; } } }); }
 function haceRetratos() {
   const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 20), d = new THREE.DirectionalLight(0xffd9a0, 0.9); d.position.set(2, 3, 4);
-  s.background = new THREE.Color(0x26313a); s.add(new THREE.HemisphereLight(0xb8cce8, 0x303030, 0.9), d);
+  const noche = new THREE.Color(0x26313a), luz = new THREE.Color(0xd9b06a); s.add(new THREE.HemisphereLight(0xb8cce8, 0x303030, 0.9), d);
   renderer.setPixelRatio(1); renderer.setSize(144, 144, false);
-  for (const k in RAZAS) { const u = creaZombie(k); u.mix.update(0.3); proporciones(u); u.root.rotation.y = 0.35; s.add(u.root); cam.position.set(0, 1.4, 3.5); cam.lookAt(0, 0.95, 0); renderer.render(s, cam); RETRATO[k] = canvas.toDataURL('image/jpeg', 0.85); s.remove(u.root); }
+  for (const k in RAZAS) {
+    const u = creaZombie(k), q = RAZAS[k].marco || 1; u.mix.update(0.3); proporciones(u); u.root.rotation.y = 0.35; s.add(u.root); cam.position.set(0, 1.4 * q, 3.5 * q); cam.lookAt(0, 0.95 * q, 0);
+    s.background = noche; renderer.render(s, cam); RETRATO[k] = canvas.toDataURL('image/jpeg', 0.85);
+    enNegro(u, true); s.background = luz; renderer.render(s, cam); SILUETA[k] = canvas.toDataURL('image/jpeg', 0.85); s.remove(u.root);
+  }
 }

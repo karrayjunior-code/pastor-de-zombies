@@ -2,8 +2,10 @@
 // La dificultad sube sola con el número de noche (n): en la 1 vienen de uno en uno y solo ladrones
 const NOCHE = {
   dura: 90, secuestradorDesde: 3, vuelta: 10,                                // vuelta: segundos en los que se puede volver al corral
-  vivos: n => [1, 3, 4, 6, 7, 8, 9, 9, 10, 11][n - 1],                          // humanos a la vez
-  pausa: (n, k) => Math.max(1.55, 5.1 - 0.56 * n) * (n > 1 ? 1 - 0.35 * k : 1),    // segundos entre uno y otro; k: parte de la noche
+  vivos: n => [1, 3, 4, 6, 7, 8, 10, 11, 13, 15][n - 1],                          // humanos a la vez
+  duras: n => Math.max(0, n - 6),                                               // de la 7 a la 10 aprieta más: ritmo y vida
+  vida: n => 1 + 0.04 * NOCHE.duras(n),
+  pausa: (n, k) => Math.max(1.55 - 0.14 * NOCHE.duras(n), 5.1 - 0.56 * n) * (n > 1 ? 1 - 0.35 * k : 1),    // segundos entre uno y otro; k: parte de la noche
   cazador: n => n < 4 ? 0 : 0.1, bruto: n => n < 6 ? 0 : 0.05 + (n - 6) * 0.015, maximo: { cazador: 2, bruto: 2 },   // maximo: a la vez
   piromano: n => n < 2 ? 0 : Math.min(0.52, 0.12 + n * 0.073),                  // probabilidad de que salga un pirómano
 };
@@ -29,11 +31,27 @@ const ZONAS = [{ nombre: 'Sacos', x: SACOS.x, z: SACOS.z, r: 3.4, cat: [SACOS.x 
 const PUESTOS = {
   sube: 1.35,
   // reutiliza el lanzamiento de cada raza. cada: segundos desde que vuelve a la pala; fuerza y recarga: equilibrio entre razas
-  catapulta: { base: 15, alcance: 13.5, cada: 4.5, fuerza: { hinchado: 1.2, corredor: 1.05, escupidor: 1, explosivo: 1, bola: 1.2, toro: 1 }, recarga: { hinchado: 0.8, corredor: 0.9, escupidor: 1.1, explosivo: 1.3, bola: 0.75, toro: 1.3 } },
-  // vida: de cada tramo; hinchado: por cuánto la multiplica; escupidor: daño por segundo; explosivo: daño al romperse; corre: velocidad de los que patrullan
-  cerca: { base: 15, vida: 45, hinchado: 8, escupidor: 20, explosivo: 60, radio: 3.4, corre: { corredor: 9, toro: 7, bola: 11 },
-    golpe: { corredor: { n: 6, cada: 0.5, r: 2.2, emp: 1, uno: true }, toro: { n: 12, cada: 1.8, r: 2.4, emp: 12 }, bola: { n: 8, cada: 1, r: 2.1, emp: 5 } },
-    dice: { hinchado: 'la cerca aguanta mucho más', corredor: 'patrulla y muerde', escupidor: 'la cerca quema al tocarla', explosivo: 'revienta donde la rompan', toro: 'embiste y aparta a todos', bola: 'rueda por toda la cerca' } },
+  catapulta: { base: 15, alcance: 13.5, cada: 4.5,
+    fuerza: { hinchado: 1.2, corredor: 1.05, escupidor: 1, explosivo: 1, bola: 1.2, toro: 1, coloso: 1, jauria: 1, manantial: 1, traca: 1, cuba: 1, rociador: 1, mecha: 1, geiser: 1 },
+    recarga: { hinchado: 0.8, corredor: 0.9, escupidor: 1.1, explosivo: 1.3, bola: 0.75, toro: 1.3, coloso: 1.2, jauria: 1.2, manantial: 1.2, traca: 1.2, cuba: 1.2, rociador: 1.2, mecha: 1.2, geiser: 1.2 } },
+  // vida: de cada tramo. Por raza · vida: por cuánto la multiplica; corre: velocidad si patrulla; golpe: lo que hace al que tenga cerca;
+  // quema: daño por segundo al tocarla; rompe: explosiones donde se abre; gota: lo que lanza a quien se acerca; charco: ácido a sus pies; rastro: ácido por donde pasa
+  cerca: { base: 15, vida: 45, razas: {
+    hinchado: { vida: 8, dice: 'la cerca aguanta mucho más' },
+    corredor: { corre: 11, golpe: { n: 3.2, cada: 0.25, r: 2.2, emp: 0.5, uno: true }, dice: 'patrulla y muerde' },
+    escupidor: { quema: 20, dice: 'la cerca quema al tocarla' },
+    explosivo: { rompe: { n: 60, r: 3.4, veces: 1 }, dice: 'revienta donde la rompan' },
+    bola: { corre: 11, golpe: { n: 13, cada: 0.9, r: 2.1, emp: 5 }, dice: 'rueda por toda la cerca' },
+    toro: { corre: 9, vida: 1.5, golpe: { n: 19, cada: 1.6, r: 2.5, emp: 12 }, dice: 'embiste y aparta a todos' },
+    coloso: { vida: 3, golpe: { n: 13, cada: 2.6, r: 3.2, emp: 7, tumba: 1.3 }, dice: 'aguanta y tumba a quien se acerca' },
+    jauria: { corre: 11, golpe: { n: 4, cada: 0.25, r: 2.2, emp: 0.5, uno: true }, dice: 'tres patrullas que muerden' },
+    manantial: { quema: 8, gota: { n: 10, r: 1.4, cada: 0.8, alcance: 4.5 }, dice: 'riega de ácido a quien se acerca' },
+    traca: { vida: 3, rompe: { n: 60, r: 3.6, veces: 3 }, dice: 'estalla tres veces donde la rompan' },
+    cuba: { vida: 2, charco: { cada: 3, radio: 2.2, charco: 3.4, dps: 13, frena: 0.42 }, dice: 'encharca y frena a quien la ataca' },
+    rociador: { corre: 10, rastro: { cada: 0.28, radio: 1.2, charco: 3.2, dps: 31, frena: 0.55 }, dice: 'rodea la cerca de ácido' },
+    mecha: { corre: 11, golpe: { n: 44, cada: 4.2, r: 2.8, emp: 12, explota: true }, dice: 'corre a reventar junto a quien ataca' },
+    geiser: { gota: { n: 22, r: 1.8, cada: 2.1, alcance: 4.5, fuego: true }, dice: 'bombardea a quien se acerca' },
+  } },
 };
 // Lo que se pierde si llegan al corral, en comida: rescate de un zombie robado y cada golpe del bruto al pienso
 const PIENSO = { rescate: 8, golpe: 2 };
@@ -44,20 +62,32 @@ const LANZAR = { min: 2.5, max: 12, tBase: 0.42, tDist: 0.026, alto: 2.4, altoDi
 
 // escala: [ancho, alto]; huesos: proporciones que cambian la silueta; tinte: color sobre la piel apagada
 // vida: al llegar a 0 descansa en el corral hasta el alba
+// marco: aire en el retrato; piezas: accesorios [modelo, hueso, escala, [x, y, z], [giro x, y, z], color encima]; ritmo: velocidad de sus animaciones; estela y humo: polvo que suelta
+// pelea: cómo ataca en la manada, si no es a mordiscos (lo hace `ataca`)
 // manada: vel, daño, cada (s), alcance · lanzado: cd (s) y los datos de su efecto
 const RAZAS = {
   hinchado: { nombre: 'Hinchado', vida: 90, modelo: 'hinchado', escala: [1.12, 1.0], huesos: { Abdomen: 1.3, Neck: 0.72 }, tinte: 0x9fb4d8, vel: 5.4, dano: 7, cada: 1.1, alcance: 1.6, cd: 4.2, efecto: 'aplasta', radio: 3.1, golpe: 37, empuje: 13 },
-  corredor: { nombre: 'Corredor', vida: 45, modelo: 'corredor', escala: [0.86, 1.08], huesos: {}, tinte: 0xb4d6a4, vel: 7.6, dano: 4, cada: 0.6, alcance: 1.4, cd: 1.7, efecto: 'corre', radio: 1.7, golpe: 38, empuje: 8, corre: 1.15, velCorre: 15 },
+  corredor: { nombre: 'Corredor', vida: 45, modelo: 'corredor', escala: [0.86, 1.08], huesos: {}, tinte: 0xb4d6a4, vel: 9.5, ritmo: 1.75, estela: 0x9a8f7c, dano: 2.6, cada: 0.3, alcance: 1.4, cd: 1.7, efecto: 'corre', radio: 1.7, golpe: 38, empuje: 8, corre: 1.15, velCorre: 18.7 },
   escupidor: { nombre: 'Escupidor', vida: 50, modelo: 'hinchado', escala: [0.74, 1.12], huesos: { Neck: 1.45 }, tinte: 0xf4ff70, brillo: 0x232c00, vel: 5.8, dano: 5, cada: 1.3, alcance: 6, cd: 3.9, efecto: 'charco', radio: 2.9, golpe: 12, empuje: 3, charco: 5, dps: 19, frena: 0.45 },
   explosivo: { nombre: 'Explosivo', vida: 45, modelo: 'corredor', escala: [0.92, 0.86], huesos: { Torso: 1.35, Neck: 1.15, UpperArmL: 0.6, UpperArmR: 0.6 }, tinte: 0xff8a4a, brillo: 0x7a2200, vel: 5.8, dano: 2, cada: 0.9, alcance: 1.4, cd: 5.7, efecto: 'explota', radio: 3.9, golpe: 50, empuje: 15 },
-  bola: { nombre: 'Bola', vida: 110, modelo: 'hinchado', escala: [1.3, 0.98], huesos: { Abdomen: 1.45, Neck: 0.6, UpperArmL: 0.55, UpperArmR: 0.55 }, tinte: 0xff9a6a, brillo: 0x5a1800, vel: 5.4, dano: 7, cada: 1, alcance: 1.7, cd: 4.2, efecto: 'rueda', radio: 1.7, golpe: 30, empuje: 9, corre: 2.2, velCorre: 13, rebotes: 5, radioFin: 4.6, golpeFin: 65 },
-  toro: { nombre: 'Toro', vida: 130, modelo: 'brazo', escala: [1.15, 1.12], huesos: { Neck: 0.85 }, tinte: 0xd0a08c, vel: 6.6, dano: 9, cada: 0.9, alcance: 1.7, cd: 3.4, efecto: 'embiste', radio: 2.1, golpe: 24, empuje: 4, corre: 0.95, velCorre: 17, radioFin: 3.6, golpeFin: 45 },
+  bola: { nombre: 'Bola', dice: 'Rueda, rebota y revienta', vida: 110, modelo: 'hinchado', escala: [1.3, 0.98], huesos: { Abdomen: 1.45, Neck: 0.6, UpperArmL: 0.55, UpperArmR: 0.55 }, tinte: 0xff9a6a, brillo: 0x5a1800, vel: 5.6, dano: 11, cada: 1, alcance: 1.7, cd: 3.4, efecto: 'rueda', radio: 1.8, golpe: 38, empuje: 9, corre: 1.7, velCorre: 13, rebotes: 5, radioFin: 4.6, golpeFin: 75 },
+  toro: { nombre: 'Toro', dice: 'Embiste y se los lleva por delante', vida: 130, modelo: 'brazo', escala: [1.15, 1.12], huesos: { Neck: 0.85 }, tinte: 0xd0a08c, vel: 6.6, dano: 9, cada: 0.9, alcance: 1.7, cd: 3.4, efecto: 'embiste', radio: 2.1, golpe: 24, empuje: 4, corre: 0.95, velCorre: 17, radioFin: 3.6, golpeFin: 45 },
+  coloso: { nombre: 'Coloso', dice: 'Al caer tira a todos al suelo', vida: 190, modelo: 'hinchado', escala: [1.42, 1.42], huesos: { Neck: 0.5, UpperArmL: 1.25, UpperArmR: 1.25, Abdomen: 1.15 }, piezas: [['tronco', 'Torso', 0.4, [0, 0.2, -0.38], [0, 0.79, 0]]], marco: 1.55, tinte: 0x7f96c4, vel: 4.9, ritmo: 0.8, pelea: 'pisa', dano: 13, area: 2.4, cada: 1.8, alcance: 2, cd: 5, efecto: 'aplasta', radio: 4.6, golpe: 55, empuje: 13, tumba: 1.8 },
+  jauria: { nombre: 'Jauría', dice: 'Son tres y se separan para cazar', vida: 100, modelo: 'corredor', grupo: 3, escala: [0.66, 0.74], huesos: { Head: 1.25 }, piezas: [], marco: 1.12, tinte: 0x9ccf86, vel: 9.5, ritmo: 1.9, estela: 0x9a8f7c, dano: 2.2, cada: 0.14, alcance: 1.6, cd: 2.8, efecto: 'jauria', radio: 1.6, golpe: 31, empuje: 6, dura: 1.5, velCorre: 16 },
+  manantial: { nombre: 'Manantial', dice: 'Se planta y escupe en círculo', vida: 90, modelo: 'hinchado', escala: [0.8, 1.2], huesos: { Neck: 1.7, Abdomen: 1.2, UpperArmL: 0.6, UpperArmR: 0.6 }, piezas: [['caldero', 'Head', 1.75, [0, 0.02, -0.04], [0, 0, 0]]], marco: 1.4, tinte: 0xe4ff5a, brillo: 0x2c3800, humo: [0xc6e04a, 2.6], vel: 5.6, pelea: 'rafaga', dano: 6, cada: 1.2, alcance: 6.5, cd: 4.6, efecto: 'riega', radio: 2, golpe: 14, empuje: 3, dura: 2.6, gotas: 20, lejos: 4.4, area: 1.7, gota: 22 },
+  traca: { nombre: 'Traca', dice: 'Tres explosiones que avanzan', vida: 85, modelo: 'corredor', escala: [1.02, 0.92], huesos: { Torso: 1.4, UpperArmL: 0.6, UpperArmR: 0.6 }, piezas: [['bombona', 'Torso', 0.17, [-0.38, 0.35, -0.3], [-0.2, 0, 0.55], 0xa01c10], ['bombona', 'Torso', 0.17, [0.38, 0.35, -0.3], [-0.2, 0, -0.55], 0xa01c10], ['bombona', 'Torso', 0.17, [0, 0.72, -0.38], [-0.2, 0, 0], 0xa01c10]], marco: 1.15, tinte: 0xff6a3a, brillo: 0x7a1800, vel: 6, pelea: 'petardo', dano: 11, area: 1.6, cada: 1.7, alcance: 5, cd: 5.6, efecto: 'traca', radio: 3.4, golpe: 44, empuje: 10, salto: 2.8 },
+  cuba: { nombre: 'Cuba', dice: 'Un charco enorme que frena', vida: 150, modelo: 'hinchado', escala: [1.12, 1.06], huesos: { Neck: 1.1, Abdomen: 1.1 }, piezas: [['barril', 'Hips', 5.6, [0, -0.36, 0.04], [0, 0, 0]]], marco: 1.12, tinte: 0xc4e08a, brillo: 0x141c00, vel: 5.2, pelea: 'salpica', dano: 7, cada: 1.5, alcance: 1.8, cd: 4.6, efecto: 'charco', radio: 4.7, golpe: 20, empuje: 6, charco: 5.5, dps: 20, frena: 0.3 },
+  rociador: { nombre: 'Rociador', dice: 'Corre y deja un rastro de ácido', vida: 75, modelo: 'corredor', escala: [0.84, 1.16], huesos: { Neck: 1.35 }, piezas: [['botella', 'Torso', 0.6, [-0.3, 0.2, -0.28], [0.1, 0, 0.3], 0xd6ff50], ['botella', 'Torso', 0.6, [0.3, 0.2, -0.28], [0.1, 0, -0.3], 0xd6ff50]], marco: 1.08, tinte: 0xe2f060, brillo: 0x1c2400, vel: 8.4, ritmo: 1.5, estela: 0xa8c832, pelea: 'chorro', dano: 7, area: 3.4, cada: 0.65, alcance: 3, cd: 3.4, efecto: 'rocia', radio: 1.9, golpe: 30, empuje: 5, corre: 1.4, velCorre: 14, rastro: { cada: 0.11, radio: 1.6, charco: 3.6, dps: 19, frena: 0.5 } },
+  mecha: { nombre: 'Mecha', dice: 'Persigue al más fuerte y revienta', vida: 75, modelo: 'corredor', escala: [0.74, 1.24], huesos: { UpperArmL: 1.2, UpperArmR: 1.2, Head: 0.85 }, piezas: [['vela', 'Head', 1.5, [0, 0.1, 0], [0, 0, 0]]], marco: 1.32, llama: ['Head', 1.42], tinte: 0xffb070, brillo: 0x5a2400, vel: 9, ritmo: 1.6, estela: 0xff9a40, pelea: 'quema', dano: 3, cada: 0.45, alcance: 1.5, fuego: 7, cd: 4, efecto: 'mecha', radio: 1.6, golpe: 16, empuje: 5, corre: 2.2, velCorre: 16, radioFin: 3.2, golpeFin: 54 },
+  geiser: { nombre: 'Géiser', dice: 'Lluvia de gotas que estallan', vida: 80, modelo: 'hinchado', escala: [0.86, 1.06], huesos: { Neck: 0.25, UpperArmL: 0.75, UpperArmR: 0.75 }, piezas: [['tubo', 'Torso', 0.36, [0, 0.52, 0.02], [0.12, 0, 0], 0xff9a4a]], marco: 1.12, tinte: 0xffc040, brillo: 0x4a2c00, humo: [0xff9a3a, 2.3], vel: 5.6, pelea: 'mortero', dano: 13, cada: 1.8, alcance: 7.5, cd: 5, efecto: 'riega', radio: 2, golpe: 12, empuje: 3, dura: 1.8, gotas: 9, lejos: 5.5, area: 1.9, gota: 30, estalla: true },
 };
 const BASICOS = ['hinchado', 'corredor', 'escupidor', 'explosivo'];
-const CRUCES = { 'explosivo+hinchado': 'bola', 'corredor+hinchado': 'toro' };   // padres en orden alfabético
-// Cruces del diseño que llegan en la fase 3: se enseñan en gris
-const FUTUROS = { 'hinchado+hinchado': 'Coloso', 'corredor+corredor': 'Jauría', 'escupidor+escupidor': 'Manantial', 'explosivo+explosivo': 'Traca', 'escupidor+hinchado': 'Cuba', 'corredor+escupidor': 'Rociador', 'corredor+explosivo': 'Mecha', 'escupidor+explosivo': 'Géiser' };
-const futuroDe = (a, b) => FUTUROS[[a, b].sort().join('+')];
+// Padres en orden alfabético. Entre dos básicos siempre hay cruce; las crías no se cruzan
+const CRUCES = {
+  'hinchado+hinchado': 'coloso', 'corredor+corredor': 'jauria', 'escupidor+escupidor': 'manantial', 'explosivo+explosivo': 'traca', 'corredor+hinchado': 'toro',
+  'escupidor+hinchado': 'cuba', 'explosivo+hinchado': 'bola', 'corredor+escupidor': 'rociador', 'corredor+explosivo': 'mecha', 'escupidor+explosivo': 'geiser',
+};
+const NACE = { dura: 1.7, silueta: 1.05 };   // segundos que faltan al empezar y al verse la silueta
 const cruceDe = (a, b) => CRUCES[[a, b].sort().join('+')];
 
 // rompe: daño de cada golpe a la cerca

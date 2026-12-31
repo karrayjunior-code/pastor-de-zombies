@@ -14,7 +14,7 @@ let historia = [], retirados = [];   // retirados: padres de un cruce, guardados
 function guarda() { historia.push({ zs: corral.map(z => ({ z, va: z.va, casa: z.casa, p: z.p })), ps: puestos.map(p => ({ hecha: p.hecha, en: p.en, pago: p.pago, dia: p.dia })), comida, granero, mej: { ...mej }, hechas: ofertas.map(o => o.hecha) }); }
 function olvida() { retirados.forEach(quita); retirados = []; historia = []; }
 function deshaz() {
-  if (estado !== 'cruce' || naciendo > 0.7 || arr || !historia.length) return; const f = historia.pop(); naciendo = 0;
+  if (estado !== 'cruce' || naciendo > 0 || arr || !historia.length) return; const f = historia.pop(); naciendo = 0;
   for (const z of corral) if (!f.zs.some(q => q.z === z)) quita(z);
   corral = f.zs.map(({ z, va, casa, p }) => { Object.assign(z, { va, casa, p }); scene.add(z.u.root); reposa(z); z.st = p ? 'puesto' : 'corral'; return z; }); retirados = retirados.filter(z => !corral.includes(z));
   puestos.forEach((p, i) => Object.assign(p, f.ps[i])); ponPuestos(); comida = f.comida; granero = f.granero; Object.assign(mej, f.mej); ofertas.forEach((o, i) => { o.hecha = f.hechas[i]; });
@@ -23,7 +23,7 @@ function deshaz() {
 $('deshacer').onclick = deshaz;
 
 function limpiaNoche() {
-  hideJoy(); criaRaza = null; naciendo = 0; arr = sobre = null;
+  hideJoy(); quitaGotas(); criaRaza = null; naciendo = 0; apagaNace(); muestraNombre(null); arr = sobre = null;
   for (const h of [...humanos]) { suelta(h); fuera(h); } for (const e of escupitajos) scene.remove(e.m); escupitajos.length = 0; for (const c of discos) c.t = c.d; aviso('');
   arco.visible = marca.visible = elegido.visible = false; $('lanzar').hidden = $('razas').hidden = $('hud').hidden = true; $('cruce').hidden = false; P.caido = 0; for (const z of corral) { reposa(z); z.st = z.p ? 'puesto' : 'corral'; } ponPuestos();
 }
@@ -82,36 +82,63 @@ function alterna(z) {   // tocar: sale esta noche o se queda en casa
   guarda(); z.va = !z.va; z.casa = !z.va; SND.play('cencerro'); pintaAlba(z.va ? `${z.R.nombre} sale esta noche` : `${z.R.nombre} se queda en casa`);
 }
 function mueveCruce(dt) {
-  if (naciendo > 0) {   // los padres se juntan entre polvo y aparece la cría
-    const antes = naciendo; naciendo -= dt;
-    if (antes > 0.7) { const k = clamp((1.5 - naciendo) / 0.8, 0, 1); for (const z of padres) { z.x += (CORRAL.x - z.x) * dt * 7; z.z += (CORRAL.z - z.z) * dt * 7; z.u.root.scale.setScalar(1 - k * 0.6); } polvo(CORRAL.x, CORRAL.z, 2, { vel: 4, sube: 4 }); temblor = 0.05; }
-    if (antes > 0.7 && naciendo <= 0.7) {
-      const c = nuevoZombie(criaRaza, CORRAL.x, CORRAL.z); c.cria = 1; c.st = 'corral'; c.va = padres.some(z => z.va); c.ry = CAM.giro; for (const z of padres) { scene.remove(z.u.root); if (z.aro) z.aro.visible = false; retirados.push(z); } corral = [...corral.filter(z => !padres.includes(z)), c]; rellena(); sitios();
-      explotaCria(); $('sigue').disabled = false; etiquetas(); pintaAlba(`Ha nacido ${c.R.nombre}. ${criaRaza === 'bola' ? 'Rueda, rebota y revienta' : 'Embiste y se los lleva por delante'}`);
-    }
-  }
+  if (naciendo > 0) nace(dt); if (nombreT > 0 && (nombreT -= dt) <= 0) muestraNombre(null);
   sobre = null;
   for (const z of dentro()) if (arr && arr.mov && z !== arr && dist(z, arr) < 1.3 && (!sobre || dist(z, arr) < dist(sobre, arr))) sobre = z;
   for (const z of dentro()) {
     let y = 0;
     if (z === arr && arr.mov) { y = 0.9; z.u.root.rotation.z = Math.sin(reloj * 9) * 0.12; }
-    else if (!(naciendo > 0.7 && padres.includes(z))) {
+    else if (!(naciendo > 0 && (padres.includes(z) || z === cria))) {
       z.x += (z.cx - z.x) * Math.min(1, dt * 9); z.z += (z.cz - z.z) * Math.min(1, dt * 9);
       if (z.llega > 0) { z.llega = Math.max(0, z.llega - dt * 0.9); z.x = z.cx + z.llega * 8; y = Math.sin(z.llega * Math.PI) * 2; if (!z.llega) { polvo(z.x, z.z, 10); SND.play('cencerro'); } }   // salta la valla
       if (z.cria > 0) { z.cria -= dt * 1.8; z.u.root.scale.setScalar(Math.max(0.05, 1 + Math.sin((1 - z.cria) * 9) * 0.35 * Math.max(0, z.cria))); }
     }
     const rz = z.u.root.rotation.z; coloca(z, y); z.u.root.rotation.z = y === 0.9 ? rz : 0; sombra(z.x, z.z, 0.6);
-    if (!z.aro) z.aro = disco(geoOnda, 0, 0, 0xffc060, 0.8); z.aro.visible = z.va && !(naciendo > 0.7 && padres.includes(z)); z.aro.position.set(z.x, 0.07, z.z); z.aro.scale.setScalar(0.85);
+    if (!z.aro) z.aro = disco(geoOnda, 0, 0, 0xffc060, 0.8); z.aro.visible = z.va && !(naciendo > 0 && (padres.includes(z) || z === cria)); z.aro.position.set(z.x, 0.07, z.z); z.aro.scale.setScalar(0.85);
     if (z.et) {
-      const v = new THREE.Vector3(z.x, y + 2.15, z.z).project(camera), otro = arr && arr.mov && z !== arr, c = otro && cruceDe(arr.raza, z.raza), f = otro && futuroDe(arr.raza, z.raza);
+      const v = new THREE.Vector3(z.x, y + 2.15, z.z).project(camera), otro = arr && arr.mov && z !== arr, c = otro && cruceDe(arr.raza, z.raza);
       z.et.style.transform = `translate(-50%,-100%) translate(${(v.x + 1) / 2 * innerWidth}px,${(1 - v.y) / 2 * innerHeight}px)`;
-      z.et.className = 'et' + (c ? ' vale' : otro ? ' novale' : z.va ? '' : ' casa'); z.et.textContent = z === arr && sobre ? '' : c ? RAZAS[c].nombre : f || (otro && z === sobre ? 'No cruzan' : z.R.nombre);
+      const t = z === arr && sobre ? '' : c ? (visto(c) ? `<img src="${SILUETA[c]}" alt="${RAZAS[c].nombre}">${z === sobre ? RAZAS[c].nombre : ''}` : '<b>?</b>') : otro && z === sobre ? 'No se cruzan' : z.R.nombre;
+      z.et.className = 'et' + (c ? z === sobre ? ' vale cerca' : ' vale' : otro ? ' novale' : z.va ? '' : ' casa'); if (z.etT !== t) z.et.innerHTML = z.etT = t;
     }
   }
 }
-function explotaCria() { onda(CORRAL.x, CORRAL.z, 3.4, 0xffd890); polvo(CORRAL.x, CORRAL.z, 26, { vel: 6, sube: 5, color: 0xd8c8a0 }); destello.position.set(CORRAL.x, 2, CORRAL.z); destello.intensity = 4; temblor = 0.12; SND.play('cencerro', 1.4); }
+// Nacimiento: los padres se juntan entre temblores, sale luz, se ve la silueta y aparece la cría con su nombre
+const luzNace = new THREE.Sprite(new THREE.SpriteMaterial({ map: texHalo(), color: 0xffd890, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); luzNace.visible = false; scene.add(luzNace);
+const sueloNace = new THREE.Mesh(geoSuelo, new THREE.MeshBasicMaterial({ map: texHalo(), color: 0xffc870, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); sueloNace.position.set(CORRAL.x, 0.08, CORRAL.z); sueloNace.visible = false; scene.add(sueloNace);
+const apagaNace = () => { luzNace.visible = sueloNace.visible = false; };
+let nombreT = 0, cria = null;
+function muestraNombre(R) { nombreT = R ? 1.8 : 0; const e = $('nombre'); e.hidden = !R; $('etiquetas').hidden = !!R; if (R) e.textContent = R.nombre; }
+function nace(dt) {
+  const antes = naciendo; naciendo -= dt;
+  if (naciendo > NACE.silueta) {
+    const k = (NACE.dura - naciendo) / (NACE.dura - NACE.silueta); for (const z of padres) { z.x += (CORRAL.x - z.x) * dt * 9; z.z += (CORRAL.z - z.z) * dt * 9; z.u.root.scale.setScalar(1 - k * 0.5); }
+    polvo(CORRAL.x, CORRAL.z, 1, { vel: 6, sube: 3, s: 0.2 }); temblor = 0.1 + k * 0.12; ponLuzNace(k * 0.5); return;
+  }
+  if (antes > NACE.silueta) saleCria();
+  if (naciendo <= 0) return revela();
+  const k = 1 - naciendo / NACE.silueta; temblor = 0.16 * (1 - k); ponLuzNace(0.5 + k * 0.5); cria.u.root.scale.setScalar(0.25 + 0.75 * Math.min(1, k * 1.5)); if (Math.random() < 0.6) polvo(CORRAL.x, CORRAL.z, 1, { color: 0xffd890, vel: 3, sube: 5, s: 0.14, g: 1 });
+}
+function ponLuzNace(k) { luzNace.visible = sueloNace.visible = true; const d = CAM.giro; luzNace.position.set(CORRAL.x - Math.sin(d) * 1.6, 2.1, CORRAL.z - Math.cos(d) * 1.6); luzNace.scale.setScalar(k * 4.4 + rand(0, 0.3)); luzNace.material.opacity = k * 0.8; sueloNace.scale.setScalar(k * 13 + rand(0, 0.6)); sueloNace.material.opacity = k; }
+function saleCria() {
+  const c = cria = nuevoZombie(criaRaza, CORRAL.x, CORRAL.z); c.st = 'corral'; c.va = padres.some(z => z.va); c.ry = CAM.giro;
+  for (const z of padres) { scene.remove(z.u.root); if (z.aro) z.aro.visible = false; retirados.push(z); } corral = [...corral.filter(z => !padres.includes(z)), c]; rellena(); enNegro(c.u, true);
+}
+function revela() {
+  naciendo = 0; apagaNace(); sitios(); enNegro(cria.u, false); cria.u.root.scale.setScalar(1); cria.cria = 1; aprende(criaRaza);
+  onda(CORRAL.x, CORRAL.z, 3.4, 0xffd890); polvo(CORRAL.x, CORRAL.z, 26, { vel: 6, sube: 5, color: 0xd8c8a0 }); destello.intensity = 4; temblor = 0.12; SND.play('cencerro', 1.4); SND.play('saco');
+  $('sigue').disabled = false; etiquetas(); pintaAlba(`${cria.R.nombre}: ${cria.R.dice.toLowerCase()}`); muestraNombre(cria.R);
+}
+// Tocar en cualquier sitio salta la escena
+function saltaNacer() { if (!(naciendo > 0) || estado !== 'cruce') return false; if (naciendo > NACE.silueta) saleCria(); revela(); return true; }
+addEventListener('pointerdown', e => { if (saltaNacer()) { e.stopPropagation(); e.preventDefault(); } }, true);
+// Cruces ya descubiertos: se recuerdan entre partidas
+let vistos = []; try { vistos = JSON.parse(localStorage.getItem('pastor.vistos')) || []; } catch (e) { /* sin almacenamiento: solo esta visita */ }
+if (!Array.isArray(vistos)) vistos = [];
+const visto = r => vistos.includes(r);
+function aprende(r) { if (visto(r)) return; vistos.push(r); try { localStorage.setItem('pastor.vistos', JSON.stringify(vistos)); } catch (e) { /* lo mismo */ } }
 function etiquetas() { $('etiquetas').innerHTML = ''; $('etiquetas').className = dentro().length > 6 ? 'muchas' : ''; for (const z of dentro()) { z.et = document.createElement('div'); $('etiquetas').append(z.et); } }
-function cruza(a, b) { guarda(); criaRaza = cruceDe(a.raza, b.raza); padres = [a, b]; naciendo = 1.5; $('sigue').disabled = $('deshacer').disabled = true; $('etiquetas').innerHTML = ''; for (const z of corral) z.et = null; SND.play('cruce'); }
+function cruza(a, b) { guarda(); criaRaza = cruceDe(a.raza, b.raza); padres = [a, b]; naciendo = NACE.dura; $('sigue').disabled = $('deshacer').disabled = true; $('etiquetas').innerHTML = ''; for (const z of corral) z.et = null; SND.play('cruce'); }
 // Arrastrar cruza y tocar elige: el dedo o el ratón se proyecta al suelo del corral
 canvas.addEventListener('pointerdown', e => { if (estado !== 'cruce' || naciendo > 0 || arr) return; const p = alSuelo(e, 0.8); let bd = 1.5; for (const z of dentro()) { const d = dist(z, p); if (d < bd && !z.llega) { bd = d; arr = z; } } if (arr) Object.assign(arr, { pid: e.pointerId, px: e.clientX, py: e.clientY, mov: false }); });
 addEventListener('pointermove', e => {
@@ -125,8 +152,8 @@ function sueltaArr(e) {
   if (!arr || e.pointerId !== arr.pid) return; const a = arr, b = sobre; arr = null; $('mano').hidden = true; marcaFila(null); anima(a.u, 'Idle'); if (e.type !== 'pointerup' || estado !== 'cruce') return;
   if (!a.mov) return alterna(a);
   const s = sitioEn(e); if (s) return asigna(s, a);
-  if (!b) return; const f = futuroDe(a.raza, b.raza);
-  if (cruceDe(a.raza, b.raza)) cruza(a, b); else pintaAlba(f ? `${f} aún no se puede cruzar` : 'Esos dos no se cruzan');
+  if (!b) return;
+  if (cruceDe(a.raza, b.raza)) cruza(a, b); else pintaAlba('Las crías no se cruzan');
 }
 // Menú de pausa. Cada pantalla tiene su botón de volver
 function pausa() { if (estado !== 'noche') return; estado = 'pausa'; hideJoy(); $('menu').hidden = false; pintaMenu(); }
@@ -139,6 +166,7 @@ function pintaMenu(seguro) {
 }
 $('pausa').onclick = pausa;
 addEventListener('keydown', e => {
+  if (!e.repeat && ['Escape', 'Space', 'Enter'].includes(e.code) && saltaNacer()) return e.preventDefault();
   if (e.code !== 'Escape' || e.repeat) return;
   if (estado === 'noche') pausa(); else if (estado === 'pausa') $('menuB').firstChild.click(); else if (arr) sueltaArr({ type: 'cancela', pointerId: arr.pid }); else deshaz();
 });
