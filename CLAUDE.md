@@ -24,16 +24,17 @@ Diseño completo y fases en `docs/DISENO.md`. Léelo antes de empezar una fase.
 - Interfaz de madera, chapa y tiza. **Nada de emojis** ni aspecto de plantilla hecha por IA.
 - Modelos descargados y animados con licencia CC0, no esculpidos por código. Apunta autor, enlace y licencia en `CREDITS.md`.
 - Nada de personajes ni marcas ajenas.
+- **Todo tiene vuelta atrás:** cualquier acción o pantalla nueva lleva una forma visible de volver. Al amanecer, llama a `guarda()` antes de cambiar algo y «Deshacer» funciona solo.
 
 ## Archivos
 - `js/datos.js`: números de equilibrio, mejoras, razas, cruces y humanos.
 - `js/render.js`: luces, cámara y calidad automática. `js/sonido.js`: sonidos por código. `js/modelos.js`: carga, copias animadas, collar y retratos.
 - `js/mundo.js`: granja y choques. `js/efectos.js`: polvo, ondas, charcos, arco, temblor.
-- `js/juego.js`: noche, lanzamientos, manada y humanos. `js/cruce.js`: amanecer, corral, cruce, mejoras y final. `js/puestos.js`: torre y muro vivo. `js/ui.js`: controles y marcadores. `js/main.js`: cámara y bucle.
+- `js/juego.js`: noche, lanzamientos, manada y humanos. `js/cruce.js`: amanecer, corral, cruce, mejoras, deshacer, pausa y final. `js/puestos.js`: torre y muro vivo. `js/ui.js`: controles y marcadores. `js/main.js`: cámara y bucle.
 - `tools/probar.js`: prueba automática en móvil y PC. `tools/simular.js`: en qué noche se pierde y, con `detalle`, qué mejora o raza destaca; pásalo al tocar el equilibrio. Las dos necesitan `python3 -m http.server 8123`. `tools/preparar-modelos.mjs`: aligera modelos.
 
 ## Estado
 - Fases 1 y 2 hechas. La segunda mitad de la fase 2 (torre, muro, cazador y bruto) está pendiente de que el dueño la pruebe. Siguiente: fase 3, solo cuando la pida.
 - `corral` son todos los zombies, `manada` los que salen esa noche (`z.va`) y `puestos` los 4 sitios de torre o muro (`p.en` es el zombie de dentro, `z.p` su puesto). El granero se conserva entre noches; sacos y muros se reponen.
 - Enemigos por noche: ladrón 1, pirómano 2, secuestrador 3 (máximo 1), cazador 4 y bruto 6 (máximo 2 a la vez).
-- Equilibrio pendiente: en el simulador el experto gana el 57 % (objetivo 35-45 %), el Escupidor destaca y el Corredor flojea.
+- Equilibrio pendiente: en el simulador el experto gana el 64-71 % (objetivo 35-45 %), el Escupidor destaca y el Corredor flojea.

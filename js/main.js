@@ -11,7 +11,7 @@ let antes = 0;
 function bucle(t) {
   requestAnimationFrame(bucle); const raw = (t - antes) / 1000; antes = t; perfTick(raw); const dt = Math.min(raw, 0.05); if (dt <= 0) return;
   if (estado === 'noche' && !tactil) apuntaRaton();
-  freno = Math.max(0, freno - dt); mundoTick(freno > 0 ? dt * 0.08 : dt);   // pausa mínima al impactar: da peso al golpe
+  freno = Math.max(0, freno - dt); if (estado !== 'pausa') mundoTick(freno > 0 ? dt * 0.08 : dt);   // pausa mínima al impactar: da peso al golpe
   if (estado === 'noche') {
     calculaMira(); const z = manada[elegida], ok = manada.some(lista);
     pintaArco(P.x, P.z, apunta.x, apunta.z, z ? z.R.radio : 2, ok); elegido.visible = !!z && z.st === 'manada'; if (z) { elegido.position.set(z.x, 0.07, z.z); elegido.scale.setScalar(0.85); }

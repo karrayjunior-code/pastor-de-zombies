@@ -235,12 +235,13 @@ function muevePastor(dt) {
 }
 
 // ---------- La noche ----------
-function partidaNueva() { nNoche = 1; comida = 0; granero = GRANERO.vida; for (const k in MEJORAS) mej[k] = 0; ponManada(BASICOS); empiezaNoche(); }
+let temaDe = 0;   // al volver al corral, la noche conserva su tema
+function partidaNueva() { olvida(); temaDe = 0; nNoche = 1; comida = 0; granero = GRANERO.vida; for (const k in MEJORAS) mej[k] = 0; ponManada(BASICOS); empiezaNoche(); }
 function empiezaNoche() {
   for (const h of [...humanos]) fuera(h); for (const e of escupitajos) scene.remove(e.m); escupitajos.length = 0;
   quitaTiros(); for (const c of discos) c.t = c.d;
   P.caido = P.inm = 0; for (const p of puestos) { p.ok = true; p.salto = null; p.cd = rand(1, 3); } ponPuestos();
-  const ts = TEMAS.filter(t => nNoche >= (t.desde || 3)); tema = ts.length && Math.random() < 0.65 ? ts[Math.floor(Math.random() * ts.length)] : TEMAS[0];
+  const ts = TEMAS.filter(t => nNoche >= (t.desde || 3)); if (temaDe !== nNoche) tema = ts.length && Math.random() < 0.65 ? ts[Math.floor(Math.random() * ts.length)] : TEMAS[0]; temaDe = nNoche;
   P.x = 0; P.z = 0.5; P.ry = 0; tNoche = ganada = 0; tSale = 3; tSecu = nNoche >= NOCHE.secuestradorDesde ? rand(20, 45) : Infinity; sacos.forEach(guardaSaco); vencidos = 0; ponLuz(0);
   manada = corral.filter(z => z.va && !z.p); elegida = 0; for (const z of corral) { reposa(z); z.vida = vidaMax(z); z.x = z.cx; z.z = z.cz; z.st = 'descansa'; if (z.p) { z.st = 'puesto'; if (z.p.tipo === 'muro') z.vida *= PUESTOS.muro.vida; } }
   manada.forEach((z, i) => { z.st = 'manada'; z.x = P.x + (i % 4 - 1.5) * 1.2; z.z = P.z + 1.8 + Math.floor(i / 4) * 1.2; }); pintaBotones();

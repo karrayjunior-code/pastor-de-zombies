@@ -9,11 +9,26 @@ function sitios() {
 }
 function rellena() { const cs = dentro(); for (const z of cs) if (!z.va && !z.casa && cs.filter(o => o.va).length < plazas()) z.va = true;   if (!cs.some(z => z.va)) cs[0].va = true; }   // casa: lo has dejado tú
 
-function termina(gana) {
+// Deshacer: una foto antes de cada cosa que se hace al amanecer
+let historia = [], retirados = [];   // retirados: padres de un cruce, guardados por si se deshace
+function guarda() { historia.push({ zs: corral.map(z => ({ z, va: z.va, casa: z.casa, p: z.p })), ps: puestos.map(p => ({ tipo: p.tipo, en: p.en, pago: p.pago, dia: p.dia })), comida, granero, mej: { ...mej }, hechas: ofertas.map(o => o.hecha) }); }
+function olvida() { retirados.forEach(quita); retirados = []; historia = []; }
+function deshaz() {
+  if (estado !== 'cruce' || naciendo > 0.7 || arr || !historia.length) return; const f = historia.pop(); naciendo = 0;
+  for (const z of corral) if (!f.zs.some(q => q.z === z)) quita(z);
+  corral = f.zs.map(({ z, va, casa, p }) => { Object.assign(z, { va, casa, p }); scene.add(z.u.root); reposa(z); z.st = p ? 'puesto' : 'corral'; return z; }); retirados = retirados.filter(z => !corral.includes(z));
+  puestos.forEach((p, i) => Object.assign(p, f.ps[i])); ponPuestos(); comida = f.comida; granero = f.granero; Object.assign(mej, f.mej); ofertas.forEach((o, i) => { o.hecha = f.hechas[i]; });
+  sitios(); for (const z of dentro()) { z.x = z.cx; z.z = z.cz; } etiquetas(); SND.play('saco'); pintaAlba('Deshecho');
+}
+$('deshacer').onclick = deshaz;
+
+function limpiaNoche() {
   hideJoy(); criaRaza = null; naciendo = 0; arr = sobre = null;
   for (const h of [...humanos]) { suelta(h); fuera(h); } for (const e of escupitajos) scene.remove(e.m); escupitajos.length = 0; quitaTiros(); for (const c of discos) c.t = c.d; aviso('');
-  arco.visible = marca.visible = elegido.visible = false; $('lanzar').hidden = $('razas').hidden = $('hud').hidden = true; $('cruce').hidden = false;
-  SND.play(gana ? 'alba' : 'pierde'); for (const p of puestos) { p.ok = true; p.salto = null; } ponPuestos(); P.caido = 0; for (const z of corral) { reposa(z); z.st = z.p ? 'puesto' : 'corral'; }
+  arco.visible = marca.visible = elegido.visible = false; $('lanzar').hidden = $('razas').hidden = $('hud').hidden = true; $('cruce').hidden = false; for (const p of puestos) { p.ok = true; p.salto = null; } ponPuestos(); P.caido = 0; for (const z of corral) { reposa(z); z.st = z.p ? 'puesto' : 'corral'; }
+}
+function termina(gana) {
+  limpiaNoche(); olvida(); SND.play(gana ? 'alba' : 'pierde');
   if (!gana || nNoche >= PARTIDA.noches) return acaba(gana);
   estado = 'cruce'; const ns = sacos.filter(s => s.st !== 'perdido').length, porSacos = ns * PARTIDA.comidaSaco; comida += ganada + porSacos;
   $('titulo').textContent = `Noche ${nNoche} superada`; $('cuenta').textContent = `Ganas ${ganada + porSacos}: humanos ${ganada}, ${ns} sacos ${porSacos}`;
@@ -21,34 +36,41 @@ function termina(gana) {
   const cuantos = r => corral.filter(z => z.raza === r).length + Math.random() * 1.6, raza = [...BASICOS].sort((a, b) => cuantos(a) - cuantos(b))[0], s = nuevoZombie(raza, 0, 0);
   s.va = false; s.llega = 1; s.st = 'corral'; corral.push(s); rellena(); sitios(); for (const z of dentro()) { z.x = z.cx; z.z = z.cz; }
   ofertas = Object.keys(MEJORAS).filter(k => MEJORAS[k].hay()).map(k => ({ k, orden: (k === 'granero' && granero < 60) ? -1 : Math.random(), hecha: false })).sort((a, b) => a.orden - b.orden).slice(0, 3);
-  P.x = CORRAL.x + 2.2; P.z = CORRAL.z - 5.6; P.ry = -0.4; anima(P.u, 'Idle'); coloca(P); farol.position.set(CORRAL.x, 3, CORRAL.z + 1);
-  ponLuz(1); CAM.modo = 'corral'; boton(`Noche ${nNoche + 1}`, siguienteNoche); etiquetas(); pintaAlba(`Llega un ${s.R.nombre} salvaje`);
+  abreCorral(`Llega un ${s.R.nombre} salvaje`);
 }
-function siguienteNoche() { nNoche++; empiezaNoche(); }
+function abreCorral(pista) {
+  P.x = CORRAL.x + 2.2; P.z = CORRAL.z - 5.6; P.ry = -0.4; anima(P.u, 'Idle'); coloca(P); farol.position.set(CORRAL.x, 3, CORRAL.z + 1);
+  ponLuz(1); CAM.modo = 'corral'; boton(`Noche ${nNoche + 1}`, siguienteNoche); $('deshacer').hidden = false; etiquetas(); pintaAlba(pista);
+}
+let graneroAntes = 0;
+function siguienteNoche() { graneroAntes = granero; nNoche++; empiezaNoche(); }
+// Volver al corral si se empezó la noche sin querer; solo al principio, para no repetir noches que van mal
+const puedeVolver = () => nNoche > 1 && tNoche < NOCHE.vuelta;
+function vuelveCorral() { nNoche--; granero = graneroAntes; limpiaNoche(); estado = 'cruce'; for (const z of dentro()) { z.x = z.cx; z.z = z.cz; } abreCorral('Has vuelto al corral'); }
 function acaba(gana) {   // granero quemado o diez noches superadas
   estado = 'fin'; CAM.modo = 'granero'; ponLuz(gana ? 1 : 0); $('etiquetas').innerHTML = $('mejoras').innerHTML = $('puestos').innerHTML = $('comida').textContent = '';
   for (const z of dentro()) { z.st = 'descansa'; z.x = z.cx; z.z = z.cz; } anima(P.u, 'Idle');
   $('titulo').textContent = gana ? 'La granja aguanta' : 'Han quemado el granero'; $('cuenta').textContent = gana ? `Has superado las ${PARTIDA.noches} noches` : `Has llegado a la noche ${nNoche} de ${PARTIDA.noches}`; $('pista').textContent = '';
-  boton('Otra vez', partidaNueva);
+  $('deshacer').hidden = true; boton('Otra vez', partidaNueva);
 }
 function boton(t, f) { $('sigue').textContent = t; $('sigue').onclick = f; $('sigue').disabled = false; }
 function pintaAlba(pista) {
-  if (pista) $('pista').textContent = pista;
+  if (pista) $('pista').textContent = pista; $('deshacer').disabled = !historia.length;
   $('comida').textContent = `Comida ${comida}. Manada ${dentro().filter(z => z.va).length} de ${plazas()}`;
   $('mejoras').innerHTML = ofertas.map((o, i) => { const M = MEJORAS[o.k]; return `<button class="mejora tabla" data-i="${i}" ${o.hecha || comida < precio(o.k) ? 'disabled' : ''}>${M.nombre}<small>${o.hecha ? 'Comprado' : M.dice()}</small><em>${o.hecha ? '' : precio(o.k) + ' de comida'}</em></button>`; }).join('');
-  $('puestos').innerHTML = puestos.map((p, i) => `<div class="sitio tabla" data-i="${i}"><b>${p.nombre}</b>${!p.tipo
+  $('puestos').innerHTML = puestos.map((p, i) => `<div class="sitio tabla" data-i="${i}"><b>${p.tipo ? (p.tipo === 'torre' ? 'Torre ' : 'Muro ') : ''}${p.nombre}</b>${!p.tipo
     ? ['torre', 'muro'].map(t => `<button data-t="${t}" ${comida < precioPuesto(t) ? 'disabled' : ''}>${t === 'torre' ? 'Torre' : 'Muro'} <em>${precioPuesto(t)}</em></button>`).join('')
-    : `<button class="hueco${p.en ? '' : ' vacio'}" ${p.en ? `aria-label="Sacar a ${p.en.R.nombre}"` : 'disabled'}>${p.en ? `<img src="${RETRATO[p.en.raza]}" alt="">` : 'Arrastra un zombie'}</button><span>${p.tipo === 'torre' ? 'Torre' : 'Muro'}</span>`}</div>`).join('');
+    : p.en ? `<div class="hueco"><img src="${RETRATO[p.en.raza]}" alt="${p.en.R.nombre}"></div><button data-t="saca">Sacar</button>` : `<div class="hueco vacio">Arrastra un zombie</div><button data-t="desmonta">Quitar <em>+${devuelve(p)}</em></button>`}</div>`).join('');
 }
-$('puestos').addEventListener('click', e => {   // construir, o tocar al de dentro para que vuelva al corral
+$('puestos').addEventListener('click', e => {   // construir, sacar al de dentro o desmontar
   const b = e.target.closest('button'); if (!b || naciendo > 0) return; const i = +b.closest('.sitio').dataset.i, p = puestos[i];
-  if (b.dataset.t) construye(i, b.dataset.t); else if (p.en) { const z = p.en; libera(p); rellena(); sitios(); etiquetas(); pintaAlba(`${z.R.nombre} vuelve al corral`); }
+  if (b.dataset.t === 'saca') saca(p); else if (b.dataset.t === 'desmonta') desmonta(p); else construye(i, b.dataset.t);
 });
 // El puesto que hay bajo el dedo mientras se arrastra
 const sitioEn = e => { const s = document.elementFromPoint(e.clientX, e.clientY)?.closest('.sitio'); return s && puestos[+s.dataset.i]; };
 function compra(i) {
   const o = ofertas[i]; if (estado !== 'cruce' || !o || o.hecha || comida < precio(o.k)) return false;
-  comida -= precio(o.k); o.hecha = true; mej[o.k]++; if (o.k === 'granero') granero = Math.min(GRANERO.vida, granero + MEJORAS.granero.valor); if (o.k === 'plaza') rellena();
+  guarda(); comida -= precio(o.k); o.hecha = true; mej[o.k]++; if (o.k === 'granero') granero = Math.min(GRANERO.vida, granero + MEJORAS.granero.valor); if (o.k === 'plaza') rellena();
   SND.play('saco'); pintaAlba(); return true;
 }
 $('mejoras').addEventListener('click', e => { const b = e.target.closest('.mejora'); if (b) compra(+b.dataset.i); });
@@ -56,14 +78,14 @@ function alterna(z) {   // tocar: sale esta noche o se queda en casa
   const n = dentro().filter(o => o.va).length;
   if (z.va && n === 1) return pintaAlba('Tiene que salir al menos uno');
   if (!z.va && n >= plazas()) return pintaAlba('Manada llena. Toca antes a uno para que descanse');
-  z.va = !z.va; z.casa = !z.va; SND.play('cencerro'); pintaAlba(z.va ? `${z.R.nombre} sale esta noche` : `${z.R.nombre} se queda en casa`);
+  guarda(); z.va = !z.va; z.casa = !z.va; SND.play('cencerro'); pintaAlba(z.va ? `${z.R.nombre} sale esta noche` : `${z.R.nombre} se queda en casa`);
 }
 function mueveCruce(dt) {
   if (naciendo > 0) {   // los padres se juntan entre polvo y aparece la cría
     const antes = naciendo; naciendo -= dt;
     if (antes > 0.7) { const k = clamp((1.5 - naciendo) / 0.8, 0, 1); for (const z of padres) { z.x += (CORRAL.x - z.x) * dt * 7; z.z += (CORRAL.z - z.z) * dt * 7; z.u.root.scale.setScalar(1 - k * 0.6); } polvo(CORRAL.x, CORRAL.z, 2, { vel: 4, sube: 4 }); temblor = 0.05; }
     if (antes > 0.7 && naciendo <= 0.7) {
-      const c = nuevoZombie(criaRaza, CORRAL.x, CORRAL.z); c.cria = 1; c.st = 'corral'; c.va = padres.some(z => z.va); c.ry = CAM.giro; padres.forEach(quita); corral = [...corral.filter(z => !padres.includes(z)), c]; rellena(); sitios();
+      const c = nuevoZombie(criaRaza, CORRAL.x, CORRAL.z); c.cria = 1; c.st = 'corral'; c.va = padres.some(z => z.va); c.ry = CAM.giro; for (const z of padres) { scene.remove(z.u.root); if (z.aro) z.aro.visible = false; retirados.push(z); } corral = [...corral.filter(z => !padres.includes(z)), c]; rellena(); sitios();
       explotaCria(); $('sigue').disabled = false; etiquetas(); pintaAlba(`Ha nacido ${c.R.nombre}. ${criaRaza === 'bola' ? 'Rueda, rebota y revienta' : 'Embiste y se los lleva por delante'}`);
     }
   }
@@ -88,7 +110,7 @@ function mueveCruce(dt) {
 }
 function explotaCria() { onda(CORRAL.x, CORRAL.z, 3.4, 0xffd890); polvo(CORRAL.x, CORRAL.z, 26, { vel: 6, sube: 5, color: 0xd8c8a0 }); destello.position.set(CORRAL.x, 2, CORRAL.z); destello.intensity = 4; temblor = 0.12; SND.play('cencerro', 1.4); }
 function etiquetas() { $('etiquetas').innerHTML = ''; $('etiquetas').className = dentro().length > 6 ? 'muchas' : ''; for (const z of dentro()) { z.et = document.createElement('div'); $('etiquetas').append(z.et); } }
-function cruza(a, b) { criaRaza = cruceDe(a.raza, b.raza); padres = [a, b]; naciendo = 1.5; $('sigue').disabled = true; $('etiquetas').innerHTML = ''; for (const z of corral) z.et = null; SND.play('cruce'); }
+function cruza(a, b) { guarda(); criaRaza = cruceDe(a.raza, b.raza); padres = [a, b]; naciendo = 1.5; $('sigue').disabled = $('deshacer').disabled = true; $('etiquetas').innerHTML = ''; for (const z of corral) z.et = null; SND.play('cruce'); }
 // Arrastrar cruza y tocar elige: el dedo o el ratón se proyecta al suelo del corral
 canvas.addEventListener('pointerdown', e => { if (estado !== 'cruce' || naciendo > 0 || arr) return; const p = alSuelo(e, 0.8); let bd = 1.5; for (const z of dentro()) { const d = dist(z, p); if (d < bd && !z.llega) { bd = d; arr = z; } } if (arr) Object.assign(arr, { pid: e.pointerId, px: e.clientX, py: e.clientY, mov: false }); });
 addEventListener('pointermove', e => {
@@ -105,4 +127,18 @@ function sueltaArr(e) {
   if (!b) return; const f = futuroDe(a.raza, b.raza);
   if (cruceDe(a.raza, b.raza)) cruza(a, b); else pintaAlba(f ? `${f} aún no se puede cruzar` : 'Esos dos no se cruzan');
 }
+// Menú de pausa. Cada pantalla tiene su botón de volver
+function pausa() { if (estado !== 'noche') return; estado = 'pausa'; hideJoy(); $('menu').hidden = false; pintaMenu(); }
+function sigue() { if (estado !== 'pausa') return; estado = 'noche'; $('menu').hidden = true; }
+function pintaMenu(seguro) {
+  $('menuT').textContent = seguro ? '¿Empezar de nuevo?' : 'Pausa'; $('menuP').textContent = seguro ? `Pierdes esta partida, que va por la noche ${nNoche}` : ''; $('menuB').innerHTML = '';
+  const b = (t, f) => { const e = document.createElement('button'); e.className = 'tabla'; e.textContent = t; e.onclick = f; $('menuB').append(e); return e; };
+  if (seguro) { b('Volver', () => pintaMenu()); b('Sí, empezar de nuevo', () => { sigue(); partidaNueva(); }); return; }
+  b('Seguir', sigue); if (puedeVolver()) b('Volver al corral', () => { sigue(); vuelveCorral(); }); b('Empezar de nuevo', () => pintaMenu(true));
+}
+$('pausa').onclick = pausa;
+addEventListener('keydown', e => {
+  if (e.code !== 'Escape' || e.repeat) return;
+  if (estado === 'noche') pausa(); else if (estado === 'pausa') $('menuB').firstChild.click(); else if (arr) sueltaArr({ type: 'cancela', pointerId: arr.pid }); else deshaz();
+});
 addEventListener('pointerup', sueltaArr); addEventListener('pointercancel', sueltaArr);

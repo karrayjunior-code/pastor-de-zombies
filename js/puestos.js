@@ -27,13 +27,18 @@ function ponPuestos() {
 function vaciaPuestos() { for (const p of puestos) Object.assign(p, { tipo: null, en: null, ok: true }); ponPuestos(); }
 function construye(i, t) {
   const p = puestos[i], n = precioPuesto(t); if (estado !== 'cruce' || p.tipo || comida < n) return false;
-  comida -= n; p.tipo = t; p.ok = true; ponPuestos(); SND.play('saco'); pintaAlba(`Arrastra un zombie a ${t === 'torre' ? 'la torre' : 'el muro'}`); return true;
+  guarda(); comida -= n; Object.assign(p, { tipo: t, ok: true, pago: n, dia: nNoche }); ponPuestos(); SND.play('saco'); pintaAlba(`Arrastra un zombie a ${t === 'torre' ? 'la torre' : 'el muro'}`); return true;
 }
+// Desmontar devuelve todo lo pagado si es de este amanecer; si no, la mitad
+const devuelve = p => p.dia === nNoche ? p.pago : Math.floor(p.pago / 2);
+function desmonta(p) { guarda(); libera(p); comida += devuelve(p); p.tipo = null; ponPuestos(); trasSacar(`${p.nombre}: sitio libre`); }
+function saca(p) { guarda(); const n = p.en.R.nombre; libera(p); trasSacar(`${n} vuelve al corral`); }
+function trasSacar(t) { rellena(); sitios(); etiquetas(); SND.play('cencerro'); pintaAlba(t); }
 function libera(p) { const z = p.en; if (!z) return; p.en = z.p = null; z.st = 'corral'; z.x = CORRAL.x; z.z = CORRAL.z; }
 function asigna(p, z) {   // el que estaba dentro vuelve al corral
   if (!p.tipo) { pintaAlba('Primero construye ahí una torre o un muro'); return false; }
   if (dentro().length < 2 && !p.en) { pintaAlba('Tiene que quedar al menos uno para la manada'); return false; }
-  libera(p); p.en = z; z.p = p; z.va = z.casa = false; z.st = 'puesto'; if (z.aro) z.aro.visible = false;
+  guarda(); libera(p); p.en = z; z.p = p; z.va = z.casa = false; z.st = 'puesto'; if (z.aro) z.aro.visible = false;
   rellena(); sitios(); etiquetas(); SND.play('cencerro'); pintaAlba(`${z.R.nombre}: ${PUESTOS[p.tipo].dice[z.R.puesto]}`); return true;
 }
 function golpeaMuro(p, n) {

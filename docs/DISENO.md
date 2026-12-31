@@ -28,6 +28,13 @@ El amanecer es **una sola pantalla**: comida ganada, zombie nuevo, corral y 3 me
 - **Corral:** arrastrar uno sobre otro los cruza (los cruces sin hacer salen en gris). Tocar uno decide si sale esta noche o se queda en casa.
 - **Partida:** 10 noches. El granero no se repara solo entre noches. Si arde, derrota con la noche alcanzada y «Otra vez» en un toque.
 
+### Siempre se puede volver atrás
+
+Regla para cualquier pantalla o acción nueva: tiene que haber una forma visible de volver.
+
+- **Amanecer:** «Deshacer» revierte, paso a paso, todo lo hecho: construir, meter o sacar zombies, comprar, cruzar y elegir la manada. Soltar un zombie en cualquier otro sitio cancela el arrastre.
+- **Noche:** botón de pausa (Escape en PC) con «Seguir», «Volver al corral» y «Empezar de nuevo», que pide confirmación. Al corral solo se vuelve en los primeros 10 segundos, para que no sirva para repetir una noche que va mal.
+
 Pierdes si queman el granero. Conservas el álbum de razas y parte de la comida para las mejoras permanentes.
 
 ### Primer minuto
@@ -137,7 +144,7 @@ Cada amanecer salen 3 al azar. Reparar sale siempre si el granero baja del 60 %.
 
 ### Torre y muro vivo
 
-Hay 4 sitios fijos junto a los caminos de entrada: Sacos, Silo, Corral y Paja. Al amanecer pagas la torre (11 de comida) o el muro (9) y arrastras un zombie hasta su cartel. Ese zombie deja de ir en la manada. Tocarlo lo devuelve al corral. Cada construcción encarece la siguiente un 25 %.
+Hay 4 sitios fijos junto a los caminos de entrada: Sacos, Silo, Corral y Paja. Al amanecer pagas la torre (11 de comida) o el muro (9) y arrastras un zombie hasta su cartel. Ese zombie deja de ir en la manada. «Sacar» lo devuelve al corral y «Quitar» desmonta: devuelve todo lo pagado si es de ese mismo amanecer y la mitad si es de antes. Cada construcción encarece la siguiente un 25 %.
 
 | Raza | En la torre | En el muro |
 | --- | --- | --- |
@@ -191,13 +198,13 @@ No se pasa de la fase 1 hasta que lanzar zombies sea divertido por sí solo.
 
 ### Dificultad medida
 
-`node tools/simular.js 80` juega partidas enteras con un jugador automático. Última medida, con 80 partidas por perfil:
+`node tools/simular.js 80` juega partidas enteras con un jugador automático. Última medida, con 100 partidas por perfil:
 
 | Jugador | Objetivo | Medido |
 | --- | --- | --- |
-| Novato | Pierde entre la 3 y la 6 | 75 % entre la 4 y la 6, el resto casi siempre en la 7 u 8 |
-| Normal | Pierde entre la 5 y la 9 | 78 % entre la 5 y la 9, gana el 19 % |
-| Experto | Gana el 35-45 % | Gana el 57 %: **demasiado fácil, pendiente** |
+| Novato | Pierde entre la 3 y la 6 | 83 % entre la 3 y la 6, el resto casi siempre en la 7 |
+| Normal | Pierde entre la 5 y la 9 | 77 % entre la 5 y la 9, gana el 16-24 % |
+| Experto | Gana el 35-45 % | Gana el 64-71 %: **demasiado fácil, pendiente** |
 
 - Los puestos hacen entre el 22 y el 29 % del daño de la partida, y del 31 al 42 % en las últimas noches de un jugador normal o experto.
 - `node tools/simular.js 20 detalle` compara mejoras, razas y puestos. Las mejoras quedan parejas (de 7,7 a 8,2 noches de media). Por razas, el Escupidor es la más fuerte (9,6 noches con una manada solo de ellos) y el Corredor la más floja (7,3): pendiente de afinar.

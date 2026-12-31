@@ -1,7 +1,7 @@
 // Pastor de zombies: todos los números de equilibrio.
 // La dificultad sube sola con el número de noche (n): en la 1 vienen de uno en uno y solo ladrones
 const NOCHE = {
-  dura: 90, secuestradorDesde: 3,
+  dura: 90, secuestradorDesde: 3, vuelta: 10,                                // vuelta: segundos en los que se puede volver al corral
   vivos: n => [1, 3, 4, 6, 7, 8, 9, 9, 10, 11][n - 1],                          // humanos a la vez
   pausa: (n, k) => Math.max(1.55, 5.1 - 0.56 * n) * (n > 1 ? 1 - 0.35 * k : 1),    // segundos entre uno y otro; k: parte de la noche
   cazador: n => n < 4 ? 0 : 0.1, bruto: n => n < 6 ? 0 : 0.05 + (n - 6) * 0.015, maximo: { cazador: 2, bruto: 2 },   // maximo: a la vez
