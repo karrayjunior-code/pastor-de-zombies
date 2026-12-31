@@ -148,7 +148,7 @@ Cada humano quiere algo distinto, así que siempre hay que decidir a cuál parar
 
 - La noche 1 es para aprender a lanzar: solo ladrones, de uno en uno, con unos segundos de descanso entre ellos.
 - Cada noche sube un poco el número de enemigos a la vez (1, 3, 4, 6, 7...), el ritmo y la proporción de pirómanos.
-- De la 6 a la 10 sube en línea recta, sin escalones: de 8 a 15 a la vez (también crece un poco dentro de cada noche), un 11 % menos de espera entre uno y otro y un 3 % más de vida por noche.
+- De la 6 a la 10 sube en línea recta, sin escalones: de 8 a 15 a la vez (también crece un poco dentro de cada noche), un 12 % menos de espera entre uno y otro y un 3 % más de vida por noche.
 - Todos los enemigos, menos el bruto, caen con 1 o 2 lanzamientos bien dados.
 - Desde la noche 3, algunas noches traen más de un tipo (antorchas, ladrones, disparos o pasos pesados) y lo avisan al empezar. Así no hay dos partidas iguales.
 
@@ -174,7 +174,7 @@ Siempre tiene que faltar poco para algo: un cruce, una mejora o un hueco del ál
 | Más vida para la manada | |
 | Vara más fuerte | |
 
-Cada amanecer salen 3 al azar. «Otras mejoras» las cambia por 3 distintas: cuesta 5 de comida, un 50 % más en cada uso, y vuelve a 5 al amanecer siguiente. Deshacer y repetir da las mismas. Reparar sale siempre si el granero baja del 60 %. El precio sube con cada compra.
+Cada amanecer salen 3 al azar. «Otras mejoras» las cambia por 3 distintas: cuesta 12 de comida, un 60 % más en cada uso, y vuelve a 12 al amanecer siguiente. Deshacer y repetir da las mismas. Reparar sale siempre si el granero baja del 60 %. El precio sube con cada compra.
 
 ### Defensas: catapulta y cerca
 

@@ -5,7 +5,7 @@ const NOCHE = {
   // humanos a la vez. k: parte de la noche. Desde la 6 sube en línea recta, también dentro de cada noche: no hay escalón entre una y otra
   vivos: (n, k = 0) => n < 6 ? [1, 3, 4, 6, 7][n - 1] : Math.floor(8.5 + 1.6 * (n - 6) + k),
   vida: n => 1 + 0.032 * Math.max(0, n - 5),
-  pausa: (n, k) => (n < 6 ? 5.1 - 0.58 * n : 1.6 * 0.89 ** (n - 6)) * (n > 1 ? 1 - 0.35 * k : 1),    // segundos entre uno y otro; k: parte de la noche
+  pausa: (n, k) => (n < 6 ? 5.1 - 0.58 * n : 1.6 * 0.875 ** (n - 6)) * (n > 1 ? 1 - 0.35 * k : 1),    // segundos entre uno y otro; k: parte de la noche
   cazador: n => n < 4 ? 0 : 0.1, bruto: n => n < 6 ? 0 : 0.05 + (n - 6) * 0.015, maximo: { cazador: 2, bruto: 2 },   // maximo: a la vez
   piromano: n => n < 2 ? 0 : Math.min(0.52, 0.12 + n * 0.073),                  // probabilidad de que salga un pirómano
 };
@@ -17,7 +17,7 @@ const TEMAS = [
 const SACOS = { x: -8.5, z: -4.6, n: 6, recoge: 1.4 };             // montón de comida junto al granero
 // Partida: comida por saco guardado y plazas de la manada
 // Otras mejoras: cambia las 3 del amanecer. El precio sube con cada uso y vuelve al base en el siguiente
-const OTRAS = { base: 5, sube: 1.5 };
+const OTRAS = { base: 12, sube: 1.6 };
 const PARTIDA = { noches: 10, plazas: 4, plazasMax: 10, comidaSaco: 2 };
 // Precio: base * sube^compras. El valor es lo que suma cada compra
 const MEJORAS = {
