@@ -21,7 +21,7 @@ Cada vuelta dura unos 3 minutos y termina con algo nuevo en el corral.
 4. **Mejora.** Eliges en qué gastar la comida.
 5. **Siguiente noche**, más dura. Cada 5 noches hay un jefe.
 
-El amanecer es **una sola pantalla**: comida ganada, zombie nuevo, corral y 3 mejoras. De ahí a la noche siguiente, menos de 30 segundos.
+El amanecer es **una sola pantalla**: comida total en grande, desglose en una línea pequeña, zombie nuevo, corral y 3 mejoras. La cámara encuadra el corral en el hueco que dejan los paneles, para que ningún zombie quede debajo. De ahí a la noche siguiente, menos de 30 segundos.
 
 - **Comida:** ladrón 1, pirómano 2, cazador 3, secuestrador 4, bruto 5 y 2 por cada saco que conservas. Los sacos perdidos no se cobran.
 - **Zombie salvaje:** básico, de una de las razas que menos tengas.
@@ -93,7 +93,7 @@ Entre dos básicos siempre hay cruce. Las crías no se cruzan entre sí.
 
 En la catapulta, cada cría usa su mismo efecto de lanzamiento.
 
-- **Nacimiento (1,7 s):** el corral tiembla mientras los padres se juntan, sale luz, se ve la silueta y aparece la cría con su nombre. Tocar en cualquier sitio, o Escape, espacio o intro, lo salta. Luego se puede deshacer.
+- **Nacimiento (1,7 s y luego el nombre):** los paneles se esconden y la cámara se centra en la cría. El corral tiembla mientras los padres se juntan, sale luz y se ve la silueta. Al aparecer, arriba se lee «¡Raza nueva!», «¡Rara!» o el nivel, el nombre en grande y su efecto en una línea. Un toque (o Escape, espacio o intro) salta al nombre y otro devuelve los paneles, que vuelven solos a los 2,4 s. Luego se puede deshacer.
 - **Al arrastrar:** sobre cada pareja posible sale «?» si no conoces el cruce, o la silueta de la cría si ya lo has descubierto. Lo descubierto se recuerda entre partidas en ese navegador.
 - **Valor:** una cría vale más que cualquiera de sus padres y algo menos que los dos juntos, pero ocupa una sola plaza. Cruzar compensa cuando la manada está llena.
 
@@ -116,6 +116,8 @@ En la catapulta, cada cría usa su mismo efecto de lanzamiento.
 | 1 | normal | normal | normal | |
 | 2 | 45 % más | 14 % antes | 10 % más | Hombreras de hierro |
 | 3 | 90 % más | 23 % antes | 20 % más | Hombreras y estandarte rojo a la espalda |
+
+El **Coloso de nivel 3** hace además algo propio, porque más daño no le servía: al lanzarlo la tierra tiembla tres veces, cada vez más lejos, y en la manada pisa más ancho y más seguido.
 
 ### Álbum
 
@@ -172,7 +174,7 @@ Siempre tiene que faltar poco para algo: un cruce, una mejora o un hueco del ál
 | Más vida para la manada | |
 | Vara más fuerte | |
 
-Cada amanecer salen 3 al azar. Reparar sale siempre si el granero baja del 60 %. El precio sube con cada compra.
+Cada amanecer salen 3 al azar. «Otras mejoras» las cambia por 3 distintas: cuesta 5 de comida, un 50 % más en cada uso, y vuelve a 5 al amanecer siguiente. Deshacer y repetir da las mismas. Reparar sale siempre si el granero baja del 60 %. El precio sube con cada compra.
 
 ### Defensas: catapulta y cerca
 
