@@ -118,19 +118,20 @@ function mueveZombie(z, i, dt) {
   } else if (z.st === 'descansa') { coloca(z); sombra(z.x, z.z, 0.55); return; }
   else if (z.st === 'robado') { sombra(z.x, z.z, 0.4); return; }   // lo mueve el ladrón
   else {
-    u.m.position.set(0, 0, 0);
+    u.m.position.set(0, 0, 0); const xa = z.x, za = z.z;
     // la manada: va con el pastor y muerde a lo que se acerque
     let obj = null, bd = 5.5 + (R.alcance > 3 ? 2 : 0); if (estado === 'noche' && dist(z, P) < 9) for (const h of humanos) if (vivo(h) && dist(h, P) < 9) { const d = dist(h, z); if (d < bd) { bd = d; obj = h; } }
     z.mord -= dt; let tx, tz, para;
     if (obj) { tx = obj.x; tz = obj.z; para = R.alcance * 0.8; }
     else { const f = Math.floor(i / 4), n = Math.min(4, manada.length - f * 4), a = P.ry + Math.PI + (i % 4 - (n - 1) / 2) * (0.75 - f * 0.12), q = 2.1 + f * 1.2; tx = P.x + Math.sin(a) * q; tz = P.z + Math.cos(a) * q; para = 0.5; }   // filas de 4
     const dx = tx - z.x, dz = tz - z.z, d = Math.hypot(dx, dz), v = R.vel * (d > 5 ? 1.35 : 1);
-    if (obj && d < R.alcance && z.mord <= 0) { z.mord = R.cada; anima(u, R.ritmo > 1 ? 'Run_Attack' : 'Punch', R.ritmo > 1 ? 2.2 : 1.6, true); z.anim = 0.4; if (R.pelea) ataca(z, obj); else if (R.alcance > 3) { escupitajos.push({ x: z.x, z: z.z, y: 1.1, h: obj, n: R.dano, t: 0, quien: 'manada' }); SND.play('escupe'); } else { dana(obj, R.dano, dx, dz, 1.5, 'manada'); SND.play('muerde'); } }
+    if (obj && d < R.alcance && z.mord <= 0) { z.mord = R.cada; anima(u, R.ritmo > 1 ? 'Run_Attack' : 'Punch', R.ritmo > 1 ? 2.2 : 1.6, !(R.ritmo > 1)); z.anim = 0.4; if (R.pelea) ataca(z, obj); else if (R.alcance > 3) { escupitajos.push({ x: z.x, z: z.z, y: 1.1, h: obj, n: R.dano, t: 0, quien: 'manada' }); SND.play('escupe'); } else { dana(obj, R.dano, dx, dz, 1.5, 'manada'); SND.play('muerde'); } }
     if (d > para) { const m = Math.min(v * dt, d - para * 0.8); z.x += dx / d * m; z.z += dz / d * m; gira(z, dx, dz, dt); } else if (obj) gira(z, dx, dz, dt);
     for (const o of manada) if (o !== z && o.st === 'manada') { const q = dist(o, z); if (q < 1 && q > 0.001) { z.x += (z.x - o.x) / q * (1 - q) * 4 * dt; z.z += (z.z - o.z) / q * (1 - q) * 4 * dt; } }
     choca(z, 0.4); z.x = clamp(z.x, -LIM, LIM); z.z = clamp(z.z, -LIM, LIM);
-    if ((z.anim = (z.anim || 0) - dt) <= 0) anima(u, d > para + 0.15 ? 'Run' : 'Idle', d > para + 0.15 ? 1.15 * (R.ritmo || 1) : 1);
-    if (R.estela && d > para + 0.15 && Math.random() < dt * 40) polvo(z.x - dx / d * 0.5, z.z - dz / d * 0.5, 1, { color: R.estela, vel: 1, sube: 1.6, s: 0.32, dur: 0.75, g: 2 });
+    z.paso = (z.paso || 0) + (Math.hypot(z.x - xa, z.z - za) / dt - (z.paso || 0)) * Math.min(1, dt * 12); const anda = z.paso > 1.2;   // corre si se mueve de verdad: los rápidos siempre van pegados a su sitio
+    if ((z.anim = (z.anim || 0) - dt) <= 0) anima(u, anda ? 'Run' : 'Idle', anda ? 1.15 * (R.ritmo || 1) : 1);
+    if (R.estela && anda && d > 0.01 && Math.random() < dt * 14) polvo(z.x - dx / d * 0.6, z.z - dz / d * 0.6, 1, { color: R.estela, vel: 0.8, sube: 1.2, s: 0.17, dur: 0.6, g: 2, y: 0.1 });
   }
   coloca(z, y); u.root.scale.setScalar(esc); if (z.u.root.visible) sombra(z.x, z.z, 0.55 * R.escala[0] * (R.grupo ? 1.6 : 1)); if (R.humo && Math.random() < dt * 5) polvo(z.x, z.z, 1, { color: R.humo[0], vel: 0.4, sube: 2, s: 0.16, y: R.humo[1], g: 1 });
   if (z.rara && Math.random() < dt * 7) polvo(z.x, z.z, 1, { color: MARCAS[z.raza][0], vel: 1, sube: 1.6, s: 0.1, y: 1, g: -0.5 });
