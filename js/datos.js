@@ -35,15 +35,15 @@ const HUESOS = { base: 8, noche: 4, jefe: 15, raza: 4 };
 const COBERTIZO = {
   zombie: { nombre: 'Más manada', base: 50, sube: 2.2, max: 2, valor: 1, dice: n => `Empiezas con ${n} ${n > 1 ? 'zombies' : 'zombie'} más` },
   salvaje: { nombre: 'Elegir salvaje', base: 12, sube: 1.8, max: 3, valor: 1, dice: n => n > 1 ? `Eliges los ${n} primeros salvajes` : 'Eliges el primer salvaje' },
-  granero: { nombre: 'Granero robusto', base: 14, sube: 1.6, max: 5, valor: 0.1, dice: n => `Aguanta un ${Math.round(n * 100)} % más` },
-  comida: { nombre: 'Despensa', base: 12, sube: 1.7, max: 3, valor: 8, dice: n => `Empiezas con ${n} de comida` },
+  granero: { nombre: 'Granero robusto', base: 14, sube: 1.6, max: 5, valor: 0.06, dice: n => `Aguanta un ${Math.round(n * 100)} % más` },
+  comida: { nombre: 'Despensa', base: 12, sube: 1.7, max: 3, valor: 6, dice: n => `Empiezas con ${n} de comida` },
   rara: { nombre: 'Sangre rara', base: 25, sube: 1.7, max: 3, valor: 0.03, dice: n => `${Math.round((RARA.prob + n) * 100)} % de cría rara en cada cruce` },
-  golpe: { nombre: 'Buen brazo', base: 18, sube: 1.6, max: 5, valor: 0.05, dice: n => `Lanzar hace un ${Math.round(n * 100)} % más de daño` },
-  vida: { nombre: 'Piel curtida', base: 15, sube: 1.6, max: 5, valor: 0.1, dice: n => `La manada aguanta un ${Math.round(n * 100)} % más` },
+  golpe: { nombre: 'Buen brazo', base: 18, sube: 1.6, max: 5, valor: 0.04, dice: n => `Lanzar hace un ${Math.round(n * 100)} % más de daño` },
+  vida: { nombre: 'Piel curtida', base: 15, sube: 1.6, max: 5, valor: 0.08, dice: n => `La manada aguanta un ${Math.round(n * 100)} % más` },
   defensas: { nombre: 'Buena madera', base: 20, sube: 1.6, max: 3, valor: 0.08, dice: n => `Defensas un ${Math.round(n * 100)} % más baratas` },
 };
 // Premio por completar cada fila de cinco del álbum, en su orden: crías, crías, raras, raras
-const FILAS = [{ dice: 'Recargas un 6 % antes', valor: 0.94 }, { dice: 'Cada saco da 1 comida más', valor: 1 }, { dice: 'Una plaza más en la manada', valor: 1 }, { dice: 'La manada muerde un 20 % más', valor: 1.2 }];
+const FILAS = [{ dice: 'Recargas un 4 % antes', valor: 0.96 }, { dice: '3 de comida más al amanecer', valor: 3 }, { dice: 'La vara pega un 30 % más', valor: 1.3 }, { dice: 'La manada muerde un 20 % más', valor: 1.2 }];
 // Retos, en el orden en que salen: 3 a la vez. suma: cuenta entre partidas; v: cuánto se lleva en esta
 const RETOS = {
   lanza: { dice: 'Lanza 50 zombies', n: 50, huesos: 10, suma: 'lanzados' },

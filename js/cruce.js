@@ -36,8 +36,8 @@ function termina(gana) {
 }
 // El amanecer. Tras ganar la noche 10 se llega aquí al seguir sin fin
 function amanece() {
-  estado = 'cruce'; const ns = sacos.filter(s => s.st !== 'perdido').length, porSacos = ns * (PARTIDA.comidaSaco + deFila(1, 0)), total = Math.max(0, ganada + porSacos - perdida); comida += total;
-  $('cuenta').textContent = `+${total}: humanos ${ganada}, sacos ${porSacos}${perdida ? `, corral -${perdida}` : ''}`;
+  estado = 'cruce'; const ns = sacos.filter(s => s.st !== 'perdido').length, porSacos = ns * PARTIDA.comidaSaco, album = deFila(1, 0), total = Math.max(0, ganada + porSacos + album - perdida); comida += total;
+  $('cuenta').textContent = `+${total}: humanos ${ganada}, sacos ${porSacos}${album ? `, álbum ${album}` : ''}${perdida ? `, corral -${perdida}` : ''}`;
   nOtras = 0; tandas = []; ofertas = sacaOfertas(); const elige = nNoche <= nv('salvaje');
   premio = elige ? BASICOS.map(raza => ({ raza, nivel: 1, rara: false, salvaje: true })) : jefeDe(nNoche) && nNoche !== PARTIDA.noches ? Object.values(CRUCES).sort(() => Math.random() - 0.5).slice(0, 3).map(raza => ({ raza, nivel: nNoche > PARTIDA.noches ? 2 : 1, rara: false })) : null;
   // el salvaje es de una raza básica de las que menos tengas, si no lo eliges tú

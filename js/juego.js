@@ -1,7 +1,7 @@
 // Reglas de la noche: pastor, manada, lanzamientos y humanos.
 let estado = 'carga', reloj = 0, tNoche = 0, nNoche = 1, granero = GRANERO.vida, tSale = 0, manada = [], humanos = [], elegida = 0, lanzados = 0, vencidos = 0, caidas = 0;
 let corral = [], comida = 0, ganada = 0, perdida = 0;           // corral: todos tus zombies; manada: los que salen esta noche
-const mej = {}; const plazas = () => Math.min(PARTIDA.plazasMax, PARTIDA.plazas + mej.plaza + nv('zombie') + deFila(2, 0));
+const mej = {}; const plazas = () => Math.min(PARTIDA.plazasMax, PARTIDA.plazas + mej.plaza + nv('zombie'));
 let inmortal = false;   // solo lo enciende el panel de pruebas
 function danaGranero(n) { if (!inmortal) granero -= n / (1 + nv('granero')); }
 const repartido = { lanzar: 0, manada: 0, vara: 0, puesto: 0 };   // daño hecho por cada parte, para el equilibrio
@@ -238,7 +238,7 @@ function muevePastor(dt) {
   if (l > 0.12) { const v = PASTOR.vel * (P.lento || 1) * dt; P.x += dx * v; P.z += dz * v; gira(P, dx, dz, dt); }
   choca(P, 0.45); P.x = clamp(P.x, -LIM, LIM); P.z = clamp(P.z, -LIM, LIM);
   if (P.cd <= 0) { let b = null, bd = PASTOR.varaRadio; for (const h of humanos) if (vivo(h) && dist(h, P) - cuerpo(h) < bd) { bd = dist(h, P) - cuerpo(h); b = h; }
-    if (b) { P.cd = PASTOR.varaCd; P.anim = 0.42; P.ry = Math.atan2(b.x - P.x, b.z - P.z); anima(P.u, 'Slash', 1.9, true); SND.play('vara'); for (const h of humanos) if (vivo(h) && dist(h, P) < PASTOR.varaRadio + 0.3 + cuerpo(h)) dana(h, PASTOR.vara * (1 + MEJORAS.vara.valor * mej.vara), h.x - P.x, h.z - P.z, PASTOR.varaEmpuje, 'vara'); golpeSeco(0.35); } }
+    if (b) { P.cd = PASTOR.varaCd; P.anim = 0.42; P.ry = Math.atan2(b.x - P.x, b.z - P.z); anima(P.u, 'Slash', 1.9, true); SND.play('vara'); for (const h of humanos) if (vivo(h) && dist(h, P) < PASTOR.varaRadio + 0.3 + cuerpo(h)) dana(h, PASTOR.vara * (1 + MEJORAS.vara.valor * mej.vara) * deFila(2, 1), h.x - P.x, h.z - P.z, PASTOR.varaEmpuje, 'vara'); golpeSeco(0.35); } }
   for (const s of sacos) if (s.st === 'suelo' && dist(s, P) < SACOS.recoge) { guardaSaco(s); SND.play('saco'); polvo(P.x, P.z, 5, { s: 0.16, vel: 2 }); aviso('Saco recuperado', 1.2); }
   if (P.anim <= 0) anima(P.u, l > 0.12 ? 'Run' : 'Idle', l > 0.12 ? 1.35 : 1);
   coloca(P); sombra(P.x, P.z, 0.55); farol.position.set(P.x, 2.4, P.z);
