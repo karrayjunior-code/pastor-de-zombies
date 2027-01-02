@@ -156,7 +156,7 @@ Cada humano quiere algo distinto, así que siempre hay que decidir a cuál parar
 
 Cada 5 noches. Entran con una presentación de 2 s (cartel con su nombre, cámara encima; un toque la salta), tienen barra de vida arriba y música propia, que se acelera en su segunda fase. Esa noche vienen menos de la mitad de humanos, no hay secuestrador y **acaba al vencer al jefe**, no por tiempo.
 
-- **Noche 5, el Capataz:** llega en camioneta y embiste. Antes parpadean los faros y una línea en el suelo enseña por dónde va a pasar; en el último medio segundo ya no gira. La línea es roja, y amarilla si va a chocar. Contra una cerca (la de la granja, la del corral o una construida), el silo o un árbol queda **aturdido 3 s y recibe el doble**. Si da en el granero, le hace daño. Si algo le tapa el paso, da un rodeo. A media vida baja y pelea a pie: pega en un círculo que avisa y llama a ladrones, dos cada vez.
+- **Noche 5, el Capataz:** llega en camioneta y embiste. Antes parpadean los faros y una línea en el suelo enseña por dónde va a pasar; en el último medio segundo ya no gira. La línea es roja, y amarilla si va a chocar. Contra una cerca (la de la granja, la del corral o una construida), el silo o un árbol queda **aturdido 3 s y recibe el doble**. Si da en el granero, le hace daño. Si algo le tapa el paso, da un rodeo. **La primera vez que lo ves** avisa un 50 % más de tiempo y descansa casi el doble entre embestidas. A media vida baja y pelea a pie: pega en un círculo que avisa y llama a ladrones, dos cada vez.
 - **Noche 10, la Coleccionista:** no roba zombies. Saca una **copia fantasma** de uno de los de tu manada y te la lanza, con el mismo efecto, nivel y rareza que el tuyo. Un círculo morado avisa 1,7 s de dónde cae. Si la golpeas antes (lanzamiento, vara o catapulta; los mordiscos de la manada no cuentan), pierde la copia, queda aturdida y reaparece en otro sitio. A media vida saca copias más seguidas.
 - **Si no lo golpeas en 7 s, va a por el granero.** Los mordiscos de la manada no cuentan como hacerle caso.
 - **Premio del Capataz:** una cría a elegir entre 3. «Ver el corral» la aparta sin perderla y «Deshacer» devuelve la elección.
@@ -171,16 +171,9 @@ Las noches siguen subiendo con las mismas cuentas. Hay jefe cada 5: Capataz en l
 
 Siempre tiene que faltar poco para algo: un cruce, una mejora o un hueco del álbum.
 
-| Dentro de la partida (comida) | Entre partidas (huesos) |
-| --- | --- |
-| Una plaza más en la manada (de 4 a 10) | Empezar con más zombies |
-| Catapulta: lanza sola al zombie de dentro | Más vida del granero |
-| Cerca: rodea una zona y su zombie la refuerza | Más probabilidad de cría rara |
-| Reparar el granero | Elegir el primer zombie salvaje |
-| Más daño al lanzar | |
-| Recarga más rápida | |
-| Más vida para la manada | |
-| Vara más fuerte | |
+### Dentro de la partida (comida)
+
+Una plaza más en la manada (de 4 a 10), catapultas, cercas, reparar el granero, más daño al lanzar, recarga más rápida, más vida para la manada y vara más fuerte.
 
 Cada amanecer salen 3 al azar. «Otras mejoras» las cambia por 3 distintas: cuesta 12 de comida, un 60 % más en cada uso, y vuelve a 12 al amanecer siguiente. Deshacer y repetir da las mismas. Reparar sale siempre si el granero baja del 60 %. El precio sube con cada compra.
 
@@ -202,7 +195,26 @@ Hay 3 zonas, que son a donde van los humanos: **sacos, granero y corral**. Cada 
 
 Para que el corral también sea un objetivo, el secuestrador va primero a por los zombies que se quedan en casa (si escapa, el rescate cuesta 8 de comida) y la mitad de los brutos va a destrozar el pienso (2 de comida por golpe). Se descuenta de lo ganado esa noche, nunca de lo ahorrado.
 
-Completar filas del **álbum** dará mejoras permanentes (fase 4).
+### Entre partidas (huesos)
+
+- **Huesos:** se ganan siempre al acabar: 8, más 4 por noche alcanzada, 15 por jefe vencido y 4 por hueco nuevo del álbum. La primera derrota da para la mejora más barata. Al ganar se cobra, y si se sigue sin fin solo se cobra lo nuevo. Al abandonar desde la pausa se cobra lo de las noches superadas.
+- **Al perder:** los huesos cuentan hacia arriba, las barras de los retos avanzan, se lee qué falta para la próxima mejora y «Otra vez» es el botón más grande.
+- **El Cobertizo** se abre al acabar y desde la pausa. Lo comprado vale desde la partida siguiente y «Deshacer» lo devuelve mientras siga abierto.
+
+| Mejora | Niveles | Con todos los niveles |
+| --- | --- | --- |
+| Más manada | 2 | Empiezas con @ZOM@ |
+| Elegir salvaje | 3 | Eliges los 3 primeros salvajes |
+| Granero robusto | 5 | Aguanta un @GRA@ % más |
+| Despensa | 3 | Empiezas con @COM@ de comida |
+| Sangre rara | 3 | 17 % de cría rara en cada cruce |
+| Buen brazo | 5 | Lanzar hace un @GOL@ % más de daño |
+| Piel curtida | 5 | La manada aguanta un @VID@ % más |
+| Buena madera | 3 | Defensas un 24 % más baratas |
+
+- **Filas del álbum:** cada fila de cinco da una mejora al completarla: recargar un 4 % antes, 3 de comida más al amanecer, la vara un 30 % más fuerte y la manada un 20 % más de mordisco.
+- **Retos:** 10, con 3 a la vez y en este orden: lanzar 50 zombies, 3 cruces en una partida, llegar a la noche 4, salvar los 6 sacos en la noche 3, 2 defensas en una partida, vencer al Capataz, una cría de nivel 2, derribar a 150 humanos, una cría rara y vencer a la Coleccionista. Dan entre 10 y 40 huesos. Se ven en la pausa y al acabar.
+- **Guardado:** uno solo, con número de versión (`pastor.guardado`). Recoge el álbum y el récord de las versiones anteriores. Para CrazyGames basta con cambiar `ALMACEN` por el de su SDK.
 
 ## Anuncios
 
@@ -237,9 +249,13 @@ No se pasa de la fase 1 hasta que lanzar zombies sea divertido por sí solo.
 1. **Prueba.** Una granja, una noche de 90 s, los 4 básicos, ladrón y pirómano, y 2 cruces (Bola y Toro).
 2. **Vuelta completa.** Hecha: amanecer, comida, corral, mejoras, catapultas, cercas, 10 noches y los enemigos cazador y bruto.
 3. **Cruces.** Hecha: las 14 razas, nacimiento, crías raras, niveles y álbum.
-4. **Jefes y progresión.** Hecha la primera mitad: Capataz, Coleccionista, premio, victoria, modo sin fin y récord. Falta: huesos y mejoras permanentes.
+4. **Jefes y progresión.** Hecha: Capataz, Coleccionista, premio, victoria, modo sin fin y récord; huesos, Cobertizo, filas del álbum, retos, guardado único y modo de prueba.
 5. **Pulido.** Estilo final, sonido, equilibrio y rendimiento en móvil.
 6. **CrazyGames.** Anuncios, inglés y español, portadas, vídeo y envío.
+
+### Modo de prueba
+
+Con `?test` al final de la dirección sale un panel plegable que los jugadores no ven: ir a cualquier noche o jefe, elegir manada y corral, comida, huesos, mejoras, defensas, acabar la noche, no morir, velocidad y abrir cualquier pantalla. Usa su propio guardado. Cada novedad del juego se añade ahí.
 
 ### Dificultad medida
 
