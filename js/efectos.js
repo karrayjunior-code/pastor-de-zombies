@@ -16,7 +16,7 @@ const geoOnda = new THREE.RingGeometry(0.93, 1, 48).rotateX(-Math.PI / 2), geoDi
 function disco(geo, x, z, color, op) { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false })); m.position.set(x, 0.06, z); scene.add(m); return m; }
 function onda(x, z, r, color = 0xe8dcc0) { discos.push({ m: disco(geoOnda, x, z, color, 0.8), t: 0, d: 0.38, r, tipo: 'onda' }); }
 // de: quien deja un rastro; sus charcos no se suman entre sí
-function charco(x, z, R, quien = 'lanzar', de = null) { const m = disco(geoDisco, x, z, 0xa8c832, 0.55); discos.push({ m, t: 0, d: R.charco, r: R.radio, tipo: 'charco', R, quien, de, x, z, burb: 0 }); }
+function charco(x, z, R, quien = 'lanzar', de = null) { const m = disco(geoDisco, x, z, quien === 'fantasma' ? 0x7a4aff : 0xa8c832, 0.55); discos.push({ m, t: 0, d: R.charco, r: R.radio, tipo: 'charco', R, quien, de, x, z, burb: 0 }); }
 function golpeSeco(fuerza) { temblor = Math.max(temblor, 0.16 * fuerza); freno = Math.max(freno, 0.055 * fuerza); }
 
 // Sombras redondas bajo cada cuerpo
@@ -43,7 +43,7 @@ function mueveEfectos(dt) {
     if (o.tipo === 'onda') { o.m.scale.setScalar(o.r * (0.2 + 0.8 * Math.sqrt(k))); o.m.material.opacity = 0.8 * (1 - k); }
     else {
       o.m.scale.setScalar(o.r * Math.min(1, o.t * 6) * (1 + Math.sin(o.t * 5) * 0.02)); o.m.material.opacity = 0.55 * Math.min(1, (1 - k) * 4);
-      if ((o.burb -= dt) <= 0) { o.burb = 0.12; const a = rand(0, 6.28), r = o.r * Math.sqrt(Math.random()); polvo(o.x + Math.cos(a) * r, o.z + Math.sin(a) * r, 1, { color: 0xc6e04a, vel: 0.2, sube: 1.6, s: 0.12, g: 2 }); }
+      if ((o.burb -= dt) <= 0) { o.burb = 0.12; const a = rand(0, 6.28), r = o.r * Math.sqrt(Math.random()); polvo(o.x + Math.cos(a) * r, o.z + Math.sin(a) * r, 1, { color: o.quien === 'fantasma' ? 0x9a8aff : 0xc6e04a, vel: 0.2, sube: 1.6, s: 0.12, g: 2 }); }
     }
   }
   temblor = Math.max(0, temblor - dt * 0.7); destello.intensity = Math.max(0, destello.intensity - dt * 14);

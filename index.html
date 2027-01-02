@@ -49,8 +49,13 @@
   .mejora{pointer-events:auto;width:172px;padding:8px 18px;color:var(--tiza);font:19px/1.1 Tiza,serif;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;gap:5px}
   .mejora small{font-size:16px;color:#d8c9ab}.mejora em{font-style:normal;color:#ffd27a;white-space:nowrap}.mejora:disabled{filter:grayscale(.7) brightness(.62);cursor:default}
   #pausa{position:fixed;left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));width:48px;height:48px;padding:0;background:var(--madera);cursor:pointer;display:flex;justify-content:center;align-items:center;gap:6px}#pausa i{width:6px;height:20px;background:var(--tiza)}
-  #hud[hidden]+#pausa{display:none}
-  @media (max-width:700px) and (min-height:501px){#pausa{top:calc(136px + env(safe-area-inset-top))}}
+  #hud[hidden]~#pausa{display:none}
+  #vidaJefe{position:fixed;top:calc(68px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(92vw,520px);padding:3px 22px 9px;text-align:center;font-size:19px;line-height:1.1;pointer-events:none}#vidaJefe .barra{height:12px}#vidaB{background:#c8452a!important}
+  .conjefe~#aviso{top:calc(124px + env(safe-area-inset-top))}
+  #jefe{position:fixed;inset:0;display:grid;place-items:center;align-content:end;padding-bottom:22vh;pointer-events:none;z-index:4}#jefe .tabla{padding:12px 34px 16px;text-align:center;max-width:94vw;animation:cae .35s cubic-bezier(.3,1.5,.6,1)}#jefe strong{display:block;font-weight:400;font-size:min(56px,10.5vw);line-height:1;color:#ffd27a;white-space:nowrap}#jefe p{margin:8px 0 0;font-size:min(21px,4.8vw)}@keyframes cae{from{transform:translateY(-60vh) rotate(-5deg)}}
+  #jefe:not([hidden])~#razas,#jefe:not([hidden])~#lanzar{visibility:hidden}
+  #premio{position:fixed;inset:0;z-index:5;background:rgba(8,12,18,.62);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}#premio>.tabla:first-child{padding:6px 34px 8px}#premio h1{margin:0;font-size:29px}#premioC{display:flex;gap:10px;justify-content:center;width:min(96vw,640px)}#premioC button{flex:1 1 0;min-width:0;padding:18px 8px 12px;color:var(--tiza);font:16px/1.15 Tiza,serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px}#premioC img{width:min(100%,120px);border:3px solid var(--ocre);border-radius:5px}#premioC strong{font-weight:400;font-size:min(23px,4.9vw);color:#ffd27a}#premioC small{font-size:min(17px,3.9vw);color:#d8c9ab}#verCorral{min-width:200px;min-height:50px;color:var(--tiza);font:22px Tiza,serif;cursor:pointer}#premio button:active{transform:translateY(3px);box-shadow:none}
+  @media (max-width:700px) and (min-height:501px){#pausa{top:calc(136px + env(safe-area-inset-top))}.conjefe~#pausa{top:calc(186px + env(safe-area-inset-top))}}
   #menu{position:fixed;inset:0;background:rgba(8,12,18,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:6}
   #menu>.tabla{padding:8px 30px 12px;text-align:center;width:min(88vw,340px)}#menu h1{margin:0;font-size:29px}#menu p{margin:2px 0 0;font-size:18px}#menu p:empty{display:none}
   #menuB{display:flex;flex-direction:column;gap:10px;width:min(88vw,340px)}#menuB button{min-height:54px;color:var(--tiza);font:22px Tiza,serif;cursor:pointer}
@@ -73,6 +78,7 @@
   #album figure.rara img{border-color:var(--ocre)}#album .falta img{filter:brightness(.55);border-color:#3d2c1f}#album .falta{color:#9aa0a5}#cierra{min-width:200px;min-height:50px;color:var(--tiza);font:22px Tiza,serif;cursor:pointer}
   @media (max-width:700px) and (min-height:501px){#albumH div{grid-template-columns:repeat(5,1fr)}#album figure{font-size:14px}}
   @media (max-height:500px){#cruce.fin #arriba{width:430px}#hallado img{width:46px;height:46px}#hallado figure{font-size:13px}#album{gap:5px}#album>.tabla{width:min(96vw,640px);padding:2px 14px 5px}#album h1{font-size:20px}#album h2{margin:0;font-size:14px}#album figure{font-size:12px}#cierra{min-height:38px;font-size:19px}}
+  @media (max-height:500px){#jefe{padding-bottom:8vh}#vidaJefe{top:calc(62px + env(safe-area-inset-top));width:min(50vw,420px);font-size:16px;padding:1px 22px 6px}.conjefe~#aviso{top:calc(104px + env(safe-area-inset-top));font-size:20px}#premio{gap:7px}#premio h1{font-size:22px}#premioC img{width:84px}#premioC button{padding:8px 8px}#verCorral{min-height:40px}}
   @media (pointer:coarse){#razas{left:auto;right:calc(18px + env(safe-area-inset-right));bottom:calc(154px + env(safe-area-inset-bottom));transform:none;display:grid;grid-template-columns:62px;gap:6px}.raza{width:62px;height:62px}.raza img{height:100%}.raza span{display:none}#razas.muchos{grid-template-columns:52px 52px}#razas.muchos .raza{width:52px;height:52px}}
   @media (pointer:coarse) and (max-height:500px){#razas{bottom:calc(20px + env(safe-area-inset-bottom));right:calc(144px + env(safe-area-inset-right));grid-template-columns:62px 62px}}
 </style>
@@ -80,16 +86,19 @@
 <body>
 <canvas id="c"></canvas>
 <div id="hud" hidden><div class="tabla"><span id="nn">Noche 1</span><div class="barra"><div id="luna"></div></div></div><div class="tabla" id="hudG">Granero<div class="barra"><div id="gran"></div></div></div><div class="tabla" id="hudS">Sacos<div class="barra"><div id="sacos"></div></div></div></div>
+<div id="vidaJefe" class="tabla" hidden><span id="vidaN"></span><div class="barra"><div id="vidaB"></div></div></div>
 <button id="pausa" class="tabla" aria-label="Pausa"><i></i><i></i></button>
 <div id="aviso" role="status"></div>
+<div id="jefe" role="status" hidden><div class="tabla"><strong id="jefeN"></strong><p id="jefeD"></p></div></div>
 <div id="razas" hidden></div>
 <button id="lanzar" hidden>LANZAR</button>
 <div id="joy"><div id="knob"></div></div>
 <div id="cruce" hidden><div id="etiquetas"></div><div id="nombre" role="status" hidden></div><div id="arriba"><div id="cartel" class="tabla"><div id="cabeza"><h1 id="titulo"></h1><p id="comida"></p></div><p id="cuenta"></p><p id="pista"></p><div id="hallado" hidden></div></div><div id="puestos"></div></div><img id="mano" alt="" hidden><div id="pie"><div id="mejoras"></div><div id="acciones"><button id="otras" class="tabla"></button><button id="deshacer" class="tabla" disabled>Deshacer</button><button id="verAlbum" class="tabla">Álbum</button><button id="sigue" class="tabla"></button></div></div></div>
 <div id="album" role="dialog" aria-label="Álbum" hidden><div class="tabla"><h1>Álbum <span id="albumN"></span></h1><div id="albumH"></div></div><button id="cierra" class="tabla">Volver</button></div>
+<div id="premio" role="dialog" aria-label="Elige una cría" hidden><div class="tabla"><h1>Elige una cría</h1></div><div id="premioC"></div><button id="verCorral" class="tabla">Ver el corral</button></div>
 <div id="menu" hidden><div class="tabla"><h1 id="menuT"></h1><p id="menuP"></p></div><div id="menuB"></div></div>
 <div id="carga">Encendiendo el farol</div>
 <script src="vendor/three.min.js"></script><script src="vendor/GLTFLoader.js"></script><script src="vendor/SkeletonUtils.js"></script>
-<script src="js/datos.js?v=10"></script><script src="js/render.js?v=10"></script><script src="js/sonido.js?v=10"></script><script src="js/modelos.js?v=10"></script><script src="js/mundo.js?v=10"></script><script src="js/efectos.js?v=10"></script><script src="js/ui.js?v=10"></script><script src="js/juego.js?v=10"></script><script src="js/cruces.js?v=10"></script><script src="js/puestos.js?v=10"></script><script src="js/cruce.js?v=10"></script><script src="js/main.js?v=10"></script>
+<script src="js/datos.js?v=11"></script><script src="js/render.js?v=11"></script><script src="js/sonido.js?v=11"></script><script src="js/modelos.js?v=11"></script><script src="js/mundo.js?v=11"></script><script src="js/efectos.js?v=11"></script><script src="js/ui.js?v=11"></script><script src="js/juego.js?v=11"></script><script src="js/cruces.js?v=11"></script><script src="js/puestos.js?v=11"></script><script src="js/jefes.js?v=11"></script><script src="js/cruce.js?v=11"></script><script src="js/main.js?v=11"></script>
 </body>
 </html>

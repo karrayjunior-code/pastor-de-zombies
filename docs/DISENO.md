@@ -154,10 +154,18 @@ Cada humano quiere algo distinto, así que siempre hay que decidir a cuál parar
 
 ### Jefes
 
-- **Noche 5, el Capataz:** llega en una camioneta y embiste. Avisa con los faros. Si choca contra un muro o un árbol, queda aturdido.
-- **Noche 10, la Coleccionista:** roba tus zombies y los usa contra ti hasta que la golpeas.
+Cada 5 noches. Entran con una presentación de 2 s (cartel con su nombre, cámara encima; un toque la salta), tienen barra de vida arriba y música propia, que se acelera en su segunda fase. Esa noche vienen menos de la mitad de humanos, no hay secuestrador y **acaba al vencer al jefe**, no por tiempo.
 
-Al superar la noche 10 ganas la partida y se abre el modo sin fin.
+- **Noche 5, el Capataz:** llega en camioneta y embiste. Antes parpadean los faros y una línea en el suelo enseña por dónde va a pasar; en el último medio segundo ya no gira. La línea es roja, y amarilla si va a chocar. Contra una cerca (la de la granja, la del corral o una construida), el silo o un árbol queda **aturdido 3 s y recibe el doble**. Si da en el granero, le hace daño. Si algo le tapa el paso, da un rodeo. A media vida baja y pelea a pie: pega en un círculo que avisa y llama a ladrones, dos cada vez.
+- **Noche 10, la Coleccionista:** no roba zombies. Saca una **copia fantasma** de uno de los de tu manada y te la lanza, con el mismo efecto, nivel y rareza que el tuyo. Un círculo morado avisa 1,7 s de dónde cae. Si la golpeas antes (lanzamiento, vara o catapulta; los mordiscos de la manada no cuentan), pierde la copia, queda aturdida y reaparece en otro sitio. A media vida saca copias más seguidas.
+- **Si no lo golpeas en 7 s, va a por el granero.** Los mordiscos de la manada no cuentan como hacerle caso.
+- **Premio del Capataz:** una cría a elegir entre 3. «Ver el corral» la aparta sin perderla y «Deshacer» devuelve la elección.
+
+Al vencer a la Coleccionista ganas la partida: foto de tu manada delante del granero, «Otra vez» o **«Seguir sin fin»**.
+
+### Modo sin fin
+
+Las noches siguen subiendo con las mismas cuentas. Hay jefe cada 5: Capataz en la 15, Coleccionista en la 20 y así, cada vez con un 90 % más de la vida inicial y avisos y pausas más cortos. Los jefes de este modo dan a elegir crías de nivel 2. La noche más alta se guarda en el navegador y sale al perder.
 
 ## Mejoras y progresión
 
@@ -229,7 +237,7 @@ No se pasa de la fase 1 hasta que lanzar zombies sea divertido por sí solo.
 1. **Prueba.** Una granja, una noche de 90 s, los 4 básicos, ladrón y pirómano, y 2 cruces (Bola y Toro).
 2. **Vuelta completa.** Hecha: amanecer, comida, corral, mejoras, catapultas, cercas, 10 noches y los enemigos cazador y bruto.
 3. **Cruces.** Hecha: las 14 razas, nacimiento, crías raras, niveles y álbum.
-4. **Jefes y progresión.** Capataz, Coleccionista, huesos y modo sin fin.
+4. **Jefes y progresión.** Hecha la primera mitad: Capataz, Coleccionista, premio, victoria, modo sin fin y récord. Falta: huesos y mejoras permanentes.
 5. **Pulido.** Estilo final, sonido, equilibrio y rendimiento en móvil.
 6. **CrazyGames.** Anuncios, inglés y español, portadas, vídeo y envío.
 

@@ -48,6 +48,13 @@ const SND = (() => {
     rara: v => { [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => { tone({ f, type: 'triangle', d: 0.7, v: 0.15 * v, en: i * 0.07 }); tone({ f: f * 2.01, d: 0.9, v: 0.05 * v, en: i * 0.07 + 0.04 }); }); tone({ f: 65, f2: 131, type: 'triangle', a: 0.3, d: 0.8, v: 0.4 * v }); noise({ type: 'highpass', f: 5000, a: 0.3, d: 0.9, v: 0.07 * v }); },
     alba: v => { [392, 494, 587, 784].forEach((f, i) => tone({ f, type: 'triangle', a: 0.05, d: 0.9, v: 0.13 * v, en: i * 0.16 })); },
     pierde: v => { [220, 185, 147, 110].forEach((f, i) => tone({ f, type: 'triangle', a: 0.05, d: 0.9, v: 0.18 * v, en: i * 0.25 })); },
+    jefe: v => { [98, 92, 65].forEach((f, i) => tone({ f, type: 'sawtooth', a: 0.05, d: 0.7, v: 0.16 * v, en: i * 0.4 })); noise({ type: 'lowpass', f: 400, f2: 60, a: 0.2, d: 1.4, v: 0.5 * v }); },
+    motor: v => { tone({ f: 48, f2: 110, type: 'sawtooth', a: 0.1, d: 0.9, v: 0.22 * v }); noise({ type: 'lowpass', f: 220, f2: 700, a: 0.1, d: 0.9, v: 0.35 * v }); },
+    claxon: v => { [311, 392].forEach(f => { tone({ f, type: 'square', d: 0.16, v: 0.06 * v }); tone({ f, type: 'square', d: 0.3, v: 0.06 * v, en: 0.24 }); }); },
+    silbato: v => { [0, 0.22].forEach(en => tone({ f: 2100, f2: 2500, type: 'triangle', a: 0.02, d: 0.16, v: 0.13 * v, en })); },
+    fantasma: v => { [330, 311, 466].forEach((f, i) => tone({ f, f2: f * 1.3, type: 'triangle', a: 0.25, d: 0.7, v: 0.1 * v, en: i * 0.12 })); },
+    esfuma: v => { noise({ type: 'highpass', f: 1200, f2: 5000, a: 0.05, d: 0.35, v: 0.2 * v }); },
+    rompe: v => { [1480, 1110, 830].forEach((f, i) => tone({ f, f2: f * 0.6, type: 'triangle', d: 0.25, v: 0.15 * v, en: i * 0.05 })); noise({ type: 'highpass', f: 3000, d: 0.2, v: 0.25 * v }); },
     grillo: v => { for (let i = 0; i < 4; i++) tone({ f: 4300, d: 0.025, v: 0.012 * v, en: i * 0.05 }); },
   };
   function play(key, k = 1) {   // los repetidos suenan más bajo y nunca más de 4 a la vez
@@ -57,6 +64,15 @@ const SND = (() => {
     FX[key](k / (1 + list.length * 0.6)); list.push(now + 0.2);
   }
   document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
-  return { init, play };
+  // Música de jefe: bombo y bajo en menor, más rápida en la segunda fase. 0 la para
+  const BAJO = [55, 55, 82.4, 55, 58.3, 55, 77.8, 73.4]; let ritmo = 0, reloj = null, paso = 0;
+  function musica(n) {
+    ritmo = n; clearTimeout(reloj); if (!n) return;
+    (function sigue() {
+      if (ctx && ctx.state === 'running' && !(typeof estado !== 'undefined' && estado === 'pausa')) { const i = paso++ % 16; if (i % 4 === 0) tone({ f: 95, f2: 32, d: 0.22, v: 0.4 }); if (i % 2 === 0) tone({ f: BAJO[i / 2], type: 'sawtooth', a: 0.02, d: 0.2, v: 0.1 }); else noise({ type: 'highpass', f: 6000, d: 0.04, v: 0.05 }); if (i === 8 || i === 14) tone({ f: [220, 207.7][paso % 32 > 16 ? 1 : 0], type: 'triangle', a: 0.1, d: 0.6, v: 0.07 }); }
+      reloj = setTimeout(sigue, ritmo > 1 ? 135 : 175);
+    })();
+  }
+  return { init, play, musica };
 })();
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, SND.init);

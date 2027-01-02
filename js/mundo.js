@@ -1,6 +1,7 @@
 // La granja: suelo, granero, silo, corral, cercas con huecos, maíz, árboles y niebla baja.
 const LIM = 17.4, CERCA = 18, CORRAL = { x: -10, z: 5, r: 3.6 }, GRAN = { x: 1, z: -10, r: 5.1 };
-const OBST = [{ x: GRAN.x, z: GRAN.z, r: GRAN.r }, { x: 8.6, z: -12.6, r: 2.2 }, { x: CORRAL.x, z: CORRAL.z, r: CORRAL.r + 0.6 }, { x: 8.5, z: 8.5, r: 0.9 }, { x: 10, z: 9.6, r: 0.9 }];
+// q: qué le pasa a la camioneta del Capataz al chocar; sin nada, queda aturdida
+const OBST = [{ x: GRAN.x, z: GRAN.z, r: GRAN.r, q: 'granero' }, { x: 8.6, z: -12.6, r: 2.2 }, { x: CORRAL.x, z: CORRAL.z, r: CORRAL.r + 0.6 }, { x: 8.5, z: 8.5, r: 0.9, q: 'frena' }, { x: 10, z: 9.6, r: 0.9, q: 'frena' }];
 const HUECOS = [];   // por aquí entran y salen los humanos
 for (const s of [-1, 1]) for (const k of [-9, 9]) HUECOS.push({ x: k, z: s * CERCA, nx: 0, nz: s }, { x: s * CERCA, z: k, nx: s, nz: 0 });
 const nieblas = [];

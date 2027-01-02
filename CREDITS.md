@@ -21,9 +21,12 @@ Autor de todos: **Quaternius** (https://quaternius.com). Licencia: **CC0 1.0** (
 | vela (Mecha) | Candle | [Modular Dungeons Pack](https://quaternius.com/packs/modulardungeon.html) |
 | hombreras (nivel 2 y 3) | ShoulderPads | [Animated Knight Pack](https://quaternius.com/packs/knightcharacter.html) |
 | bandera (nivel 3) | Flag | [Modular Platformer Pack](https://quaternius.com/packs/modularplatformer.html) |
+| camioneta (Capataz) | Vehicle_Pickup_Armored | Zombie Apocalypse Kit |
+| capataz | Farmer | [Ultimate Modular Men Pack](https://quaternius.com/packs/ultimatemodularcharacters.html) |
+| coleccionista | Witch | [Ultimate Modular Women Pack](https://quaternius.com/packs/ultimatemodularwomen.html) |
 | tubo (Géiser) | Pipe_End | [Platformer Game Kit](https://quaternius.com/packs/ultimateplatformer.html) |
 
-Los paquetes Zombie Apocalypse Kit y Farm Buildings se bajaron del Google Drive del autor; el resto, de la copia en GLB de https://github.com/trebeljahr/quaternius-showcase. Se aligeraron con `tools/preparar-modelos.mjs`.
+Los paquetes Zombie Apocalypse Kit y Farm Buildings se bajaron del Google Drive del autor; el resto, de la copia en GLB de https://github.com/trebeljahr/quaternius-showcase. El Capataz y la Coleccionista llevan las animaciones de Characters_Matt, pasadas a su esqueleto. Se aligeraron con `tools/preparar-modelos.mjs`.
 La vara, el collar y el cencerro son piezas simples hechas por código.
 
 ## Tipografía

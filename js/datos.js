@@ -28,6 +28,9 @@ const MEJORAS = {
   vida: { nombre: 'Manada más dura', base: 10, sube: 1.4, valor: 0.25, dice: () => '25 % más de vida', hay: () => true },
   vara: { nombre: 'Vara más fuerte', base: 10, sube: 1.4, valor: 0.4, dice: () => '40 % más de daño', hay: () => true },
 };
+// Jefes: cada 5 noches, el Capataz y la Coleccionista por turnos. Esa noche vienen menos humanos y acaba al vencerlo
+// ignora: segundos sin pegarle antes de que vaya a por el granero; aturdido: por cuánto se multiplica lo que recibe el Capataz; copia: daño de los fantasmas a tu manada respecto a los tuyos
+const JEFES = { cada: 5, presenta: 2, vivos: 0.45, pausa: 1.9, ignora: 7, aturdido: 2, copia: 0.5 };
 // Zonas a donde van los humanos. r: radio de la cerca, cat: dónde está la catapulta
 const ZONAS = [{ nombre: 'Sacos', x: SACOS.x, z: SACOS.z, r: 3.4, cat: [SACOS.x + 1.3, SACOS.z + 0.9] }, { nombre: 'Granero', x: 1, z: -10, r: 7.3, cat: [3.8, -4.4] }, { nombre: 'Corral', x: -10, z: 5, r: 5.8, cat: [-6, 7.4] }];
 const PUESTOS = {
@@ -123,5 +126,9 @@ const HUMANOS = {
   cazador: { modelo: 'cazador', rompe: 7, vida: 36, comida: 3, vel: 3.4, alcance: 11, apunta: 1.7, fija: 0.5, cada: 3.5, ancho: 0.6, dano: 22, escala: 1.08, tinte: 0xd8a890, luz: 0xff2a20, anda: 'Run_Gun' },
   // para: parte del golpe que atraviesa el escudo; quema: vida del granero por segundo
   bruto: { modelo: 'bruto', vida: 85, comida: 5, golpe: 18, rompe: 45, vel: 2.5, para: 0.12, quema: 1.7, escala: 1.5, tinte: 0xb8b4ac, luz: 0xffd640 },
+  // Jefes. refuerza: vida de más por cada jefe del modo sin fin; avisa y fija: segundos de aviso y el último tramo, en el que ya no gira; descansa y cada: pausa entre ataques; granero: daño al granero
+  capataz: { jefe: true, modelo: 'capataz', nombre: 'El Capataz', dice: 'Viene a por la granja con su camioneta', truco: 'Haz que choque contra una cerca, el silo o un árbol', vida: 2400, refuerza: 0.9, comida: 50, cuerpo: 1.1, escala: 1.5, tinte: 0xffe8d0, brillo: 0x1a1208, luz: 0xffc060, rompe: 60, vel: 19, largo: 16, avisa: 1.4, fija: 0.45, descansa: 1.3, aturde: 3.2, golpe: 32, granero: 9,
+    pie: { vel: 3.9, radio: 2.3, avisa: 0.75, descansa: 0.9, golpe: 24, granero: 5 }, llama: { cada: 9, n: 2, max: 4 } },
+  coleccionista: { jefe: true, modelo: 'coleccionista', nombre: 'La Coleccionista', dice: 'Copia a tus zombies y te los lanza', truco: 'Golpéala cuando saque una copia y la perderá', vida: 5200, refuerza: 0.9, comida: 80, cuerpo: 0.2, escala: 1.3, tinte: 0xffffff, brillo: 0x1c0c34, luz: 0xb06aff, rompe: 30, avisa: 1.7, fija: 0.45, cada: 1.9, cadaFuria: 1.1, aturde: 1.3, granero: 8 },
   piromano: { modelo: 'piromano', rompe: 11, vida: 38, comida: 2, golpe: 10, vel: 3.1, luz: 0xff7a24 },
 };

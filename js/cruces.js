@@ -13,7 +13,7 @@ function mueveGotas(dt) {
 }
 const quitaGotas = () => { gotas.length = 0; };
 // Los que están a tiro, del más cercano al más lejano
-const cercanos = (o, r) => humanos.filter(h => vivo(h) && dist(h, o) < r).sort((a, b) => dist(a, o) - dist(b, o));
+const cercanos = (o, r) => rivales(o).filter(h => vivo(h) && dist(h, o) < r).sort((a, b) => dist(a, o) - dist(b, o));
 
 // Pelea en la manada. h: a quién ataca
 function ataca(z, h) {
@@ -36,11 +36,11 @@ function arde(h, dt) {
 
 // Lo que hacen al caer las que no corren sin más. Devuelve true si ya se ha ocupado de todo
 function efectoCria(z, dt) {
-  const R = z.R, Q = dueno(z), k = z.p ? fz(z) : 1;
+  const R = z.R, Q = dueno(z), k = fz(z);
   if (R.efecto === 'riega') {   // Manantial y Géiser: quietos, sueltan gotas alrededor
     while (z.dadas < R.gotas && z.t > (z.dadas + 0.5) / R.gotas * R.dura) {
       const i = z.dadas++, b = cercanos(z, R.lejos + 1.5), g = { n: R.gota * k, r: R.area, emp: 4, fuego: R.estalla };
-      if (b.length && (R.estalla ? i % 3 < 2 : i % 2)) { const h = b[i % b.length]; gota(z.x, z.z, h.x + h.vx * 0.55, h.z + h.vz * 0.55, g, Q, 0.55, R.estalla ? 5 : 2.6); }
+      if (b.length && (R.estalla ? i % 3 < 2 : i % 2)) { const h = b[i % b.length]; gota(z.x, z.z, h.x + (h.vx || 0) * 0.55, h.z + (h.vz || 0) * 0.55, g, Q, 0.55, R.estalla ? 5 : 2.6); }
       else { const a = i * 2.4, r = 1.4 + (i % 4) / 3 * (R.lejos - 1.4); gota(z.x, z.z, z.x + Math.sin(a) * r, z.z + Math.cos(a) * r, g, Q, 0.55, R.estalla ? 5 : 2.6); }
       if (i % 2) SND.play('escupe', 0.7);
     }
@@ -56,11 +56,11 @@ function efectoCria(z, dt) {
   }
   if (R.efecto === 'jauria') {   // cada una corre a por el suyo
     z.trio.forEach((c, j) => {
-      let b = null, bd = 9; for (const h of humanos) if (vivo(h) && !z.dados.has(h) && !z.trio.some(o => o !== c && o.h === h)) { const d = dist(h, c); if (d < bd) { bd = d; b = h; } } c.h = b;
+      let b = null, bd = 9; for (const h of rivales(z)) if (vivo(h) && !z.dados.has(h) && !z.trio.some(o => o !== c && o.h === h)) { const d = dist(h, c); if (d < bd) { bd = d; b = h; } } c.h = b;
       if (b) { const a = Math.atan2(b.x - c.x, b.z - c.z); let g = a - c.ry; g = Math.atan2(Math.sin(g), Math.cos(g)); c.ry += clamp(g, -9 * dt, 9 * dt); }
       c.x += Math.sin(c.ry) * R.velCorre * dt; c.z += Math.cos(c.ry) * R.velCorre * dt; choca(c, 0.4); c.x = clamp(c.x, -LIM, LIM); c.z = clamp(c.z, -LIM, LIM); sombra(c.x, c.z, 0.35);
       if (Math.random() < 0.4) polvo(c.x, c.z, 1, { vel: 1.5, s: 0.2 });
-      for (const h of humanos) if (vivo(h) && !z.dados.has(h) && dist(h, c) < 1.4) { z.dados.add(h); c.h = null; dana(h, R.golpe * (z.p ? k : fuerza()), Math.sin(c.ry), Math.cos(c.ry), R.empuje, Q); SND.play('muerde'); if (!z.p) golpeSeco(0.3); }
+      for (const h of rivales(z)) if (vivo(h) && !z.dados.has(h) && dist(h, c) < 1.4 + cuerpo(h)) { z.dados.add(h); c.h = null; dana(h, R.golpe * pega(z), Math.sin(c.ry), Math.cos(c.ry), R.empuje, Q); SND.play('muerde'); if (!z.p) golpeSeco(0.3); }
     });
     z.x = z.trio[0].x; z.z = z.trio[0].z; z.ry = z.trio[0].ry; if (z.t > R.dura) { z.st = libre(z); } return true;
   }
