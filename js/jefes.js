@@ -6,7 +6,7 @@ const cuerpo = h => h.H && h.H.cuerpo || 0;   // lo que abulta de más
 // A quién puede pegar un jefe o una copia fantasma: el pastor y los zombies que lleva
 const mios = () => [...(P.caido > 0 || P.inm > 0 ? [] : [P]), ...manada.filter(z => z.st === 'manada')];
 const rivales = z => z.mala ? mios() : humanos;
-function derriba() { if (P.caido > 0 || P.inm > 0) return; P.caido = PASTOR.caido; P.inm = PASTOR.caido + PASTOR.inmune; caidas++; hideJoy(); anima(P.u, 'Death', 1.3, true); temblor = 0.2; polvo(P.x, P.z, 12); SND.play('pierde', 0.5); aviso('Te han derribado. Te levantas enseguida', PASTOR.caido - 0.3); }
+function derriba() { if (inmortal || P.caido > 0 || P.inm > 0) return; P.caido = PASTOR.caido; P.inm = PASTOR.caido + PASTOR.inmune; caidas++; hideJoy(); anima(P.u, 'Death', 1.3, true); temblor = 0.2; polvo(P.x, P.z, 12); SND.play('pierde', 0.5); aviso('Te han derribado. Te levantas enseguida', PASTOR.caido - 0.3); }
 function danaMio(o, n) { if (o === P) derriba(); else hiere(o, n); }
 const enMios = (x, z, r, n) => { for (const o of mios()) if (Math.hypot(o.x - x, o.z - z) < r + 0.3) danaMio(o, n); };
 
@@ -23,7 +23,7 @@ function creaCamioneta() {
 }
 function saleJefe(tipo) {
   const lejos = HUECOS.filter(g => dist(g, P) > 14 && dist(g, GRAN) > 11), h = jefe = sale(tipo, lejos[Math.floor(Math.random() * lejos.length)]), k = refuerzo(nNoche), J = h.H;
-  h.vida = h.max = J.vida * (1 + J.refuerza * k); h.prisa = 1 + 0.12 * k; h.st = 'entra'; h.t = 0; h.ign = 0; h.fase = 1; h.u.cam = h.u.cam || (tipo === 'capataz' ? creaCamioneta() : null);
+  h.vida = h.max = J.vida * (1 + J.refuerza * k); h.prisa = 1 + 0.12 * k; h.st = 'entra'; h.t = 0; h.ign = 0; h.fase = 1; h.pri = tipo === 'capataz' && !capatazVisto ? J.primera : { avisa: 1, pausa: 1 }; h.u.cam = h.u.cam || (tipo === 'capataz' ? creaCamioneta() : null);
   h.x = h.g.x + h.g.nx * 3; h.z = h.g.z + h.g.nz * 3; h.ry = Math.atan2(-h.g.nx, -h.g.nz); h.u.m.visible = true; h.llama = J.llama && J.llama.cada * 0.4;
   if (tipo === 'capataz') { h.u.m.visible = false; scene.add(h.u.cam.g); h.u.cam.g.rotation.set(0, 0, 0); } else anima(h.u, 'Walk');
   presenta = JEFES.presenta; $('jefeN').textContent = $('vidaN').textContent = J.nombre; $('jefeD').textContent = J.dice; $('jefe').hidden = false; $('hud').classList.add('conjefe'); aviso(''); SND.play('jefe'); SND.musica(1); CAM.modo = 'jefe';
@@ -41,7 +41,7 @@ function golpeJefe(h, n, quien) {
   return h.tipo === 'capataz' && h.fase === 1 ? Math.min(n, Math.max(0, h.vida - h.max * 0.49)) : n;   // la camioneta aguanta hasta la mitad: la segunda fase siempre se ve
 }
 function venceJefe(h) {
-  finJefe = 2.2; h.fin = 2.2; quitaAvisos(h); for (const o of humanos) if (o !== h) o.tumba = 9; for (const z of copias) { polvo(z.x, z.z, 12, { color: 0x9a8aff }); quita(z); } copias = [];
+  jefesV.push(h.tipo);  finJefe = 2.2; h.fin = 2.2; quitaAvisos(h); for (const o of humanos) if (o !== h) o.tumba = 9; for (const z of copias) { polvo(z.x, z.z, 12, { color: 0x9a8aff }); quita(z); } copias = [];
   for (const r of [3, 7, 12]) onda(h.x, h.z, r, 0xffd890); golpeSeco(2); SND.musica(0); SND.play('alba'); $('vidaJefe').hidden = true; aviso(`${h.H.nombre} ha caído`, 2.2);
 }
 const quitaAvisos = h => { peligro.visible = geoLinea.visible = false; h.copia = null; };
@@ -72,11 +72,11 @@ const CLAROS = [[1, 3], [-4, -1], [6, 1], [13, 3], [12, -3], [-14, -3], [-2, 12]
 function tapado(x, z, ob) { const l = dist(ob, { x, z }), dx = (ob.x - x) / l, dz = (ob.z - z) / l; for (let s = 0; s < l - 2.5; s += 0.5) { const t = tope(x + dx * s, z + dz * s, dx, dz); if (t) return t.b && t.b === ob || t.q === 'granero' && ob === GRAN || t.p ? false : s < 5; } return false; }
 function busca(h, ob) { let b = null, bd = 99; for (const [x, z] of CLAROS) { const d = dist(h, { x, z }); if (d > 2 && d < bd && dist(ob, { x, z }) < h.H.largo + 4 && !tapado(x, z, ob)) { bd = d; b = { x, z }; } } return b; }
 function conduce(h, dt) {
-  const J = h.H, c = h.u.cam, avisando = h.st === 'apunta', ob = ignorado(h) ? GRAN : P; let gas = 0;
+  const J = h.H, pausa = J.descansa * h.pri.pausa / h.prisa, c = h.u.cam, avisando = h.st === 'apunta', ob = ignorado(h) ? GRAN : P; let gas = 0;
   if (h.vida <= h.max * 0.5) return saltaDeLaCamioneta(h);
   if (h.st === 'entra') { gas = 7; h.x -= h.g.nx * gas * dt; h.z -= h.g.nz * gas * dt; if (Math.max(Math.abs(h.x), Math.abs(h.z)) < LIM - 3) { h.dentro = true; estadoJefe(h, 'frena'); } }
   else if (avisando) {   // los faros parpadean y una línea enseña por dónde va a pasar; al final ya no gira
-    const dura = J.avisa / h.prisa, fija = dura - h.t < J.fija; if (!fija) gira(h, ob.x - h.x, ob.z - h.z, dt, 5); trayecto(h);
+    const dura = J.avisa * h.pri.avisa / h.prisa, fija = dura - h.t < J.fija; if (!fija) gira(h, ob.x - h.x, ob.z - h.z, dt, 5); trayecto(h);
     Object.assign(geoLinea, { visible: true }); geoLinea.position.set(h.x, 0.05, h.z); geoLinea.rotation.y = h.ry; geoLinea.scale.set(2.5, 1, h.largo + 2); geoLinea.material.color.setHex(h.tope && h.tope.q === 'aturde' ? 0xffc040 : 0xff3a20); geoLinea.material.opacity = fija ? 0.65 : 0.3 + 0.12 * Math.sin(reloj * 20);
     h.x -= Math.sin(h.ry) * 0.5 * dt; h.z -= Math.cos(h.ry) * 0.5 * dt; if (Math.random() < 0.4) polvo(h.x - Math.sin(h.ry) * 2.4, h.z - Math.cos(h.ry) * 2.4, 2, { vel: 2.5, s: 0.3 });
     if (h.t >= dura) { estadoJefe(h, 'embiste'); h.hecho = 0; h.dados = new Set(); geoLinea.visible = false; SND.play('motor', 1.2); }
@@ -86,13 +86,13 @@ function conduce(h, dt) {
     if (h.hecho >= h.largo - 0.01) choque(h, dx, dz);
   } else if (h.st === 'aturdida') { if (Math.random() < 0.5) polvo(h.x + Math.sin(h.ry) * 2, h.z + Math.cos(h.ry) * 2, 1, { color: 0x9a9a9a, vel: 0.6, sube: 4, s: 0.4, y: 1.2, g: -1 }); if (h.aturde <= 0) { h.x -= Math.sin(h.ry) * 1.2; h.z -= Math.cos(h.ry) * 1.2; estadoJefe(h, 'frena'); } }
   else if (h.st === 'maniobra') { gas = 8; const c = h.claro, d = dist(h, c); gira(h, c.x - h.x, c.z - h.z, dt, 6); h.x += Math.sin(h.ry) * gas * dt; h.z += Math.cos(h.ry) * gas * dt; choca(h, 1.5); if (d < 1.2 || h.t > 3) estadoJefe(h, 'frena'); }
-  else { gira(h, ob.x - h.x, ob.z - h.z, dt, 2.2); if (h.t > J.descansa / h.prisa * 0.5 && !h.rodeo && tapado(h.x, h.z, ob) && (h.claro = busca(h, ob))) { h.rodeo = 1; estadoJefe(h, 'maniobra'); } else if (h.t > J.descansa / h.prisa) { h.rodeo = 0; estadoJefe(h, 'apunta'); SND.play('motor'); SND.play('claxon'); } }   // entre una embestida y otra
+  else { gira(h, ob.x - h.x, ob.z - h.z, dt, 2.2); if (h.t > pausa * 0.5 && !h.rodeo && tapado(h.x, h.z, ob) && (h.claro = busca(h, ob))) { h.rodeo = 1; estadoJefe(h, 'maniobra'); } else if (h.t > pausa) { h.rodeo = 0; estadoJefe(h, 'apunta'); SND.play('motor'); SND.play('claxon'); } }   // entre una embestida y otra
   c.g.position.set(h.x, 0, h.z); c.g.rotation.set(0, h.ry, h.st === 'aturdida' ? Math.sin(reloj * 30) * 0.02 : 0); for (const r of c.ruedas) r.rotation.x += gas * dt * 2;
   const br = avisando ? 1 + 0.7 * Math.sign(Math.sin(reloj * 26)) : h.st === 'aturdida' ? 0.15 : 1; c.luces.forEach((l, i) => { if (i < 2) l.scale.setScalar(2.4 * br); else l.material.opacity = 0.4 * br; }); c.mat.emissive.setHex(h.flash > 0 ? 0x3a3a3a : h.aturde > 0 ? 0x1c1200 : 0);
 }
 function choque(h, dx, dz) {
   const t = h.tope; estadoJefe(h, 'frena'); if (!t || t.q === 'frena') return; golpeSeco(1.6); SND.play('explota', 0.7); polvo(h.x + dx * 2, h.z + dz * 2, 26, { vel: 8, sube: 5 }); onda(h.x + dx * 2, h.z + dz * 2, 3);
-  if (t.q === 'granero') { granero -= h.H.granero; h.x -= dx * 1.5; h.z -= dz * 1.5; h.ign = Math.min(h.ign, JEFES.ignora + 0.1); aviso('La camioneta ha embestido el granero', 2); return; }
+  if (t.q === 'granero') { danaGranero(h.H.granero); h.x -= dx * 1.5; h.z -= dz * 1.5; h.ign = Math.min(h.ign, JEFES.ignora + 0.1); aviso('La camioneta ha embestido el granero', 2); return; }
   if (t.p) golpeaCerca(t.p, t.k, h.H.rompe); estadoJefe(h, 'aturdida'); h.aturde = h.H.aturde; aviso('Aturdido. Ahora recibe el doble', 2); SND.play('escudo');
 }
 function saltaDeLaCamioneta(h) {   // la camioneta se queda echando humo y estorba
@@ -104,7 +104,7 @@ function aPie(h, dt) {
   h.llama -= dt;
   if (h.st === 'llama') { if (h.t > 0.9) estadoJefe(h, 'anda'); return; }
   if (h.st === 'pega') {   // levanta el brazo: el círculo del suelo avisa
-    const q = h.t / A.avisa; avisa(h.px, h.pz, A.radio, q); if (q < 1) return; peligro.visible = false; enMios(h.px, h.pz, A.radio, A.golpe); onda(h.px, h.pz, A.radio, 0xff8a50); polvo(h.px, h.pz, 16, { vel: 6 }); SND.play('cae', 0.9); golpeSeco(0.6); if (ig) granero -= A.granero; estadoJefe(h, 'recupera'); return;
+    const q = h.t / A.avisa; avisa(h.px, h.pz, A.radio, q); if (q < 1) return; peligro.visible = false; enMios(h.px, h.pz, A.radio, A.golpe); onda(h.px, h.pz, A.radio, 0xff8a50); polvo(h.px, h.pz, 16, { vel: 6 }); SND.play('cae', 0.9); golpeSeco(0.6); if (ig) danaGranero(A.granero); estadoJefe(h, 'recupera'); return;
   }
   if (h.st === 'recupera') { if (h.t > A.descansa / h.prisa) estadoJefe(h, 'anda'); else if (h.t > 0.4) anima(h.u, 'Idle'); return; }
   if (h.llama <= 0) { h.llama = J.llama.cada / h.prisa; estadoJefe(h, 'llama'); anima(h.u, 'Slash', 0.8, true); SND.play('silbato'); aviso('El Capataz llama a sus ladrones', 2); for (let i = 0; i < J.llama.n && humanos.filter(o => o.tipo === 'ladron').length < J.llama.max; i++) sale('ladron'); return; }
@@ -157,7 +157,7 @@ function colecciona(h, dt) {
 function mueveCopias(dt) {
   for (const z of [...copias]) {
     if (z.st === 'flota') continue; const volaba = z.st === 'vuelo'; if (z.st === 'vuelo' || z.st === 'efecto') mueveZombie(z, 0, dt);
-    if (volaba && z.st !== 'vuelo' && z.granja) { granero -= jefe ? jefe.H.granero : 0; z.st = 'fuera'; aviso('Ha golpeado el granero', 1.6); }
+    if (volaba && z.st !== 'vuelo' && z.granja) { if (jefe) danaGranero(jefe.H.granero); z.st = 'fuera'; aviso('Ha golpeado el granero', 1.6); }
     if (z.st !== 'vuelo' && z.st !== 'efecto') { polvo(z.x, z.z, 14, { color: 0x9a8aff, vel: 3, sube: 4 }); quita(z); copias.splice(copias.indexOf(z), 1); }
   }
   // sus charcos frenan al pastor y gastan a la manada

@@ -1,7 +1,7 @@
 // Defensas: cada zona (sacos, granero, corral) admite una catapulta y una cerca, cada una con su zombie. El de dentro no va en la manada.
 let puestos = [], tablas = [];   // tablas: todos los tramos de cerca, en un solo InstancedMesh por material
 const enPie = p => p.hecha && p.en;
-const precioPuesto = t => Math.round(PUESTOS[t].base * PUESTOS.sube ** puestos.filter(p => p.hecha).length);
+const precioPuesto = t => Math.round(PUESTOS[t].base * PUESTOS.sube ** puestos.filter(p => p.hecha).length * (1 - nv('defensas')));
 const diceDe = (p, z) => p.tipo === 'cerca' ? PUESTOS.cerca.razas[z.raza].dice : 'se lanza solo y vuelve';
 function creaPuestos() {
   let base = 0;
@@ -33,7 +33,7 @@ function ponPuestos() {
   for (const p of puestos) {
     p.cd = rand(0.5, 2); p.cq = p.tiro = 0;
     if (p.tipo === 'catapulta') p.g.visible = p.hecha;
-    else { p.vida = PUESTOS.cerca.vida * (p.en ? p.en.R.E.vida : 1) * (1 + MEJORAS.vida.valor * (mej.vida || 0)); p.tr.forEach((t, k) => { t.v = t.max = p.vida; t.tem = 0; pintaTramo(p, k); }); }
+    else { p.vida = PUESTOS.cerca.vida * (p.en ? p.en.R.E.vida : 1) * dureza(); p.tr.forEach((t, k) => { t.v = t.max = p.vida; t.tem = 0; pintaTramo(p, k); }); }
     if (p.en) montaZombie(p);
   }
 }

@@ -11,8 +11,10 @@ const { chromium } = require('playwright'), N = +process.argv[2] || 40, MODO = p
 const PERFILES = {
   novato: { decide: 1.1, lanza: 1.7, distrae: 0.4, acierta: 0.35, cruza: 0.5, esquiva: 0.25, construye: 0.45, cabeza: 0 },
   normal: { decide: 0.7, lanza: 1.05, distrae: 0.22, acierta: 0.6, cruza: 0.8, esquiva: 0.55, construye: 0.75, cabeza: 0.3 },
-  experto: { decide: 0.25, lanza: 0.4, distrae: 0.02, acierta: 0.97, cruza: 1, esquiva: 0.95, construye: 1, cabeza: 0.9 },
+  experto: { decide: 0.25, lanza: 0.4, distrae: 0.02, acierta: 0.97, cruza: 1, esquiva: 0.95, construye: 1, cabeza: 0.9, veterano: true },
 };
+// el normal con la mitad del progreso entre partidas (niveles del Cobertizo y filas del álbum) y con todo
+PERFILES.mitad = { ...PERFILES.normal, progreso: 1, veterano: true }; PERFILES.todo = { ...PERFILES.normal, progreso: 2, veterano: true };
 function juega([J, n, ini]) {   // se ejecuta en la página, sin dibujar ni animar
   requestAnimationFrame = () => 0; THREE.AnimationMixer.prototype.update = () => {}; tactil = true; Q = { part: 0, niebla: 0 }; pintaBotones = pintaAlba = etiquetas = aviso = proporciones = mueveNiebla = ponGrupo = () => {}; const dt = 1 / 30, out = [], mezcla = a => a.sort(() => Math.random() - 0.5);
   const juegaNoche = () => {
@@ -44,13 +46,14 @@ function juega([J, n, ini]) {   // se ejecuta en la página, sin dibujar ni anim
     else { ponManada([...BASICOS, ...BASICOS]); corral.slice(6).forEach(z => { z.va = false; }); for (const i of ini.banco) { const z = nuevoZombie(ini.con || BASICOS[Math.floor(Math.random() * 4)], 0, 0); corral.push(z); comida = 999; construye(i); asigna(puestos[i], z); } for (const z of dentro()) z.va = dentro().indexOf(z) < 6; }
     granero = 1e4; empiezaNoche(); const a = repartido.puesto; juegaNoche(); out.push({ granero: (1e4 - granero) * 0.35, sacos: 2 * sacos.filter(s => s.st === 'perdido').length, corral: perdida, dano: repartido.puesto - a });
   } else for (let g = 0; g < n; g++) {
+    retosHechos = Object.keys(RETOS); capatazVisto = !!J.veterano; vistos = J.progreso > 1 ? [...HUECOS_ALBUM] : [...BASICOS, ...(J.progreso ? [...razasFila(0), ...razasFila(1)] : [])]; Object.keys(COBERTIZO).forEach((k, i) => { const m = COBERTIZO[k].max / 2; cobertizo[k] = [0, i % 2 ? Math.ceil(m) : Math.floor(m), 2 * m][J.progreso || 0]; });
     partidaNueva(); const gr = [], cm = [], so = [], rep = [], temas = [], dj = []; let caidas0 = caidas, gano = false;
     if (ini.mejora) mej[ini.mejora] = 2; if (ini.raza) { ponManada([ini.raza, ini.raza, ini.raza, ini.raza]); empiezaNoche(); }
     while (estado !== 'fin') {
       const antes = { ...repartido }; temas.push(tema.dice || 'normal'); juegaNoche(); if (jefeDe(nNoche) && nNoche <= 10) dj.push([nNoche, tNoche, granero > 0]); if (estado === 'fin' && granero > 0) { gano = true; if (nNoche < 30) sinFin(); }
       gr.push(Math.round(granero)); so.push(comida); cm.push(ganada + 2 * sacos.filter(s => s.st !== 'perdido').length); rep.push(Object.fromEntries(Object.keys(repartido).map(k => [k, repartido[k] - antes[k]]))); if (estado !== 'cruce') break;
       if (ini.raza) { const s = corral.pop(); quita(s); const z = nuevoZombie(ini.raza, 0, 0); z.va = false; corral.push(z); rellena(); }
-      if (premio) { eligePremio(0); muestraNombre(null); } for (const z of corral) z.llega = 0; if (nNoche >= 30) break;
+      if (premio) { eligePremio(Math.floor(Math.random() * premio.length)); muestraNombre(null); } for (const z of corral) z.llega = 0; if (nNoche >= 30) break;
       if (!ini.raza) for (const a of dentro()) { const b = dentro().find(b => b !== a && resulta(a, b)); if (b && Math.random() < J.cruza * (dentro().length > plazas() ? 1 : 0.25)) { cruza(a, b); for (let i = 0; i < 60; i++) mundoTick(dt); break; } }
       if (granero < 70) ofertas.forEach((o, i) => o.k === 'granero' && compra(i));
       const bien = Math.random() < J.cabeza, vale = q => q === 'pon' ? 2 : { granero: granero < 75 ? 0 : 6, plaza: 1, golpe: 1.5, recarga: 3, vida: 4, vara: 5 }[ofertas[q]?.k] ?? 9;

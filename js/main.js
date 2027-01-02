@@ -23,11 +23,11 @@ function encuadra() {
   CAM.enc = { d, x: (m[0] + m[1] - x0 - x1) / 2, y: (m[2] + m[3] - y0 - y1) / 2 };
 }
 addEventListener('resize', () => { CAM.falta = true; });
-let antes = 0;
+let antes = 0, velocidad = 1;   // velocidad: pasos por fotograma; la cambia el panel de pruebas
 function bucle(t) {
   requestAnimationFrame(bucle); const raw = (t - antes) / 1000; antes = t; perfTick(raw); const dt = Math.min(raw, 0.05); if (dt <= 0) return;
   if (estado === 'noche' && !tactil) apuntaRaton();
-  freno = Math.max(0, freno - dt); if (estado !== 'pausa') mundoTick(freno > 0 ? dt * 0.08 : dt);   // pausa mínima al impactar: da peso al golpe
+  freno = Math.max(0, freno - dt); if (estado !== 'pausa') for (let i = 0; i < velocidad; i++) mundoTick(freno > 0 ? dt * 0.08 : dt);   // pausa mínima al impactar: da peso al golpe
   if (estado === 'noche') {
     calculaMira(); const z = manada[elegida], ok = manada.some(lista);
     if (presenta > 0) arco.visible = marca.visible = false; else pintaArco(P.x, P.z, apunta.x, apunta.z, z ? z.R.radio : 2, ok); elegido.visible = !!z && z.st === 'manada'; if (z) { elegido.position.set(z.x, 0.07, z.z); elegido.scale.setScalar(0.85); }

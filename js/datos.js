@@ -28,6 +28,35 @@ const MEJORAS = {
   vida: { nombre: 'Manada más dura', base: 10, sube: 1.4, valor: 0.25, dice: () => '25 % más de vida', hay: () => true },
   vara: { nombre: 'Vara más fuerte', base: 10, sube: 1.4, valor: 0.4, dice: () => '40 % más de daño', hay: () => true },
 };
+// ---------- Entre partidas ----------
+// Huesos al acabar: base + noche por cada noche alcanzada + jefe por cada uno vencido + raza por hueco nuevo del álbum. La primera derrota da para lo más barato
+const HUESOS = { base: 8, noche: 4, jefe: 15, raza: 4 };
+// Cobertizo. Precio: base * sube^nivel; valor: lo que suma cada nivel; dice: el efecto con esa suma
+const COBERTIZO = {
+  zombie: { nombre: 'Más manada', base: 50, sube: 2.2, max: 2, valor: 1, dice: n => `Empiezas con ${n} ${n > 1 ? 'zombies' : 'zombie'} más` },
+  salvaje: { nombre: 'Elegir salvaje', base: 12, sube: 1.8, max: 3, valor: 1, dice: n => n > 1 ? `Eliges los ${n} primeros salvajes` : 'Eliges el primer salvaje' },
+  granero: { nombre: 'Granero robusto', base: 14, sube: 1.6, max: 5, valor: 0.1, dice: n => `Aguanta un ${Math.round(n * 100)} % más` },
+  comida: { nombre: 'Despensa', base: 12, sube: 1.7, max: 3, valor: 8, dice: n => `Empiezas con ${n} de comida` },
+  rara: { nombre: 'Sangre rara', base: 25, sube: 1.7, max: 3, valor: 0.03, dice: n => `${Math.round((RARA.prob + n) * 100)} % de cría rara en cada cruce` },
+  golpe: { nombre: 'Buen brazo', base: 18, sube: 1.6, max: 5, valor: 0.05, dice: n => `Lanzar hace un ${Math.round(n * 100)} % más de daño` },
+  vida: { nombre: 'Piel curtida', base: 15, sube: 1.6, max: 5, valor: 0.1, dice: n => `La manada aguanta un ${Math.round(n * 100)} % más` },
+  defensas: { nombre: 'Buena madera', base: 20, sube: 1.6, max: 3, valor: 0.08, dice: n => `Defensas un ${Math.round(n * 100)} % más baratas` },
+};
+// Premio por completar cada fila de cinco del álbum, en su orden: crías, crías, raras, raras
+const FILAS = [{ dice: 'Recargas un 6 % antes', valor: 0.94 }, { dice: 'Cada saco da 1 comida más', valor: 1 }, { dice: 'Una plaza más en la manada', valor: 1 }, { dice: 'La manada muerde un 20 % más', valor: 1.2 }];
+// Retos, en el orden en que salen: 3 a la vez. suma: cuenta entre partidas; v: cuánto se lleva en esta
+const RETOS = {
+  lanza: { dice: 'Lanza 50 zombies', n: 50, huesos: 10, suma: 'lanzados' },
+  cruces: { dice: 'Haz 3 cruces en una partida', n: 3, huesos: 12, v: () => nCruce },
+  noche: { dice: 'Llega a la noche 4', n: 4, huesos: 12, v: () => nNoche },
+  sacos: { dice: 'Salva los 6 sacos en la noche 3', n: 1, huesos: 12, v: cierre => cierre && nNoche === 3 && sacos.every(s => s.st !== 'perdido') },
+  defensas: { dice: 'Construye 2 defensas en una partida', n: 2, huesos: 12, v: () => puestos.filter(p => p.hecha).length },
+  capataz: { dice: 'Vence al Capataz', n: 1, huesos: 20, v: () => jefesV.includes('capataz') },
+  nivel: { dice: 'Consigue una cría de nivel 2', n: 1, huesos: 15, v: () => corral.some(z => z.nivel > 1) },
+  vence: { dice: 'Derriba a 150 humanos', n: 150, huesos: 20, suma: 'vencidos' },
+  rara: { dice: 'Consigue una cría rara', n: 1, huesos: 20, v: () => corral.some(z => z.rara) },
+  coleccionista: { dice: 'Vence a la Coleccionista', n: 1, huesos: 40, v: () => jefesV.includes('coleccionista') },
+};
 // Jefes: cada 5 noches, el Capataz y la Coleccionista por turnos. Esa noche vienen menos humanos y acaba al vencerlo
 // ignora: segundos sin pegarle antes de que vaya a por el granero; aturdido: por cuánto se multiplica lo que recibe el Capataz; copia: daño de los fantasmas a tu manada respecto a los tuyos
 const JEFES = { cada: 5, presenta: 2, vivos: 0.45, pausa: 1.9, ignora: 7, aturdido: 2, copia: 0.5 };
@@ -72,10 +101,10 @@ const LANZAR = { min: 2.5, max: 12, tBase: 0.42, tDist: 0.026, alto: 2.4, altoDi
 // pelea: cómo ataca en la manada, si no es a mordiscos (lo hace `ataca`)
 // manada: vel, daño, cada (s), alcance · lanzado: cd (s) y los datos de su efecto
 const RAZAS = {
-  hinchado: { nombre: 'Hinchado', vida: 90, modelo: 'hinchado', escala: [1.12, 1.0], huesos: { Abdomen: 1.3, Neck: 0.72 }, tinte: 0x9fb4d8, vel: 5.4, dano: 7, cada: 1.1, alcance: 1.6, cd: 4.2, efecto: 'aplasta', radio: 3.1, golpe: 37, empuje: 13 },
-  corredor: { nombre: 'Corredor', vida: 45, modelo: 'corredor', escala: [0.86, 1.08], huesos: {}, tinte: 0xb4d6a4, vel: 9.5, ritmo: 1.75, estela: 0x9a8f7c, dano: 3.4, cada: 0.3, alcance: 1.4, cd: 1.7, efecto: 'corre', radio: 1.7, golpe: 38, empuje: 8, corre: 1.15, velCorre: 18.7 },
-  escupidor: { nombre: 'Escupidor', vida: 50, modelo: 'hinchado', escala: [0.74, 1.12], huesos: { Neck: 1.45 }, tinte: 0xf4ff70, brillo: 0x232c00, vel: 5.8, dano: 5, cada: 1.3, alcance: 6, cd: 3.9, efecto: 'charco', radio: 2.9, golpe: 12, empuje: 3, charco: 5, dps: 19, frena: 0.45 },
-  explosivo: { nombre: 'Explosivo', vida: 45, modelo: 'corredor', escala: [0.92, 0.86], huesos: { Torso: 1.35, Neck: 1.15, UpperArmL: 0.6, UpperArmR: 0.6 }, tinte: 0xff8a4a, brillo: 0x7a2200, vel: 5.8, dano: 2, cada: 0.9, alcance: 1.4, cd: 5.7, efecto: 'explota', radio: 3.9, golpe: 50, empuje: 15 },
+  hinchado: { nombre: 'Hinchado', dice: 'Aplasta y empuja', vida: 90, modelo: 'hinchado', escala: [1.12, 1.0], huesos: { Abdomen: 1.3, Neck: 0.72 }, tinte: 0x9fb4d8, vel: 5.4, dano: 7, cada: 1.1, alcance: 1.6, cd: 4.2, efecto: 'aplasta', radio: 3.1, golpe: 37, empuje: 13 },
+  corredor: { nombre: 'Corredor', dice: 'Derriba y sigue corriendo', vida: 45, modelo: 'corredor', escala: [0.86, 1.08], huesos: {}, tinte: 0xb4d6a4, vel: 9.5, ritmo: 1.75, estela: 0x9a8f7c, dano: 3.4, cada: 0.3, alcance: 1.4, cd: 1.7, efecto: 'corre', radio: 1.7, golpe: 38, empuje: 8, corre: 1.15, velCorre: 18.7 },
+  escupidor: { nombre: 'Escupidor', dice: 'Deja un charco de ácido', vida: 50, modelo: 'hinchado', escala: [0.74, 1.12], huesos: { Neck: 1.45 }, tinte: 0xf4ff70, brillo: 0x232c00, vel: 5.8, dano: 5, cada: 1.3, alcance: 6, cd: 3.9, efecto: 'charco', radio: 2.9, golpe: 12, empuje: 3, charco: 5, dps: 19, frena: 0.45 },
+  explosivo: { nombre: 'Explosivo', dice: 'Revienta en área', vida: 45, modelo: 'corredor', escala: [0.92, 0.86], huesos: { Torso: 1.35, Neck: 1.15, UpperArmL: 0.6, UpperArmR: 0.6 }, tinte: 0xff8a4a, brillo: 0x7a2200, vel: 5.8, dano: 2, cada: 0.9, alcance: 1.4, cd: 5.7, efecto: 'explota', radio: 3.9, golpe: 50, empuje: 15 },
   bola: { nombre: 'Bola', dice: 'Rueda, rebota y revienta', vida: 110, modelo: 'hinchado', escala: [1.3, 0.98], huesos: { Abdomen: 1.45, Neck: 0.6, UpperArmL: 0.55, UpperArmR: 0.55 }, tinte: 0xff9a6a, brillo: 0x5a1800, vel: 5.6, dano: 11, cada: 1, alcance: 1.7, cd: 3.4, efecto: 'rueda', radio: 1.8, golpe: 38, empuje: 9, corre: 1.7, velCorre: 13, rebotes: 5, radioFin: 4.6, golpeFin: 75 },
   toro: { nombre: 'Toro', dice: 'Embiste y se los lleva por delante', vida: 130, modelo: 'brazo', escala: [1.15, 1.12], huesos: { Neck: 0.85 }, tinte: 0xd0a08c, vel: 6.6, dano: 9, cada: 0.9, alcance: 1.7, cd: 3.4, efecto: 'embiste', radio: 2.1, golpe: 24, empuje: 4, corre: 0.95, velCorre: 17, radioFin: 3.6, golpeFin: 45 },
   coloso: { nombre: 'Coloso', dice: 'Al caer tira a todos al suelo', vida: 190, modelo: 'hinchado', escala: [1.42, 1.42], huesos: { Neck: 0.5, UpperArmL: 1.25, UpperArmR: 1.25, Abdomen: 1.15 }, piezas: [['tronco', 'Torso', 0.4, [0, 0.2, -0.38], [0, 0.79, 0]]], marco: 1.55, tinte: 0x7f96c4, vel: 4.9, ritmo: 0.8, pelea: 'pisa', dano: 13, area: 2.4, cada: 1.8, alcance: 2, cd: 5, efecto: 'aplasta', radio: 4.6, golpe: 55, empuje: 13, tumba: 1.8,
@@ -126,8 +155,9 @@ const HUMANOS = {
   cazador: { modelo: 'cazador', rompe: 7, vida: 36, comida: 3, vel: 3.4, alcance: 11, apunta: 1.7, fija: 0.5, cada: 3.5, ancho: 0.6, dano: 22, escala: 1.08, tinte: 0xd8a890, luz: 0xff2a20, anda: 'Run_Gun' },
   // para: parte del golpe que atraviesa el escudo; quema: vida del granero por segundo
   bruto: { modelo: 'bruto', vida: 85, comida: 5, golpe: 18, rompe: 45, vel: 2.5, para: 0.12, quema: 1.7, escala: 1.5, tinte: 0xb8b4ac, luz: 0xffd640 },
+  // primera: la primera vez que lo ves avisa y descansa más entre embestidas
   // Jefes. refuerza: vida de más por cada jefe del modo sin fin; avisa y fija: segundos de aviso y el último tramo, en el que ya no gira; descansa y cada: pausa entre ataques; granero: daño al granero
-  capataz: { jefe: true, modelo: 'capataz', nombre: 'El Capataz', dice: 'Viene a por la granja con su camioneta', truco: 'Haz que choque contra una cerca, el silo o un árbol', vida: 2400, refuerza: 0.9, comida: 50, cuerpo: 1.1, escala: 1.5, tinte: 0xffe8d0, brillo: 0x1a1208, luz: 0xffc060, rompe: 60, vel: 19, largo: 16, avisa: 1.4, fija: 0.45, descansa: 1.3, aturde: 3.2, golpe: 32, granero: 6,
+  capataz: { jefe: true, modelo: 'capataz', nombre: 'El Capataz', dice: 'Viene a por la granja con su camioneta', truco: 'Haz que choque contra una cerca, el silo o un árbol', vida: 2400, refuerza: 0.9, comida: 50, cuerpo: 1.1, escala: 1.5, tinte: 0xffe8d0, brillo: 0x1a1208, luz: 0xffc060, rompe: 60, vel: 19, largo: 16, avisa: 1.4, fija: 0.45, descansa: 1.3, primera: { avisa: 1.5, pausa: 1.8 }, aturde: 3.2, golpe: 32, granero: 6,
     pie: { vel: 3.9, radio: 2.3, avisa: 0.75, descansa: 0.9, golpe: 24, granero: 3 }, llama: { cada: 9, n: 2, max: 4 } },
   coleccionista: { jefe: true, modelo: 'coleccionista', nombre: 'La Coleccionista', dice: 'Copia a tus zombies y te los lanza', truco: 'Golpéala cuando saque una copia y la perderá', vida: 6300, refuerza: 0.9, comida: 80, cuerpo: 0.2, escala: 1.3, tinte: 0xffffff, brillo: 0x1c0c34, luz: 0xb06aff, rompe: 30, avisa: 1.7, fija: 0.45, cada: 1.9, cadaFuria: 1.1, aturde: 1.3, granero: 12 },
   piromano: { modelo: 'piromano', rompe: 11, vida: 38, comida: 2, golpe: 10, vel: 3.1, luz: 0xff7a24 },

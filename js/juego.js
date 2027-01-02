@@ -1,7 +1,9 @@
 // Reglas de la noche: pastor, manada, lanzamientos y humanos.
 let estado = 'carga', reloj = 0, tNoche = 0, nNoche = 1, granero = GRANERO.vida, tSale = 0, manada = [], humanos = [], elegida = 0, lanzados = 0, vencidos = 0, caidas = 0;
 let corral = [], comida = 0, ganada = 0, perdida = 0;           // corral: todos tus zombies; manada: los que salen esta noche
-const mej = {}; const plazas = () => PARTIDA.plazas + mej.plaza;
+const mej = {}; const plazas = () => Math.min(PARTIDA.plazasMax, PARTIDA.plazas + mej.plaza + nv('zombie') + deFila(2, 0));
+let inmortal = false;   // solo lo enciende el panel de pruebas
+function danaGranero(n) { if (!inmortal) granero -= n / (1 + nv('granero')); }
 const repartido = { lanzar: 0, manada: 0, vara: 0, puesto: 0 };   // daño hecho por cada parte, para el equilibrio
 let tema = TEMAS[0], avisado = {}, robos = 0, tSecu = Infinity;
 let P = null;                                  // pastor
@@ -19,10 +21,10 @@ function nuevoZombie(raza, x, z, nivel = 1, rara = false) {
 }
 function quita(z) { scene.remove(z.u.root); for (const e of z.u.ex || []) e.mat.dispose(); z.u.mat.dispose(); z.u.m.traverse(o => o.skeleton && o.skeleton.dispose()); if (z.aro) { scene.remove(z.aro); z.aro.material.dispose(); } }
 function ponManada(razas) { vaciaPuestos(); corral.forEach(quita); corral = razas.map(r => { const [raza, nivel, rara] = [].concat(r); return nuevoZombie(raza, 0, 0, nivel, rara); }); sitios(); }
-const vidaMax = z => z.R.vida * (1 + MEJORAS.vida.valor * mej.vida);
-const fuerza = () => 1 + MEJORAS.golpe.valor * mej.golpe;
+const vidaMax = z => z.R.vida * dureza(), dureza = () => (1 + MEJORAS.vida.valor * (mej.vida || 0)) * (1 + nv('vida'));
+const fuerza = () => (1 + MEJORAS.golpe.valor * mej.golpe) * (1 + nv('golpe'));
 function hiere(z, n) {   // sin vida no se pierde: descansa en el corral hasta el alba
-  z.vida -= n; polvo(z.x, z.z, 2, { s: 0.14, vel: 2, y: 1 }); SND.play('golpe', 0.4); if (z.vida > 0) return;
+  if (inmortal && !z.mala) return; z.vida -= n; polvo(z.x, z.z, 2, { s: 0.14, vel: 2, y: 1 }); SND.play('golpe', 0.4); if (z.vida > 0) return;
   z.vida = 0; polvo(z.x, z.z, 10); z.st = 'descansa'; z.x = z.cx; z.z = z.cz; anima(z.u, 'Idle', 0.5); aviso(`${z.R.nombre} descansa hasta el alba`, 1.8); sigueLista(); pintaBotones();
 }
 const lista = z => z && z.st === 'manada' && z.cd <= 0;
@@ -47,18 +49,18 @@ function lanza() {
   const dx = apunta.x - P.x, dz = apunta.z - P.z, d = Math.hypot(dx, dz) || 1;
   Object.assign(z, { st: 'vuelo', t: 0, dur: LANZAR.tBase + d * LANZAR.tDist, x0: P.x, z0: P.z, xi: z.x, zi: z.z, x1: apunta.x, z1: apunta.z, d, dx: dx / d, dz: dz / d, ry: Math.atan2(dx, dz) });
   P.ry = z.ry; P.vara = 0.3; anima(P.u, 'Slash', 1.8, true); P.anim = 0.35; anima(z.u, 'Jump_Idle', 1.5);
-  SND.play('lanza'); polvo(P.x, P.z, 5, { vel: 2.5, s: 0.18 }); lanzados++; if (lanzados === 1) aviso('');
+  SND.play('lanza'); polvo(P.x, P.z, 5, { vel: 2.5, s: 0.18 }); lanzados++; contado.lanzados++; if (lanzados === 1) aviso('');
   sigueLista(); pintaBotones();
 }
 // quien: de dónde sale el daño; area: pasa por encima del escudo del bruto
 function dana(h, n, dx, dz, emp, quien = 'lanzar', area = false) {
   if (quien === 'fantasma') return danaMio(h, n * JEFES.copia);
-  if (!vivo(h)) return; const l = Math.hypot(dx, dz) || 1;
+  if (!vivo(h)) return; const l = Math.hypot(dx, dz) || 1; if (quien === 'manada') n *= deFila(3, 1);
   if (h.H.jefe) { n = golpeJefe(h, n, quien); emp *= 0.12; }
   if (h.tipo === 'bruto') { if (!area && h.tumba <= 0 && (dx * Math.sin(h.ry) + dz * Math.cos(h.ry)) / l < -0.2) { n *= h.H.para; emp *= 0.1; SND.play('escudo'); polvo(h.x + Math.sin(h.ry), h.z + Math.cos(h.ry), 2, { color: 0xffd890, vel: 3, s: 0.12, y: 1.1 }); if (!avisado.escudo) { avisado.escudo = 1; aviso('El escudo lo para. Dale por detrás o con un golpe en área', 3); } } else emp *= 0.6; }
   repartido[quien] += Math.min(n, h.vida); h.vida -= n; h.flash = 0.1;
   h.kx += dx / l * emp; h.kz += dz / l * emp; if (emp > 6) h.tumba = Math.max(h.tumba, h.tipo === 'bruto' ? 1.6 : 0.55); if (emp > 2) apagaMira(h);
-  if (h.vida <= 0) { vencidos++; ganada += h.H.comida; suelta(h); anima(h.u, 'Death', 1.2, true); h.fin = 1.3; h.kx *= 1.3; h.kz *= 1.3; polvo(h.x, h.z, 6, { s: 0.2 }); if (h.H.jefe) venceJefe(h); }
+  if (h.vida <= 0) { vencidos++; contado.vencidos++; ganada += h.H.comida; suelta(h); anima(h.u, 'Death', 1.2, true); h.fin = 1.3; h.kx *= 1.3; h.kz *= 1.3; polvo(h.x, h.z, 6, { s: 0.2 }); if (h.H.jefe) venceJefe(h); }
   else if (emp > 2) { anima(h.u, 'HitReact', 1.4, true); h.anim = 0.35; }
 }
 // dir: por dónde llega el golpe si es pequeño; los grandes no los para el escudo
@@ -69,7 +71,7 @@ function explota(x, z, r, n, emp, quien = 'lanzar') { enArea(x, z, r, n, emp, qu
 
 const libre = z => z.p ? 'vuelve' : z.mala ? 'fuera' : 'manada';   // qué hace al terminar su efecto
 function cae(z) {
-  const R = z.R; z.x = z.x1; z.z = z.z1; z.y = 0; z.st = 'efecto'; z.t = 0; z.dados = new Set(); z.cd = z.cdMax = R.cd * MEJORAS.recarga.valor ** mej.recarga; SND.play('cencerro', 0.8);
+  const R = z.R; z.x = z.x1; z.z = z.z1; z.y = 0; z.st = 'efecto'; z.t = 0; z.dados = new Set(); z.cd = z.cdMax = R.cd * MEJORAS.recarga.valor ** mej.recarga * deFila(0, 1); SND.play('cencerro', 0.8);
   preparaCria(z);
   if (R.efecto === 'explota') { explota(z.x, z.z, R.radio, R.golpe * fz(z), R.empuje, dueno(z)); z.st = 'recompone'; z.u.root.visible = false; return; }
   if (R.efecto === 'traca') { explota(z.x, z.z, R.radio, R.golpe * fz(z), R.empuje, dueno(z)); return; }
@@ -182,7 +184,7 @@ function mueveHumano(h, dt) {
   else if (!h.dentro) { tx = h.g.x - h.g.nx * 2 + (h.g.nz ? h.lado : 0); tz = h.g.z - h.g.nz * 2 + (h.g.nx ? h.lado : 0); if (Math.max(Math.abs(h.x), Math.abs(h.z)) < CERCA - 1) h.dentro = true; }
   else if (h.tipo === 'piromano') {
     tx = GRAN.x; tz = GRAN.z;
-    if (dist(h, GRAN) < GRAN.r + 1.1) { v = 0; granero -= GRANERO.quema * dt; h.t -= dt; if (h.t <= 0) { h.t = 0.22; const k = GRAN.r * 0.82 / dist(h, GRAN); polvo(GRAN.x + (h.x - GRAN.x) * k, GRAN.z + (h.z - GRAN.z) * k, 2, { color: 0xff7a22, vel: 1, sube: 5, s: 0.4, g: -1, dur: 0.9, y: rand(0.5, 2.5) }); } if (h.anim <= 0) { h.anim = 0.6; anima(u, 'Slash', 1.3, true); } gira(h, tx - h.x, tz - h.z, dt); }
+    if (dist(h, GRAN) < GRAN.r + 1.1) { v = 0; danaGranero(GRANERO.quema * dt); h.t -= dt; if (h.t <= 0) { h.t = 0.22; const k = GRAN.r * 0.82 / dist(h, GRAN); polvo(GRAN.x + (h.x - GRAN.x) * k, GRAN.z + (h.z - GRAN.z) * k, 2, { color: 0xff7a22, vel: 1, sube: 5, s: 0.4, g: -1, dur: 0.9, y: rand(0.5, 2.5) }); } if (h.anim <= 0) { h.anim = 0.6; anima(u, 'Slash', 1.3, true); } gira(h, tx - h.x, tz - h.z, dt); }
   } else if (h.tipo === 'cazador') {   // se acerca, avisa con la mira y dispara al pastor
     const d = dist(h, P), C = h.H; tx = P.x; tz = P.z; h.t -= dt;
     if (h.apunta > 0) {
@@ -191,7 +193,7 @@ function mueveHumano(h, dt) {
     } else if (d < C.alcance && veAlPastor(h)) { mira = Math.atan2(P.x - h.x, P.z - h.z); if (d < C.alcance * 0.75) v = 0; if (h.t <= 0 && !(P.caido > 0) && h.tumba <= 0) { v = 0; h.apunta = C.apunta; u.laser.visible = true; anima(u, 'Idle_Gun'); SND.play('mira'); if (!avisado.mira) { avisado.mira = 1; aviso('Un cazador te apunta. Apártate de la línea roja', 3); } } }
   } else if (h.tipo === 'bruto') {   // va al granero o al pienso del corral
     const co = h.meta === 'corral', M = co ? CORRAL : GRAN; tx = M.x; tz = M.z; if (dist(P, h) < 7) mira = Math.atan2(P.x - h.x, P.z - h.z);
-    if (dist(h, M) < (co ? 5.1 : GRAN.r + 1.2)) { v = 0; if (h.tumba <= 0) { if (!co) granero -= h.H.quema * dt; if ((h.t -= dt) <= 0) { h.t = 1.1; h.anim = 0.6; anima(u, 'Slash', 1.4, true); if (co) { perdida += PIENSO.golpe; if (!avisado.pienso) { avisado.pienso = 1; aviso('Un bruto destroza el pienso del corral', 2.5); } } polvo((h.x + M.x) / 2, (h.z + M.z) / 2, 6, { color: co ? 0xc09a40 : 0x7a3020, y: 1 }); SND.play('golpe', 0.8); } } }
+    if (dist(h, M) < (co ? 5.1 : GRAN.r + 1.2)) { v = 0; if (h.tumba <= 0) { if (!co) danaGranero(h.H.quema * dt); if ((h.t -= dt) <= 0) { h.t = 1.1; h.anim = 0.6; anima(u, 'Slash', 1.4, true); if (co) { perdida += PIENSO.golpe; if (!avisado.pienso) { avisado.pienso = 1; aviso('Un bruto destroza el pienso del corral', 2.5); } } polvo((h.x + M.x) / 2, (h.z + M.z) / 2, 6, { color: co ? 0xc09a40 : 0x7a3020, y: 1 }); SND.play('golpe', 0.8); } } }
   } else {   // el ladrón va a por un saco; el secuestrador, a por un zombie
     const lad = h.tipo === 'ladron', enCasa = !lad && corral.find(z => z.st === 'descansa' && !z.p);
     if (enCasa) {   // primero al corral, a por los que se han quedado en casa
@@ -244,7 +246,7 @@ function muevePastor(dt) {
 
 // ---------- La noche ----------
 let temaDe = 0;   // al volver al corral, la noche conserva su tema
-function partidaNueva() { olvida(); premio = null; recordIni = record; suerte = []; nCruce = 0; vistosIni = [...vistos]; temaDe = 0; nNoche = 1; comida = 0; granero = GRANERO.vida; for (const k in MEJORAS) mej[k] = 0; ponManada(BASICOS); empiezaNoche(); }
+function partidaNueva() { olvida(); premio = null; empiezaProgreso(); suerte = []; nCruce = 0; temaDe = 0; nNoche = 1; comida = nv('comida'); granero = GRANERO.vida; for (const k in MEJORAS) mej[k] = 0; ponManada([...BASICOS, ...BASICOS.slice(0, nv('zombie'))]); empiezaNoche(); }
 function empiezaNoche() {
   for (const h of [...humanos]) fuera(h); for (const e of escupitajos) scene.remove(e.m); escupitajos.length = 0;
   for (const c of discos) c.t = c.d; quitaGotas(); quitaJefe(); apuntaRecord();
@@ -256,6 +258,7 @@ function empiezaNoche() {
   estado = 'noche'; CAM.modo = 'pastor';
   $('cruce').hidden = true; $('nn').textContent = `Noche ${nNoche}`; $('hud').hidden = false; $('lanzar').hidden = !tactil; $('razas').hidden = false;
   aviso(lanzados ? `Noche ${nNoche}${nNoche > PARTIDA.noches ? '' : ` de ${PARTIDA.noches}`}${tema.dice ? '. ' + tema.dice : ''}` : tactil ? 'Pulsa LANZAR para tirar un zombie' : 'Haz clic para lanzar un zombie', lanzados ? 2.6 : 99);
+  miraRetos(); if (porDecir.length) aviso(diceLogro(), 3.5);
 }
 function quienSale() {
   let r = Math.random(); for (const t of ['bruto', 'cazador', 'piromano']) if ((r -= NOCHE[t](nNoche) * (tema.por[t] || 1)) < 0) return humanos.filter(h => h.tipo === t).length >= (NOCHE.maximo[t] || 99) ? 'piromano' : t;

@@ -18,7 +18,7 @@ function deshaz() {
   for (const z of corral) if (!f.zs.some(q => q.z === z)) quita(z);
   corral = f.zs.map(({ z, va, casa, p }) => { Object.assign(z, { va, casa, p }); scene.add(z.u.root); reposa(z); z.st = p ? 'puesto' : 'corral'; return z; }); retirados = retirados.filter(z => !corral.includes(z));
   puestos.forEach((p, i) => Object.assign(p, f.ps[i])); ponPuestos(); comida = f.comida; granero = f.granero; Object.assign(mej, f.mej); ofertas = f.ofertas; nOtras = f.nOtras; ofertas.forEach((o, i) => { o.hecha = f.hechas[i]; });
-  [vistos, nuevos, sinRara, nCruce] = f.album; premio = f.premio; guardaAlbum();
+  [vistos, nuevos, sinRara, nCruce] = f.album; premio = f.premio; salva();
   sitios(); for (const z of dentro()) { z.x = z.cx; z.z = z.cz; } etiquetas(); SND.play('saco'); pintaAlba('Deshecho'); abrePremio();
 }
 $('deshacer').onclick = deshaz;
@@ -29,29 +29,30 @@ function limpiaNoche() {
   arco.visible = marca.visible = elegido.visible = false; $('lanzar').hidden = $('razas').hidden = $('hud').hidden = true; $('cruce').hidden = false; P.caido = 0; for (const z of corral) { reposa(z); z.st = z.p ? 'puesto' : 'corral'; } ponPuestos();
 }
 function termina(gana) {
+  if (jefeDe(nNoche) === 'capataz') capatazVisto = true; miraRetos(gana);
   limpiaNoche(); olvida(); SND.play(gana ? 'alba' : 'pierde');
   if (!gana || nNoche === PARTIDA.noches) return acaba(gana);
   amanece();
 }
 // El amanecer. Tras ganar la noche 10 se llega aquí al seguir sin fin
 function amanece() {
-  estado = 'cruce'; const ns = sacos.filter(s => s.st !== 'perdido').length, porSacos = ns * PARTIDA.comidaSaco, total = Math.max(0, ganada + porSacos - perdida); comida += total;
+  estado = 'cruce'; const ns = sacos.filter(s => s.st !== 'perdido').length, porSacos = ns * (PARTIDA.comidaSaco + deFila(1, 0)), total = Math.max(0, ganada + porSacos - perdida); comida += total;
   $('cuenta').textContent = `+${total}: humanos ${ganada}, sacos ${porSacos}${perdida ? `, corral -${perdida}` : ''}`;
-  // el salvaje es de una raza básica de las que menos tengas
-  const cuantos = r => corral.filter(z => z.raza === r).length + Math.random() * 1.6, raza = [...BASICOS].sort((a, b) => cuantos(a) - cuantos(b))[0], s = nuevoZombie(raza, 0, 0);
-  s.va = false; s.llega = 1; s.st = 'corral'; corral.push(s); rellena(); sitios(); for (const z of dentro()) { z.x = z.cx; z.z = z.cz; }
-  nOtras = 0; tandas = []; ofertas = sacaOfertas();
-  premio = jefeDe(nNoche) && nNoche !== PARTIDA.noches ? Object.values(CRUCES).sort(() => Math.random() - 0.5).slice(0, 3).map(raza => ({ raza, nivel: nNoche > PARTIDA.noches ? 2 : 1, rara: false })) : null;
-  abreCorral(`Llega un ${s.R.nombre} salvaje`); abrePremio();
+  nOtras = 0; tandas = []; ofertas = sacaOfertas(); const elige = nNoche <= nv('salvaje');
+  premio = elige ? BASICOS.map(raza => ({ raza, nivel: 1, rara: false, salvaje: true })) : jefeDe(nNoche) && nNoche !== PARTIDA.noches ? Object.values(CRUCES).sort(() => Math.random() - 0.5).slice(0, 3).map(raza => ({ raza, nivel: nNoche > PARTIDA.noches ? 2 : 1, rara: false })) : null;
+  // el salvaje es de una raza básica de las que menos tengas, si no lo eliges tú
+  const cuantos = r => corral.filter(z => z.raza === r).length + Math.random() * 1.6, llega = elige ? '' : llegaSalvaje([...BASICOS].sort((a, b) => cuantos(a) - cuantos(b))[0]);
+  for (const z of dentro()) { z.x = z.cx; z.z = z.cz; } abreCorral(diceLogro() || llega || 'Elige qué salvaje llega'); abrePremio();
 }
+function llegaSalvaje(raza) { const s = nuevoZombie(raza, 0, 0); s.va = false; s.llega = 1; s.st = 'corral'; corral.push(s); rellena(); sitios(); s.x = s.cx + 8; s.z = s.cz; return `Llega un ${s.R.nombre} salvaje`; }
 // Premio por vencer a un jefe: una cría a elegir entre tres. «Ver el corral» lo aparta sin perderlo y «Deshacer» devuelve la elección
 let premio = null;
 function abrePremio() {
-  $('premio').hidden = !premio; if (!premio) return;
+  $('premio').hidden = !premio; if (!premio) return; $('premioT').textContent = premio[0].salvaje ? 'Elige un salvaje' : 'Elige una cría'; $('premioC').className = premio.length > 3 ? 'cuatro' : '';
   $('premioC').innerHTML = premio.map((c, i) => { const R = datosDe(c.raza, c.nivel, c.rara); return `<button class="tabla" data-i="${i}"><img src="${RETRATO[c.raza]}" alt=""><strong>${R.nombre}</strong><small>${R.dice}</small></button>`; }).join('');
 }
 function eligePremio(i) {
-  if (!premio || estado !== 'cruce' || naciendo > 0) return; guarda(); criaDe = premio[i]; premio = null; $('premio').hidden = true; padres = []; $('etiquetas').innerHTML = ''; for (const z of corral) z.et = null; ponEscena(true); saleCria(); revela();
+  if (!premio || estado !== 'cruce' || naciendo > 0) return; guarda(); criaDe = premio[i]; if (criaDe.salvaje) { premio = null; $('premio').hidden = true; const t = llegaSalvaje(criaDe.raza); etiquetas(); return pintaAlba(t); } premio = null; $('premio').hidden = true; padres = []; $('etiquetas').innerHTML = ''; for (const z of corral) z.et = null; ponEscena(true); saleCria(); revela();
 }
 $('premioC').addEventListener('click', e => { const b = e.target.closest('button'); if (b) eligePremio(+b.dataset.i); });
 const cierraPremio = () => { $('premio').hidden = true; };
@@ -78,15 +79,19 @@ function siguienteNoche() { if (premio) return abrePremio(); if (escena) muestra
 // Volver al corral si se empezó la noche sin querer; solo al principio, para no repetir noches que van mal
 const puedeVolver = () => nNoche > 1 && tNoche < NOCHE.vuelta;
 function vuelveCorral() { nNoche--; granero = graneroAntes; limpiaNoche(); estado = 'cruce'; for (const z of dentro()) { z.x = z.cx; z.z = z.cz; } abreCorral('Has vuelto al corral'); }
+const porLogros = () => logros.reduce((a, k) => a + RETOS[k].huesos, 0);
 function acaba(gana) {   // granero quemado o diez noches superadas
   estado = 'fin'; $('cruce').classList.add('fin'); CAM.modo = gana ? 'foto' : 'granero'; CAM.falta = true; ponLuz(gana ? 1 : 0); $('etiquetas').innerHTML = $('mejoras').innerHTML = $('puestos').innerHTML = $('comida').textContent = '';
   for (const z of dentro()) { z.st = 'descansa'; z.x = z.cx; z.z = z.cz; } anima(P.u, 'Idle');
   if (gana) posa();
   $('titulo').textContent = gana ? 'La granja aguanta' : 'Han quemado el granero'; $('cuenta').textContent = gana ? `Has superado las ${PARTIDA.noches} noches` : `Has llegado a la noche ${nNoche}${nNoche > PARTIDA.noches ? '' : ` de ${PARTIDA.noches}`}`; $('pista').textContent = gana ? 'Tu manada' : record > recordIni && recordIni ? `Récord nuevo: noche ${record}` : `Tu récord: noche ${record}`;
   $('deshacer').hidden = $('otras').hidden = true; boton('Otra vez', partidaNueva); pintaBotonAlbum(); if (gana) { $('otras').hidden = $('otras').disabled = false; $('otras').textContent = 'Seguir sin fin'; }
-  // lo descubierto en esta partida y lo que queda por descubrir
-  const hay = vistos.filter(k => !vistosIni.includes(k)), faltan = HUECOS_ALBUM.length - vistos.length;
-  $('hallado').innerHTML = (gana ? `<div>${manada.map(z => `<figure><img src="${RETRATO[clave(z)]}" alt="">${galon(z)}<figcaption>${RAZAS[z.raza].nombre}</figcaption></figure>`).join('')}</div>` : '') + (gana && hay.length ? `<p>Has descubierto ${hay.length} ${hay.length > 1 ? 'huecos' : 'hueco'} del álbum</p>` : gana ? '' : `<p>${hay.length ? 'Descubierto en esta partida' : 'Sin descubrimientos en esta partida'}</p>${hay.length ? `<div>${hay.map(k => `<figure><img src="${RETRATO[k]}" alt=""><figcaption>${nombreHueco(k)}</figcaption></figure>`).join('')}</div>` : ''}`) + `<p>${faltan ? `Te ${faltan > 1 ? 'faltan' : 'falta'} ${faltan} de ${HUECOS_ALBUM.length} huecos del álbum` : 'Álbum completo'}</p>`; $('hallado').hidden = false;
+  // huesos que se llevan, retos, lo que falta para la siguiente mejora y lo descubierto
+  const hay = vistos.filter(k => !vistosIni.includes(k)), faltan = HUECOS_ALBUM.length - vistos.length, por = { ...cobra(), retos: porLogros() }, total = Object.values(por).reduce((a, n) => a + n, 0), fig = (k, n, g = '') => `<figure><img src="${RETRATO[k]}" alt="">${g}<figcaption>${n}</figcaption></figure>`;
+  $('cruce').classList.toggle('gana', gana);
+  $('hallado').innerHTML = `<section>${gana ? `<div class="figs">${manada.map(z => fig(clave(z), RAZAS[z.raza].nombre, galon(z))).join('')}</div>` : ''}<p class="huesos">+<strong id="nHuesos">${total}</strong> huesos</p><p class="por">${Object.entries(por).filter(e => e[1]).map(([k, n]) => `${k} ${n}`).join(', ')}</p>${pintaProxima()}</section>`
+    + `<section>${gana ? '' : `<div class="retos">${pintaRetos()}</div>`}${hay.length && !gana ? `<div class="figs">${hay.map(k => fig(k, nombreHueco(k))).join('')}</div>` : ''}<p>${hay.length && gana ? `${hay.length} nuevos en el álbum. ` : ''}${faltan ? `Te ${faltan > 1 ? 'faltan' : 'falta'} ${faltan} de ${HUECOS_ALBUM.length} huecos del álbum` : 'Álbum completo'}</p></section>`;
+  $('hallado').hidden = false; $('verCob').hidden = false; pintaBotonCob(); animaFinal(total); logros = [];
 }
 // La manada se coloca delante del granero para la foto de la victoria
 const FOTO = { x: 1.5, z: -1.2 };
@@ -97,7 +102,7 @@ function posa() {
 function boton(t, f) { $('sigue').textContent = t; $('sigue').onclick = f; $('sigue').disabled = false; }
 function pintaAlba(pista) {
   if (pista) $('pista').textContent = pista; const si = $('sigue').disabled; boton(premio ? 'Premio' : `Noche ${nNoche + 1}`, siguienteNoche); $('sigue').disabled = si && naciendo > 0; $('deshacer').disabled = !historia.length;
-  $('hallado').hidden = true; $('cruce').classList.remove('fin'); CAM.falta = true; pintaBotonAlbum();
+  $('hallado').hidden = $('verCob').hidden = true; $('cruce').classList.remove('fin', 'gana'); CAM.falta = true; pintaBotonAlbum();
   $('titulo').textContent = `Comida ${comida}`; $('comida').textContent = `Manada ${dentro().filter(z => z.va).length} de ${plazas()}`;
   $('otras').innerHTML = `Otras mejoras <em>${precioOtras()}</em>`; $('otras').disabled = comida < precioOtras();
   $('mejoras').innerHTML = ofertas.map((o, i) => { const M = MEJORAS[o.k]; return `<button class="mejora tabla" data-i="${i}" ${o.hecha || comida < precio(o.k) ? 'disabled' : ''}>${M.nombre}<small>${o.hecha ? 'Comprado' : M.dice().replace(/ %/g, '\u00a0%')}</small><em>${o.hecha ? '' : precio(o.k) + ' comida'}</em></button>`; }).join('');
@@ -193,21 +198,13 @@ function revela() {
 // Tocar en cualquier sitio salta al nombre; otro toque devuelve los paneles
 function saltaNacer() { if (!escena || estado !== 'cruce') return false; if (!(naciendo > 0)) { muestraNombre(null); return true; } if (naciendo > NACE.silueta) saleCria(); revela(); return true; }
 addEventListener('pointerdown', e => { if (saltaNacer()) { e.stopPropagation(); e.preventDefault(); } }, true);
-// Álbum: lo descubierto y los cruces seguidos sin rara se recuerdan entre partidas. nuevos: lo que aún no se ha mirado
-const lee = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };   // sin almacenamiento: solo esta visita
-let vistos = [...new Set([...BASICOS, ...[].concat(lee('pastor.vistos') || [])])].filter(k => HUECOS_ALBUM.includes(k)), nuevos = [], vistosIni = [], sinRara = clamp(+lee('pastor.sinRara') || 0, 0, RARA.seguro);
-const visto = k => vistos.includes(k);
-// Récord: la noche más alta a la que se ha llegado
-let record = Math.max(0, +lee('pastor.record') || 0), recordIni = record;
-function apuntaRecord() { if (nNoche <= record) return; record = nNoche; try { localStorage.setItem('pastor.record', record); } catch (e) { /* lo mismo */ } }
-function guardaAlbum() { try { localStorage.setItem('pastor.vistos', JSON.stringify(vistos)); localStorage.setItem('pastor.sinRara', sinRara); } catch (e) { /* lo mismo */ } }
-function aprende(k) { if (visto(k)) return false; vistos = [...vistos, k]; nuevos = [...nuevos, k]; guardaAlbum(); return true; }
+// Álbum
 const nombreHueco = k => datosDe(k.replace('*', ''), 1, k.endsWith('*')).nombre;
 function pintaBotonAlbum() { $('verAlbum').disabled = false; $('verAlbum').innerHTML = 'Álbum' + (nuevos.length ? '<b>Nuevo</b>' : ''); }
 function abreAlbum() {
-  const nb = BASICOS.length, nc = Object.keys(MARCAS).length, hueco = k => `<figure class="${visto(k) ? '' : 'falta'}${k.endsWith('*') ? ' rara' : ''}"><img src="${(visto(k) ? RETRATO : SILUETA)[k]}" alt="">${nuevos.includes(k) ? '<b>Nuevo</b>' : ''}<figcaption>${visto(k) ? nombreHueco(k) : '?'}</figcaption></figure>`;
+  const hueco = k => `<figure class="${visto(k) ? '' : 'falta'}${k.endsWith('*') ? ' rara' : ''}"><img src="${(visto(k) ? RETRATO : SILUETA)[k]}" alt="">${nuevos.includes(k) ? '<b>Nuevo</b>' : ''}<figcaption>${visto(k) ? nombreHueco(k) : '?'}</figcaption></figure>`;
   $('albumN').textContent = `${vistos.length} de ${HUECOS_ALBUM.length}`;
-  $('albumH').innerHTML = [['Básicos', 0, nb], ['Crías', nb, nb + nc], ['Crías raras', nb + nc]].map(([t, a, b]) => `<h2>${t}</h2><div>${HUECOS_ALBUM.slice(a, b).map(hueco).join('')}</div>`).join('');
+  $('albumH').innerHTML = [['Básicos', BASICOS], ...FILAS.map((F, i) => [i < 2 ? 'Crías' : 'Crías raras', razasFila(i), F, filaHecha(i)])].map(([t, ks, F, si]) => `<section${F ? '' : ' class="bas"'}><h2${si ? ' class="si"' : ''}>${F ? F.dice.replace(/ %/g, '\u00a0%') : t}</h2><div>${ks.map(hueco).join('')}</div></section>`).join('');
   $('album').hidden = false; nuevos = []; pintaBotonAlbum(); SND.play('saco');
 }
 const cierraAlbum = () => { $('album').hidden = true; };
@@ -221,8 +218,9 @@ function resulta(a, b) {
 const porQueNo = (a, b) => a.raza === b.raza ? 'Nivel máximo' : 'No se cruzan';
 // La suerte de cada cruce de la partida queda echada: deshacer y repetir, con la misma pareja o con otra, da lo mismo
 let suerte = [], nCruce = 0;
-function tiraRara() { if (suerte[nCruce] === undefined) suerte[nCruce] = Math.random() < RARA.prob; const r = suerte[nCruce++] || sinRara >= RARA.seguro; sinRara = r ? 0 : sinRara + 1; return r; }
-function cruza(a, b) { guarda(); criaDe = resulta(a, b); if (criaDe.nivel === 1) { criaDe.rara = tiraRara(); guardaAlbum(); } $('verAlbum').disabled = true; padres = [a, b]; naciendo = NACE.dura; muestraNombre(null); ponEscena(true); $('sigue').disabled = $('deshacer').disabled = true; $('etiquetas').innerHTML = ''; for (const z of corral) z.et = null; SND.play('cruce'); }
+function tiraRara() { if (suerte[nCruce] === undefined) suerte[nCruce] = Math.random() < RARA.prob + nv('rara'); const r = suerte[nCruce++] || sinRara >= RARA.seguro; sinRara = r ? 0 : sinRara + 1; return r; }
+function cruza(a, b) { guarda(); criaDe = resulta(a, b); if (criaDe.nivel === 1) { criaDe.rara = tiraRara(); salva(); } empiezaNacer(a, b); }
+function empiezaNacer(a, b) { $('verAlbum').disabled = true; padres = [a, b]; naciendo = NACE.dura; muestraNombre(null); ponEscena(true); $('sigue').disabled = $('deshacer').disabled = true; $('etiquetas').innerHTML = ''; for (const z of corral) z.et = null; SND.play('cruce'); }
 // Arrastrar cruza y tocar elige: el dedo o el ratón se proyecta al suelo del corral
 canvas.addEventListener('pointerdown', e => { if (estado !== 'cruce' || escena || arr) return; const p = alSuelo(e, 0.8); let bd = 1.5; for (const z of dentro()) { const d = dist(z, p); if (d < bd && !z.llega) { bd = d; arr = z; } } if (arr) Object.assign(arr, { pid: e.pointerId, px: e.clientX, py: e.clientY, mov: false }); });
 addEventListener('pointermove', e => {
@@ -240,18 +238,18 @@ function sueltaArr(e) {
   if (resulta(a, b)) cruza(a, b); else pintaAlba(a.raza === b.raza ? 'Ya tiene el nivel máximo' : 'Una cría solo se junta con otra igual');
 }
 // Menú de pausa. Cada pantalla tiene su botón de volver
-function pausa() { if (estado !== 'noche') return; estado = 'pausa'; hideJoy(); $('menu').hidden = false; pintaMenu(); }
+function pausa() { if (estado !== 'noche') return; estado = 'pausa'; miraRetos(); hideJoy(); $('menu').hidden = false; pintaMenu(); }
 function sigue() { if (estado !== 'pausa') return; estado = 'noche'; $('menu').hidden = true; }
 function pintaMenu(seguro) {
-  $('menuT').textContent = seguro ? '¿Empezar de nuevo?' : 'Pausa'; $('menuP').textContent = seguro ? `Pierdes esta partida, que va por la noche ${nNoche}` : ''; $('menuB').innerHTML = '';
+  $('menuT').textContent = seguro ? '¿Empezar de nuevo?' : 'Pausa'; $('menuP').textContent = seguro ? `Pierdes esta partida, que va por la noche ${nNoche}. Te llevas ${Object.values(reparte(true)).reduce((a, n) => a + n, 0)} huesos` : ''; $('menuR').innerHTML = seguro ? '' : pintaRetos(); for (const u of document.querySelectorAll('#menuR u')) u.style.width = u.dataset.a + '%'; $('menuB').innerHTML = '';
   const b = (t, f) => { const e = document.createElement('button'); e.className = 'tabla'; e.textContent = t; e.onclick = f; $('menuB').append(e); return e; };
-  if (seguro) { b('Volver', () => pintaMenu()); b('Sí, empezar de nuevo', () => { sigue(); partidaNueva(); }); return; }
-  b('Seguir', sigue); if (puedeVolver()) b('Volver al corral', () => { sigue(); vuelveCorral(); }); b('Empezar de nuevo', () => pintaMenu(true));
+  if (seguro) { b('Volver', () => pintaMenu()); b('Sí, empezar de nuevo', () => { cobra(true); sigue(); partidaNueva(); }); return; }
+  b('Seguir', sigue); if (puedeVolver()) b('Volver al corral', () => { sigue(); vuelveCorral(); }); b('Cobertizo', abreCobertizo); b('Empezar de nuevo', () => pintaMenu(true));
 }
 $('pausa').onclick = pausa;
 addEventListener('keydown', e => {
   if (!e.repeat && ['Escape', 'Space', 'Enter'].includes(e.code) && saltaNacer()) return e.preventDefault();
   if (e.code !== 'Escape' || e.repeat) return;
-  if (!$('album').hidden) cierraAlbum(); else if (!$('premio').hidden) cierraPremio(); else if (estado === 'noche') pausa(); else if (estado === 'pausa') $('menuB').firstChild.click(); else if (arr) sueltaArr({ type: 'cancela', pointerId: arr.pid }); else deshaz();
+  if (!$('cobertizo').hidden) cierraCobertizo(); else if (!$('album').hidden) cierraAlbum(); else if (!$('premio').hidden) cierraPremio(); else if (estado === 'noche') pausa(); else if (estado === 'pausa') $('menuB').firstChild.click(); else if (arr) sueltaArr({ type: 'cancela', pointerId: arr.pid }); else deshaz();
 });
 addEventListener('pointerup', sueltaArr); addEventListener('pointercancel', sueltaArr);
