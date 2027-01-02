@@ -109,8 +109,12 @@ function aPie(h, dt) {
   if (h.st === 'recupera') { if (h.t > A.descansa / h.prisa) estadoJefe(h, 'anda'); else if (h.t > 0.4) anima(h.u, 'Idle'); return; }
   if (h.llama <= 0) { h.llama = J.llama.cada / h.prisa; estadoJefe(h, 'llama'); anima(h.u, 'Slash', 0.8, true); SND.play('silbato'); aviso('El Capataz llama a sus ladrones', 2); for (let i = 0; i < J.llama.n && humanos.filter(o => o.tipo === 'ladron').length < J.llama.max; i++) sale('ladron'); return; }
   gira(h, ob.x - h.x, ob.z - h.z, dt, 8);
-  if (d < 2.2 && !(P.caido > 0 && !ig)) { estadoJefe(h, 'pega'); const r = ig ? 1.4 : Math.min(1.6, d); h.px = h.x + Math.sin(h.ry) * r; h.pz = h.z + Math.cos(h.ry) * r; anima(h.u, 'Slash', 0.9, true); return; }
-  if (d > 1.6) { const l = dist(h, ob) || 1, v = A.vel * h.prisa; h.x += (ob.x - h.x) / l * v * dt; h.z += (ob.z - h.z) / l * v * dt; choca(h, 0.5); h.x = clamp(h.x, -LIM, LIM); h.z = clamp(h.z, -LIM, LIM); anima(h.u, 'Run', 1.1); } else anima(h.u, 'Idle');
+  if (d < 2.2 && !(P.caido > 0 && !ig)) { estadoJefe(h, 'pega'); h.veces = 0; const r = ig ? 1.4 : Math.min(1.6, d); h.px = h.x + Math.sin(h.ry) * r; h.pz = h.z + Math.cos(h.ry) * r; anima(h.u, 'Slash', 0.9, true); return; }
+  if (d > 1.6) { const l = dist(h, ob) || 1, v = A.vel * h.prisa; x0 = h.x, z0 = h.z, a = Math.atan2(ob.x - h.x, ob.z - h.z) + ((h.desvio = (h.desvio || 0) - dt) > 0 ? 1.5 * h.lado : 0);
+    h.x += Math.sin(a) * v * dt; h.z += Math.cos(a) * v * dt; if (!(h.veces > 3)) choca(h, 0.5);   // encajado del todo: atraviesa la esquina
+    h.x = clamp(h.x, -LIM, LIM); h.z = clamp(h.z, -LIM, LIM);
+    if (Math.hypot(h.x - x0, h.z - z0) < v * dt * 0.3) { h.veces = (h.veces || 0) + 1; h.desvio = Math.min(4, h.veces * 0.9); h.lado = h.lado > 0 ? -1 : 1; }   // atascado contra algo: lo rodea, cada vez por un lado y más rato
+    anima(h.u, 'Run', 1.1); } else anima(h.u, 'Idle');
 }
 
 // ---------- La Coleccionista: copias fantasma de tu manada ----------
