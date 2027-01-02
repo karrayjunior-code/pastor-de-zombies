@@ -266,7 +266,7 @@ function quienSale() {
 }
 function mueveNoche(dt) {
   const J = jefeDe(nNoche), k = Math.min(1, tNoche / NOCHE.dura), lleno = humanos.length >= Math.max(1, Math.round(NOCHE.vivos(nNoche, k) * (J ? JEFES.vivos : 1))) + (jefe ? 1 : 0); tNoche += dt; if (!lleno) tSale -= dt;   // la pausa cuenta desde que hay sitio
-  if (tSale <= 0) { tSale = NOCHE.pausa(nNoche, k) * (J ? JEFES.pausa : 1); sale(quienSale()); }
+  if (tSale <= 0) { tSale = NOCHE.pausa(nNoche, k) * (J ? JEFES.pausa * (J === 'capataz' && !capatazVisto ? HUMANOS.capataz.primera.humanos : 1) : 1); sale(quienSale()); }
   if (tNoche >= tSecu) { tSecu = Infinity; sale('secuestrador'); aviso('Llega un secuestrador. Busca el farol verde', 3); SND.play('secuestrador'); }
   if (J && !jefe && !(finJefe > 0) && tNoche > 1.5) saleJefe(J);
   if (finJefe > 0) { if ((finJefe -= dt) <= 0) termina(true); return; }

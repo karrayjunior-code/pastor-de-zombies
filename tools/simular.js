@@ -46,7 +46,7 @@ function juega([J, n, ini]) {   // se ejecuta en la página, sin dibujar ni anim
     else { ponManada([...BASICOS, ...BASICOS]); corral.slice(6).forEach(z => { z.va = false; }); for (const i of ini.banco) { const z = nuevoZombie(ini.con || BASICOS[Math.floor(Math.random() * 4)], 0, 0); corral.push(z); comida = 999; construye(i); asigna(puestos[i], z); } for (const z of dentro()) z.va = dentro().indexOf(z) < 6; }
     granero = 1e4; empiezaNoche(); const a = repartido.puesto; juegaNoche(); out.push({ granero: (1e4 - granero) * 0.35, sacos: 2 * sacos.filter(s => s.st === 'perdido').length, corral: perdida, dano: repartido.puesto - a });
   } else for (let g = 0; g < n; g++) {
-    retosHechos = Object.keys(RETOS); capatazVisto = !!J.veterano; vistos = J.progreso > 1 ? [...HUECOS_ALBUM] : [...BASICOS, ...(J.progreso ? [...razasFila(0), ...razasFila(1)] : [])]; Object.keys(COBERTIZO).forEach((k, i) => { const m = COBERTIZO[k].max / 2; cobertizo[k] = [0, i % 2 ? Math.ceil(m) : Math.floor(m), 2 * m][J.progreso || 0]; });
+    retosHechos = Object.keys(RETOS); capatazVisto = !!J.veterano; vistos = J.progreso > 1 ? [...HUECOS_ALBUM] : [...BASICOS, ...(J.progreso ? [...razasFila(0), ...razasFila(1)] : [])]; Object.keys(COBERTIZO).forEach((k, i) => { const m = COBERTIZO[k].max / 2; cobertizo[k] = [0, i % 2 || m < 1 ? Math.ceil(m) : Math.floor(m), 2 * m][J.progreso || 0]; });
     partidaNueva(); const gr = [], cm = [], so = [], rep = [], temas = [], dj = []; let caidas0 = caidas, gano = false;
     if (ini.mejora) mej[ini.mejora] = 2; if (ini.raza) { ponManada([ini.raza, ini.raza, ini.raza, ini.raza]); empiezaNoche(); }
     while (estado !== 'fin') {

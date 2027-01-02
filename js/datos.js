@@ -33,17 +33,17 @@ const MEJORAS = {
 const HUESOS = { base: 8, noche: 4, jefe: 15, raza: 4 };
 // Cobertizo. Precio: base * sube^nivel; valor: lo que suma cada nivel; dice: el efecto con esa suma
 const COBERTIZO = {
-  zombie: { nombre: 'Más manada', base: 50, sube: 2.2, max: 2, valor: 1, dice: n => `Empiezas con ${n} ${n > 1 ? 'zombies' : 'zombie'} más` },
+  zombie: { nombre: 'Más manada', base: 60, sube: 1, max: 1, valor: 1, dice: n => `Empiezas con ${n} ${n > 1 ? 'zombies' : 'zombie'} más` },
   salvaje: { nombre: 'Elegir salvaje', base: 12, sube: 1.8, max: 3, valor: 1, dice: n => n > 1 ? `Eliges los ${n} primeros salvajes` : 'Eliges el primer salvaje' },
-  granero: { nombre: 'Granero robusto', base: 14, sube: 1.6, max: 5, valor: 0.06, dice: n => `Aguanta un ${Math.round(n * 100)} % más` },
-  comida: { nombre: 'Despensa', base: 12, sube: 1.7, max: 3, valor: 6, dice: n => `Empiezas con ${n} de comida` },
-  rara: { nombre: 'Sangre rara', base: 25, sube: 1.7, max: 3, valor: 0.03, dice: n => `${Math.round((RARA.prob + n) * 100)} % de cría rara en cada cruce` },
-  golpe: { nombre: 'Buen brazo', base: 18, sube: 1.6, max: 5, valor: 0.04, dice: n => `Lanzar hace un ${Math.round(n * 100)} % más de daño` },
-  vida: { nombre: 'Piel curtida', base: 15, sube: 1.6, max: 5, valor: 0.08, dice: n => `La manada aguanta un ${Math.round(n * 100)} % más` },
-  defensas: { nombre: 'Buena madera', base: 20, sube: 1.6, max: 3, valor: 0.08, dice: n => `Defensas un ${Math.round(n * 100)} % más baratas` },
+  granero: { nombre: 'Granero robusto', base: 14, sube: 1.7, max: 4, valor: 0.05, dice: n => `Aguanta un ${Math.round(n * 100)} % más` },
+  comida: { nombre: 'Despensa', base: 12, sube: 1.7, max: 3, valor: 4, dice: n => `Empiezas con ${n} de comida` },
+  rara: { nombre: 'Sangre rara', base: 25, sube: 1.7, max: 3, valor: 0.02, dice: n => `${Math.round((RARA.prob + n) * 100)} % de cría rara en cada cruce` },
+  golpe: { nombre: 'Buen brazo', base: 18, sube: 1.7, max: 4, valor: 0.03, dice: n => `Lanzar hace un ${Math.round(n * 100)} % más de daño` },
+  vida: { nombre: 'Piel curtida', base: 15, sube: 1.7, max: 4, valor: 0.05, dice: n => `La manada aguanta un ${Math.round(n * 100)} % más` },
+  defensas: { nombre: 'Buena madera', base: 20, sube: 1.6, max: 3, valor: 0.05, dice: n => `Defensas un ${Math.round(n * 100)} % más baratas` },
 };
 // Premio por completar cada fila de cinco del álbum, en su orden: crías, crías, raras, raras
-const FILAS = [{ dice: 'Recargas un 4 % antes', valor: 0.96 }, { dice: '3 de comida más al amanecer', valor: 3 }, { dice: 'La vara pega un 30 % más', valor: 1.3 }, { dice: 'La manada muerde un 20 % más', valor: 1.2 }];
+const FILAS = [{ dice: 'Recargas un 4 % antes', valor: 0.96 }, { dice: '2 de comida más al amanecer', valor: 2 }, { dice: 'La vara pega un 30 % más', valor: 1.3 }, { dice: 'La manada muerde un 20 % más', valor: 1.2 }];
 // Retos, en el orden en que salen: 3 a la vez. suma: cuenta entre partidas; v: cuánto se lleva en esta
 const RETOS = {
   lanza: { dice: 'Lanza 50 zombies', n: 50, huesos: 10, suma: 'lanzados' },
@@ -155,10 +155,10 @@ const HUMANOS = {
   cazador: { modelo: 'cazador', rompe: 7, vida: 36, comida: 3, vel: 3.4, alcance: 11, apunta: 1.7, fija: 0.5, cada: 3.5, ancho: 0.6, dano: 22, escala: 1.08, tinte: 0xd8a890, luz: 0xff2a20, anda: 'Run_Gun' },
   // para: parte del golpe que atraviesa el escudo; quema: vida del granero por segundo
   bruto: { modelo: 'bruto', vida: 85, comida: 5, golpe: 18, rompe: 45, vel: 2.5, para: 0.12, quema: 1.7, escala: 1.5, tinte: 0xb8b4ac, luz: 0xffd640 },
-  // primera: la primera vez que lo ves avisa y descansa más entre embestidas
+  // primera: la primera vez que lo ves avisa y descansa más entre embestidas, y los demás humanos tardan más en llegar
   // Jefes. refuerza: vida de más por cada jefe del modo sin fin; avisa y fija: segundos de aviso y el último tramo, en el que ya no gira; descansa y cada: pausa entre ataques; granero: daño al granero
-  capataz: { jefe: true, modelo: 'capataz', nombre: 'El Capataz', dice: 'Viene a por la granja con su camioneta', truco: 'Haz que choque contra una cerca, el silo o un árbol', vida: 2400, refuerza: 0.9, comida: 50, cuerpo: 1.1, escala: 1.5, tinte: 0xffe8d0, brillo: 0x1a1208, luz: 0xffc060, rompe: 60, vel: 19, largo: 16, avisa: 1.4, fija: 0.45, descansa: 1.3, primera: { avisa: 1.5, pausa: 1.8 }, aturde: 3.2, golpe: 32, granero: 6,
+  capataz: { jefe: true, modelo: 'capataz', nombre: 'El Capataz', dice: 'Viene a por la granja con su camioneta', truco: 'Haz que choque contra una cerca, el silo o un árbol', vida: 2400, refuerza: 0.9, comida: 50, cuerpo: 1.1, escala: 1.5, tinte: 0xffe8d0, brillo: 0x1a1208, luz: 0xffc060, rompe: 60, vel: 19, largo: 16, avisa: 1.4, fija: 0.45, descansa: 1.3, primera: { avisa: 1.5, pausa: 1.8, humanos: 1.5 }, aturde: 3.2, golpe: 32, granero: 6,
     pie: { vel: 3.9, radio: 2.3, avisa: 0.75, descansa: 0.9, golpe: 24, granero: 3 }, llama: { cada: 9, n: 2, max: 4 } },
-  coleccionista: { jefe: true, modelo: 'coleccionista', nombre: 'La Coleccionista', dice: 'Copia a tus zombies y te los lanza', truco: 'Golpéala cuando saque una copia y la perderá', vida: 6300, refuerza: 0.9, comida: 80, cuerpo: 0.2, escala: 1.3, tinte: 0xffffff, brillo: 0x1c0c34, luz: 0xb06aff, rompe: 30, avisa: 1.7, fija: 0.45, cada: 1.9, cadaFuria: 1.1, aturde: 1.3, granero: 12 },
+  coleccionista: { jefe: true, modelo: 'coleccionista', nombre: 'La Coleccionista', dice: 'Copia a tus zombies y te los lanza', truco: 'Golpéala cuando saque una copia y la perderá', vida: 7200, refuerza: 0.9, comida: 80, cuerpo: 0.2, escala: 1.3, tinte: 0xffffff, brillo: 0x1c0c34, luz: 0xb06aff, rompe: 30, avisa: 1.7, fija: 0.45, cada: 1.9, cadaFuria: 1.1, aturde: 1.3, granero: 12 },
   piromano: { modelo: 'piromano', rompe: 11, vida: 38, comida: 2, golpe: 10, vel: 3.1, luz: 0xff7a24 },
 };
