@@ -45,4 +45,4 @@ Diseño completo y fases en `docs/DISENO.md`. Léelo antes de empezar una fase.
 - `escena` es el nacimiento con su nombre: sin paneles. `encuadra()` (en `main.js`) mete el corral en el hueco entre paneles.
 - `corral` son todos los zombies, `manada` los que salen esa noche (`z.va`) y `puestos` las 6 defensas: catapulta y cerca de cada zona de `ZONAS` (`p.en` es el zombie de dentro, `z.p` su puesto). El granero se conserva entre noches; sacos y cercas se reponen.
 - Enemigos por noche: ladrón 1, pirómano 2, secuestrador 3 (máximo 1), cazador 4 y bruto 6 (máximo 2 a la vez).
-- Equilibrio en el simulador: el normal gana el 21 % (objetivo 20-25 %) y el experto el 47 % (objetivo 45-55 %). No endurecer más para el experto. El Capataz tumba al 11 % de los normales que llegan a él y al 45 % de los novatos: a vigilar.
+- Equilibrio en el simulador: el normal gana el 16 % sin mejoras (objetivo 15-20), el 48 % con la mitad (35-45) y el 68 % con todo (60-70). El Capataz tumba al 22 % de los novatos (25 como mucho). El experto sin mejoras ha bajado al 34 %: no endurecer más.

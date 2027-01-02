@@ -156,7 +156,7 @@ Cada humano quiere algo distinto, así que siempre hay que decidir a cuál parar
 
 Cada 5 noches. Entran con una presentación de 2 s (cartel con su nombre, cámara encima; un toque la salta), tienen barra de vida arriba y música propia, que se acelera en su segunda fase. Esa noche vienen menos de la mitad de humanos, no hay secuestrador y **acaba al vencer al jefe**, no por tiempo.
 
-- **Noche 5, el Capataz:** llega en camioneta y embiste. Antes parpadean los faros y una línea en el suelo enseña por dónde va a pasar; en el último medio segundo ya no gira. La línea es roja, y amarilla si va a chocar. Contra una cerca (la de la granja, la del corral o una construida), el silo o un árbol queda **aturdido 3 s y recibe el doble**. Si da en el granero, le hace daño. Si algo le tapa el paso, da un rodeo. **La primera vez que lo ves** avisa un 50 % más de tiempo y descansa casi el doble entre embestidas. A media vida baja y pelea a pie: pega en un círculo que avisa y llama a ladrones, dos cada vez.
+- **Noche 5, el Capataz:** llega en camioneta y embiste. Antes parpadean los faros y una línea en el suelo enseña por dónde va a pasar; en el último medio segundo ya no gira. La línea es roja, y amarilla si va a chocar. Contra una cerca (la de la granja, la del corral o una construida), el silo o un árbol queda **aturdido 3 s y recibe el doble**. Si da en el granero, le hace daño. Si algo le tapa el paso, da un rodeo. **La primera vez que lo ves** avisa un 50 % más de tiempo y descansa casi el doble entre embestidas, y los demás humanos tardan un 50 % más en llegar (eran ellos, los pirómanos, quienes quemaban el granero a los novatos). A media vida baja y pelea a pie: pega en un círculo que avisa y llama a ladrones, dos cada vez.
 - **Noche 10, la Coleccionista:** no roba zombies. Saca una **copia fantasma** de uno de los de tu manada y te la lanza, con el mismo efecto, nivel y rareza que el tuyo. Un círculo morado avisa 1,7 s de dónde cae. Si la golpeas antes (lanzamiento, vara o catapulta; los mordiscos de la manada no cuentan), pierde la copia, queda aturdida y reaparece en otro sitio. A media vida saca copias más seguidas.
 - **Si no lo golpeas en 7 s, va a por el granero.** Los mordiscos de la manada no cuentan como hacerle caso.
 - **Premio del Capataz:** una cría a elegir entre 3. «Ver el corral» la aparta sin perderla y «Deshacer» devuelve la elección.
@@ -203,16 +203,16 @@ Para que el corral también sea un objetivo, el secuestrador va primero a por lo
 
 | Mejora | Niveles | Con todos los niveles |
 | --- | --- | --- |
-| Más manada | 2 | Empiezas con @ZOM@ |
+| Más manada | 1 | Empiezas con 1 zombie más y su plaza |
 | Elegir salvaje | 3 | Eliges los 3 primeros salvajes |
-| Granero robusto | 5 | Aguanta un @GRA@ % más |
-| Despensa | 3 | Empiezas con @COM@ de comida |
-| Sangre rara | 3 | 17 % de cría rara en cada cruce |
-| Buen brazo | 5 | Lanzar hace un @GOL@ % más de daño |
-| Piel curtida | 5 | La manada aguanta un @VID@ % más |
-| Buena madera | 3 | Defensas un 24 % más baratas |
+| Granero robusto | 4 | Aguanta un 20 % más |
+| Despensa | 3 | Empiezas con 12 de comida |
+| Sangre rara | 3 | 14 % de cría rara en cada cruce |
+| Buen brazo | 4 | Lanzar hace un 12 % más de daño |
+| Piel curtida | 4 | La manada aguanta un 20 % más |
+| Buena madera | 3 | Defensas un 15 % más baratas |
 
-- **Filas del álbum:** cada fila de cinco da una mejora al completarla: recargar un 4 % antes, 3 de comida más al amanecer, la vara un 30 % más fuerte y la manada un 20 % más de mordisco.
+- **Filas del álbum:** cada fila de cinco da una mejora al completarla: recargar un 4 % antes, 2 de comida más al amanecer, la vara un 30 % más fuerte y la manada un 20 % más de mordisco.
 - **Retos:** 10, con 3 a la vez y en este orden: lanzar 50 zombies, 3 cruces en una partida, llegar a la noche 4, salvar los 6 sacos en la noche 3, 2 defensas en una partida, vencer al Capataz, una cría de nivel 2, derribar a 150 humanos, una cría rara y vencer a la Coleccionista. Dan entre 10 y 40 huesos. Se ven en la pausa y al acabar.
 - **Guardado:** uno solo, con número de versión (`pastor.guardado`). Recoge el álbum y el récord de las versiones anteriores. Para CrazyGames basta con cambiar `ALMACEN` por el de su SDK.
 
@@ -263,11 +263,15 @@ Con `?test` al final de la dirección sale un panel plegable que los jugadores n
 
 | Jugador | Objetivo | Medido |
 | --- | --- | --- |
-| Novato | Pierde entre la 3 y la 6 | 78 % entre la 3 y la 6, no gana ninguna |
-| Normal | Gana el 20-25 % | Gana el 21 % |
-| Experto | Gana el 45-55 % | Gana el 47 % |
+| Novato, sin mejoras | Pierde entre la 3 y la 6 | 67 % entre la 3 y la 6; gana el 1 % |
+| Normal, sin mejoras | Gana el 15-20 % | Gana el 16 % |
+| Normal, con la mitad | Gana el 35-45 % | Gana el 48 % |
+| Normal, con todo | Gana el 60-70 % | Gana el 68 % |
+| Experto, sin mejoras | Antes, 45-55 % | Gana el 34 % |
 
-**Jefes.** De los que llegan al Capataz, cae el 11 % de los normales (objetivo: 20 % como mucho), el 1 % de los expertos y el **45 % de los novatos**; dura unos 38 s. La Coleccionista tumba al 60 % de los normales y al 43 % de los expertos que llegan, y dura unos 80 s. En el modo sin fin, el normal suele caer en la noche 12 y el experto en la 14. Medido antes de arreglar que el Capataz se atascara a pie en algunas esquinas: puede ser ahora algo más duro.
+«Mitad» y «todo» son los niveles del Cobertizo y las filas del álbum. Cada cifra tiene un margen de unos 4 puntos. El experto sin mejoras bajó del 47 al 34 % al dar un 14 % más de vida a la Coleccionista para que el normal entrara en su objetivo: **a vigilar**.
+
+**Jefes.** De los que llegan al Capataz cae el 22 % de los novatos (objetivo: 25 % como mucho), el 3 % de los normales y ningún experto; dura unos 35-45 s. La Coleccionista tumba al 69 % de los normales sin mejoras y al 24 % de los que lo tienen todo, y dura unos 90 s. En el modo sin fin se suele caer en la noche 12 o 13.
 
 **Escalones.** `node tools/simular.js 60 noches` juega cada noche con la misma manada. De la 4 a la 10 se pierde 12, 21, 48, 65, 106, 135 y 198, en comida: de la 6 a la 10 sube poco a poco. El salto mayor es ahora el de la 5 a la 6, cuando llega el bruto: **a vigilar**.
 
