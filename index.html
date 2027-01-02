@@ -4,15 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Pastor de zombies</title>
+<link rel="preload" as="fetch" crossorigin href="paquetes/inicio.bin?v=1">
+<script>
+// Si algo falla antes de empezar, se dice claro y se puede reintentar
+window.fallo = function (t) { var c = document.getElementById('carga'); if (!c) return; c.hidden = false; c.classList.add('mal'); document.getElementById('cargaT').textContent = t; var b = document.getElementById('cargaB'); b.hidden = false; b.textContent = 'Recargar'; b.onclick = function () { location.reload(); }; };
+addEventListener('error', function (e) { if (window.enMarcha || window.roto) return; var s = e.target && e.target.tagName === 'SCRIPT'; if (!s && !e.message) return; window.roto = true; window.fallo(s ? 'No ha llegado todo el juego. Comprueba la conexión' : /WebGL/i.test(e.message) ? 'Este navegador no puede dibujar en 3D. Prueba con otro o activa la aceleración gráfica' : 'No se ha podido abrir el juego en este navegador'); }, true);
+</script>
 <link rel="icon" href="data:,">
 <style>
-  @font-face{font-family:Tiza;src:url(fonts/cabin-sketch.woff2) format('woff2');font-display:swap}
   :root{--tiza:#ece6d6;--madera:#5b422d;--oscura:#2c2018;--ocre:#e6a544}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   [hidden]{display:none!important}
   html,body{margin:0;height:100%;overflow:hidden;background:#0c1520;color:var(--tiza);font-family:Tiza,Georgia,serif;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
   #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-  #carga{position:fixed;inset:0;display:grid;place-items:center;background:#0c1520;font-size:24px}
+  #carga{position:fixed;inset:0;z-index:12;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:0 24px;text-align:center;background:#0c1520;font-size:24px;line-height:1.25}#carga p{margin:0;max-width:420px}
+  #cargaV{width:min(60vw,240px);height:10px;background:#1d1510;border:2px solid #2c2018;overflow:hidden}#cargaV i{display:block;height:100%;background:var(--ocre);transform-origin:left;animation:carga 9s cubic-bezier(.1,.7,.3,1) both}@keyframes carga{from{transform:scaleX(.04)}to{transform:scaleX(.95)}}.mal #cargaV{display:none}#cargaB{min-width:200px;min-height:54px;color:var(--tiza);font:22px Tiza,Georgia,serif;cursor:pointer}
+  #dedo{position:fixed;left:0;top:0;width:0;height:0;z-index:11;pointer-events:none}#dedo svg{position:absolute;left:-17px;top:-4px;width:62px;height:74px;transform:translate(7px,10px) rotate(-14deg);transform-origin:17px 4px;transition:transform .12s;filter:drop-shadow(0 4px 3px rgba(0,0,0,.6))}#dedo i{position:absolute;left:-30px;top:-30px;width:60px;height:60px;border:5px solid #ffd27a;border-radius:50%;opacity:0;transform:scale(.3)}#dedo.baja svg{transform:rotate(-14deg) scale(.9)}#dedo.baja i{opacity:.95;transform:scale(1.15);transition:transform .25s,opacity .1s}
+  #teclas{position:fixed;left:calc(50% - 69px);bottom:120px;display:grid;grid-template-columns:repeat(3,42px);gap:6px;pointer-events:none}#teclas[hidden]{display:none}#teclas b{height:42px;display:grid;place-items:center;font-weight:400;font-size:22px;background:var(--madera);border:2px solid #2c2018;border-bottom-width:5px;border-radius:5px;animation:tecla 1.6s infinite}#teclas b:first-child{grid-column:2}#teclas b:nth-child(2){grid-column:1;animation-delay:.4s}#teclas b:nth-child(3){animation-delay:.8s}#teclas b:nth-child(4){animation-delay:1.2s}@keyframes tecla{0%,30%,100%{background-color:#5b422d}15%{background-color:#e6a544}}
+  @media (max-height:500px){#menu{gap:8px}#menuB{width:min(88vw,440px);gap:7px}#menuB button{min-height:44px;font-size:20px}#menu:not(.inicio) #menuB .grande:not(:first-child){grid-column:auto}#menu.inicio{padding:12px 0}#menuB .jugar{min-height:60px!important}}
+  #acciones.pocas{display:flex;justify-content:center}#acciones.pocas #sigue{min-width:170px;order:9}
+  .guiada #hudG,.sinmonedas #monedas{display:none}
   /* tabla de madera: vetas y dos clavos */
   .tabla{background:radial-gradient(circle at 8px 8px,#b9b3a5 0 2px,#1a120c 2.5px 3.5px,transparent 4px),radial-gradient(circle at calc(100% - 8px) 8px,#b9b3a5 0 2px,#1a120c 2.5px 3.5px,transparent 4px),repeating-linear-gradient(178deg,rgba(0,0,0,.16) 0 1px,transparent 1px 6px,rgba(255,220,170,.05) 6px 7px,transparent 7px 11px),var(--madera);border:2px solid var(--oscura);border-radius:3px;box-shadow:0 3px 0 #1a120c}
   #hud{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:8px;pointer-events:none}
@@ -59,7 +70,8 @@
   @media (max-width:700px) and (min-height:501px){#pausa{top:calc(136px + env(safe-area-inset-top))}.conjefe~#pausa{top:calc(186px + env(safe-area-inset-top))}#monedas{top:calc(190px + env(safe-area-inset-top))}.conjefe~#monedas{top:calc(240px + env(safe-area-inset-top))}}
   #menu{position:fixed;inset:0;background:rgba(8,12,18,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:6}
   #menu>.tabla{padding:8px 30px 12px;text-align:center;width:min(88vw,340px)}#menu h1{margin:0;font-size:29px}#menu p{margin:2px 0 0;font-size:18px}#menu p:empty{display:none}
-  #menuB{display:flex;flex-direction:column;gap:10px;width:min(88vw,340px)}#menuB button{min-height:54px;color:var(--tiza);font:22px Tiza,serif;cursor:pointer}
+  #menuB{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(88vw,340px)}#menuB .grande{grid-column:1/-1}#menuB button{position:relative;padding:4px 8px;min-height:54px;color:var(--tiza);font:22px Tiza,serif;cursor:pointer}
+  #menuB b{position:absolute;right:-5px;top:-9px;padding:1px 7px;font-size:15px;font-weight:400;background:var(--ocre);color:#22170d;border-radius:3px;transform:rotate(4deg)}#menu.inicio{justify-content:space-between;padding:calc(6vh + env(safe-area-inset-top)) 0 calc(7vh + env(safe-area-inset-bottom));background:linear-gradient(rgba(8,12,18,.55),transparent 35% 55%,rgba(8,12,18,.6))}.inicio h1{font-size:min(33px,8vw)!important;white-space:nowrap;color:#ffd27a}#menu.inicio>.tabla{padding:8px 20px 12px}#menuB .jugar{min-height:70px;font-size:34px;background-color:#8a5a24}
   .reto{display:grid;grid-template-columns:1fr auto;gap:1px 10px;text-align:left;font-size:16px;line-height:1.1;margin-top:5px}.reto em{font-style:normal;color:#cfc0a4;white-space:nowrap}.reto i{grid-column:1/-1;height:6px;background:#1d1510;overflow:hidden}.reto u{display:block;height:100%;background:var(--ocre);transition:width 1s ease-out}.hecho span,.hecho em{color:#ffd27a}.hecho u{background:#9cc27a}
   #cartel .monedas{font-size:24px;line-height:1;margin:6px 0 0;color:#ffd27a}.monedas strong{display:inline-block;font-weight:400;font-size:50px}.monedas.ya strong{animation:salta .3s}@keyframes salta{50%{transform:scale(1.25)}}#cartel .por{font-size:15px;color:#cfc0a4}#cartel .prox{font-size:19px}.prox b{font-weight:400;color:#ffd27a;white-space:nowrap}
   .ico{width:1.05em;height:1.05em;margin-left:.18em;vertical-align:-.16em}.caen{position:fixed;z-index:8;width:30px;height:30px;margin:-15px;font-size:28px;line-height:1;pointer-events:none;animation:caen .6s cubic-bezier(.5,0,.9,.6) both}.caen .ico{margin:0}@keyframes caen{0%{transform:translateY(-75vh) rotate(var(--g))}80%{transform:none}90%{transform:translateY(-14px) rotate(14deg)}}
@@ -109,9 +121,10 @@
 <div id="cobertizo" class="capa" role="dialog" aria-label="Cobertizo" hidden><div class="tabla"><h1>Cobertizo <span id="cobN"></span></h1><p id="cobP"></p></div><div id="cobM"></div><div class="botones"><button id="cobDeshacer" class="tabla">Deshacer</button><button id="cobVolver" class="tabla">Volver</button></div></div>
 <div id="premio" role="dialog" aria-label="Elige una cría" hidden><div class="tabla"><h1 id="premioT"></h1></div><div id="premioC"></div><button id="verCorral" class="tabla">Ver el corral</button></div>
 <div id="menu" hidden><div class="tabla"><h1 id="menuT"></h1><p id="menuP"></p><div id="menuR" class="retos"></div></div><div id="menuB"></div></div>
-<div id="carga">Encendiendo el farol</div>
-<script src="vendor/three.min.js"></script><script src="vendor/GLTFLoader.js"></script><script src="vendor/SkeletonUtils.js"></script>
-<script src="js/datos.js?v=14"></script><script src="js/render.js?v=14"></script><script src="js/sonido.js?v=14"></script><script src="js/modelos.js?v=14"></script><script src="js/progreso.js?v=14"></script><script src="js/mundo.js?v=14"></script><script src="js/efectos.js?v=14"></script><script src="js/ui.js?v=14"></script><script src="js/juego.js?v=14"></script><script src="js/cruces.js?v=14"></script><script src="js/puestos.js?v=14"></script><script src="js/jefes.js?v=14"></script><script src="js/cruce.js?v=14"></script><script src="js/main.js?v=14"></script>
-<script>if (PRUEBA) document.write('<script src="js/prueba.js?v=14"><\/script>');</script>
+<div id="teclas" aria-hidden="true" hidden><b>W</b><b>A</b><b>S</b><b>D</b></div>
+<div id="dedo" aria-hidden="true" hidden><i></i><svg viewBox="0 0 34 42"><path d="M7.5 5.2c0-4.3 6.2-4.3 6.2 0v11.2c.6-2.6 5.3-2.4 5.5.6.9-2.1 5.2-1.7 5.3 1.2 1.1-1.7 5-1 5 1.9v8.6c0 7.300-4.200 11.800-10.800 11.800-6.300 0-8.700-3-11.700-8.600L2.300 23.600c-1.700-3.400 2.300-5.700 4.200-2.700l1 1.500z" fill="#f3e9d2" stroke="#2c2018" stroke-width="2" stroke-linejoin="round"/><path d="M13.700 16.400v5M19.200 17v5M24.500 18.200v4.500" fill="none" stroke="#2c2018" stroke-width="1.700" stroke-linecap="round"/></svg></div>
+<div id="carga" role="status"><p id="cargaT">Encendiendo el farol</p><div id="cargaV"><i></i></div><button id="cargaB" class="tabla" hidden></button></div>
+<script src="vendor/three.min.js"></script><script src="vendor/GLTFLoader.js"></script><script src="vendor/SkeletonUtils.js"></script><script src="vendor/meshopt_decoder.js"></script>
+<script src="js/datos.js?v=15"></script><script src="js/render.js?v=15"></script><script src="js/sonido.js?v=15"></script><script src="js/modelos.js?v=15"></script><script src="js/carga.js?v=15"></script><script src="js/progreso.js?v=15"></script><script src="js/mundo.js?v=15"></script><script src="js/efectos.js?v=15"></script><script src="js/ui.js?v=15"></script><script src="js/juego.js?v=15"></script><script src="js/cruces.js?v=15"></script><script src="js/puestos.js?v=15"></script><script src="js/jefes.js?v=15"></script><script src="js/cruce.js?v=15"></script><script src="js/guia.js?v=15"></script><script src="js/main.js?v=15"></script>
 </body>
 </html>

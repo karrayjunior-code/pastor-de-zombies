@@ -1,13 +1,13 @@
 // Posturas: que ningún humano, jefe o zombie se parta por la cintura ni flote. Servidor en el puerto 8123.
-// node tools/posturas.js [carpeta de capturas]: una hoja por personaje, de frente y de lado: quieto, andando, corriendo, atacando, golpeado y caído
-const { chromium } = require('playwright'), assert = require('assert'), fs = require('fs'), dir = process.argv[2];
+// node tools/posturas.js [carpeta de capturas]: una hoja por personaje, de frente y de lado: quieto, andando (solo la Coleccionista), corriendo, atacando, golpeado y caído
+const { chromium } = require('playwright'), abre = require('./abre'), assert = require('assert'), fs = require('fs'), dir = process.argv[2];
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1250, height: 720 } }), mal = []; p.on('pageerror', e => mal.push(e.message));
-  await p.goto('http://localhost:8123/?test'); await p.waitForFunction(() => typeof estado !== 'undefined' && estado === 'noche', null, { timeout: 60000 });
+  await abre(p, '?test');
   for (const n of await p.evaluate(() => ['pastor', ...Object.keys(HUMANOS), ...Object.keys(RAZAS)])) {
     const [foto, fallos] = await p.evaluate(([n, fotos]) => {
       const W = 200, H = 260, zom = !!RAZAS[n], D = HUMANOS[n] || {}, caza = n === 'cazador', e = D.escala || 1, fallos = [], V = o => o.getWorldPosition(new THREE.Vector3()), crea = () => n === 'pastor' ? creaPastor() : zom ? creaZombie(n) : creaHumano(n);
-      const clips = [[caza ? 'Idle_Gun' : 'Idle', 0.3], [caza ? 'Run_Gun' : 'Walk', 0.3], [caza ? 'Run_Gun' : 'Run', 0.55], [zom ? 'Punch' : caza ? 'HitReact' : 'Slash', 0.45], ['HitReact', 0.4], ['Death', 1]], r = fotos && new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); if (r) { r.setSize(W * 6, H * 2); r.outputEncoding = renderer.outputEncoding; r.setScissorTest(true); }
+      const clips = [[caza ? 'Idle_Gun' : 'Idle', 0.3], [caza ? 'Run_Gun' : 'Walk', 0.3], [caza ? 'Run_Gun' : 'Run', 0.55], [zom ? 'Punch' : caza ? 'HitReact' : 'Slash', 0.45], ['HitReact', 0.4], ['Death', 1]].filter(c => c[0] !== 'Walk' || n === 'coleccionista'), r = fotos && new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); if (r) { r.setSize(W * 6, H * 2); r.outputEncoding = renderer.outputEncoding; r.setScissorTest(true); }
       const s = new THREE.Scene(), l = new THREE.DirectionalLight(0xffffff, 1); l.position.set(2, 4, 3); s.background = new THREE.Color(0x3a4652); s.add(new THREE.HemisphereLight(0xffffff, 0x888888, 1), l, new THREE.GridHelper(4, 4));
       clips.forEach(([c, q], i) => {
         const u = crea(); s.add(u.root); if (!u.acc[c]) { fallos.push(`${n}: sin ${c}`); return; } anima(u, c, 1, true); u.mix.update(0.2); u.act.time = u.act.getClip().duration * q * 0.999; u.mix.update(0.0001);

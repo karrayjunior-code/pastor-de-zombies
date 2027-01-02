@@ -1,10 +1,10 @@
 // Prueba rápida en móvil y PC: node tools/probar.js [carpeta de capturas]. Necesita playwright y un servidor en el puerto 8123.
-const { chromium } = require('playwright'), assert = require('assert'), dir = process.argv[2];
+const { chromium } = require('playwright'), abre = require('./abre'), assert = require('assert'), dir = process.argv[2];
 async function prueba(nombre, opts) {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), p = await (await b.newContext(opts)).newPage(), err = [];
   p.on('pageerror', e => err.push(e.message)); p.on('console', m => m.type() === 'error' && err.push(m.text())); p.on('requestfailed', r => err.push(r.url()));
   const foto = async n => dir && p.screenshot({ path: `${dir}/${nombre}-${n}.png` });
-  await p.goto('http://localhost:8123/'); await p.waitForFunction(() => estado === 'noche', null, { timeout: 60000 }); await p.waitForTimeout(1500); await foto('1-inicio');
+  await abre(p); await p.waitForTimeout(1500); await foto('1-inicio');
   // lanzar con el control real de cada plataforma
   if (opts.hasTouch) await p.locator('#lanzar').tap(); else await p.mouse.click(opts.viewport.width * 0.6, opts.viewport.height * 0.35);
   assert.equal(await p.evaluate(() => lanzados), 1, 'el control no lanza'); await foto('2-vuelo');
@@ -77,7 +77,7 @@ async function prueba(nombre, opts) {
     for (const nn of [1, 3]) for (const juega of [0, 1]) { nNoche = nn; let sec = 0; granero = 100; ponManada(BASICOS); empiezaNoche(); tactil = true; robos = 0; let max = 0, ms = 0, i = 0; for (; i < 6000 && estado === 'noche'; i++) { if (juega) { let b = null, bd = 99; for (const h of humanos) if (vivo(h)) { const d = dist(h, h.tipo === 'piromano' ? GRAN : P) - (h.presa ? 20 : 0); if (d < bd) { bd = d; b = h; } } joy.x = joy.y = 0; if (b) { const dx = b.x - P.x, dz = b.z - P.z, d = Math.hypot(dx, dz), c = Math.cos(CAM.giro), s = Math.sin(CAM.giro); if (d > 4) { joy.x = (dx * c - dz * s) / d; joy.y = (dx * s + dz * c) / d; } if (d < 11 && i % 30 === 0) lanza(); } } mundoTick(1 / 60); max = Math.max(max, humanos.length); if (humanos.some(h => h.tipo === 'secuestrador' && !h.visto && (h.visto = 1))) sec++; } out[`n${nn} ${juega ? 'jugando' : 'quieto'}`] = { sec, sacos: sacos.filter(s => s.st !== 'perdido').length, seg: Math.round(tNoche), granero: Math.round(granero), vencidos, robos, max, perdidos: manada.filter(z => z.st === 'perdido').length }; }
     nNoche = 1; tactil = t; return out; });
   for (const k in n) { assert(n[k].sec <= 1 && (+k[1] >= 3 || !n[k].sec), 'secuestradores: ' + k); if (k[1] === '1') assert(n[k].max === 1 && n[k].seg === 90, 'noche 1 difícil'); }
-  await p.reload(); await p.waitForFunction(() => estado === 'noche', null, { timeout: 60000 }); await p.evaluate(() => { for (let i = 0; i < 900; i++) { if (i % 60 === 0) lanza(); mundoTick(1 / 60); } }); await p.waitForTimeout(700); await foto('3-accion');
+  await abre(p); await p.evaluate(() => { for (let i = 0; i < 900; i++) { if (i % 60 === 0) lanza(); mundoTick(1 / 60); } }); await p.waitForTimeout(700); await foto('3-accion');
   // cruce arrastrando de verdad y segunda noche con la cría
   await p.evaluate(() => { ganada = 60; termina(true); }); await p.waitForTimeout(3500); await foto('4-corral');
   const pos = await p.evaluate(() => ['hinchado', 'explosivo', 'corredor'].map(k => { const z = corral.find(z => z.raza === k), v = new THREE.Vector3(z.x, 0.8, z.z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }));
@@ -98,7 +98,7 @@ async function prueba(nombre, opts) {
   const s1 = () => p.evaluate(() => [puestos[2].hecha, !!puestos[2].en]); await foto('6c-dentro');
   await toca('.fila[data-i="2"] [data-t="saca"]'); assert.deepEqual(await s1(), [true, false]); await toca('.fila[data-i="2"] [data-t="desmonta"]'); assert.deepEqual(await s1(), [false, false]); await toca('#deshacer'); await toca('#deshacer'); assert.deepEqual(await s1(), [true, true]);
   await toca('#sigue'); await toca('#pausa'); await foto('6d-pausa'); const t0 = await p.evaluate(() => tNoche); await p.waitForTimeout(400); assert.equal(await p.evaluate(() => tNoche), t0, 'la pausa no para');
-  await toca('#menuB button >> nth=3'); await foto('6e-seguro'); await toca('#menuB button >> nth=0'); await toca('#menuB button >> nth=1'); assert.deepEqual(await p.evaluate(() => [estado, nNoche, !!puestos[2].en]), ['cruce', 1, true]); await p.waitForTimeout(900); await foto('6f-vuelta');
+  await toca('#menuB button >> nth=4'); await foto('6e-seguro'); await toca('#menuB button >> nth=0'); await toca('#menuB button >> nth=1'); assert.deepEqual(await p.evaluate(() => [estado, nNoche, !!puestos[2].en]), ['cruce', 1, true]); await p.waitForTimeout(900); await foto('6f-vuelta');
   await toca('#sigue');
   assert.deepEqual(await p.evaluate(() => [estado, nNoche, manada.some(z => z.raza === 'bola'), manada.length]), ['noche', 2, true, 3]); await p.waitForTimeout(1500); await foto('7-noche2');
   await p.evaluate(() => { granero = 0; nNoche = 6; }); await p.waitForFunction(() => estado === 'fin'); await p.waitForTimeout(1800); await foto('8-derrota'); assert(/Bola/.test(await p.locator('#hallado').innerText()) && /faltan \d+ de 24/.test(await p.locator('#hallado').innerText())); await toca('#verAlbum'); await toca('#cierra'); await toca('#sigue'); assert.deepEqual(await p.evaluate(() => [estado, nNoche, granero > 99, manada.length]), ['noche', 1, true, 4]);

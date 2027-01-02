@@ -1,6 +1,5 @@
-// Carga de modelos, copias animadas y piezas que se les cuelgan (collar, vara, antorcha).
-const MODELOS = {}, MATS = {};
-const cargaModelos = names => Promise.all(names.map(n => new THREE.GLTFLoader().loadAsync(`models/${n}.glb`).then(g => { MODELOS[n] = g; })));
+// Copias animadas de los modelos y piezas que se les cuelgan (collar, vara, antorcha).
+const MODELOS = {}, MATS = {}, PAQ_V = 1;   // PAQ_V: súbelo al rehacer los paquetes o los retratos (y en la precarga de index.html)
 // Piel y ropa apagadas: se baja la saturación de la textura y se multiplica por el tinte de la raza
 // marca: { c color, d dibujo, n cuántas }. Todos los zombies comparten programa; en los que no son raros el color es negro y no se ve
 const latido = { value: 1 };
@@ -90,7 +89,7 @@ function creaHumano(tipo) {
     for (const [x, z, y, c] of [[-0.3, 0.06, 0.24, 0x7dff9a], [0.32, 0.02, 0.2, 0xffb050], [-0.02, 0.3, 0.16, 0x70b8ff], [-0.06, -0.3, 0.2, 0xff70c0]]) { const j = new THREE.Group(), l = halo(1.3, c), b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.12, 0), new THREE.MeshBasicMaterial({ color: c })); l.position.y = b.position.y = -0.95; j.add(saca('jaula', 0), b, l); j.scale.setScalar(0.3); cuelga(u, 'Hips', j, y, z, x); }
   }
   // su luz también tiñe el suelo, para verlos venir en lo oscuro
-  const suelo = new THREE.Mesh(geoSuelo, new THREE.MeshBasicMaterial({ map: texHalo(), color: H.luz, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); suelo.position.y = 0.05; suelo.scale.setScalar(6.5); u.root.add(suelo);
+  const suelo = new THREE.Mesh(geoSuelo, new THREE.MeshBasicMaterial({ map: texHalo(), color: H.luz, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); suelo.position.y = 0.05; suelo.scale.setScalar(6.5); u.root.add(suelo); u.halos = [luz, suelo];
   return u;
 }
 function creaPastor() {
@@ -106,17 +105,7 @@ let _halo; function texHalo() {
 // Los huecos del álbum: las 14 razas y las 10 raras, que llevan un asterisco
 const HUECOS_ALBUM = [...Object.keys(RAZAS), ...Object.keys(RAZAS).filter(k => MARCAS[k]).map(k => k + '*')], clave = z => z.raza + (z.rara ? '*' : '');
 const galon = z => z.nivel > 1 ? `<em class="galon">${'I'.repeat(z.nivel)}</em>` : '';
-// Retratos para los botones: cada raza dibujada una vez con el propio juego
-const RETRATO = {}, SILUETA = {};   // silueta: la misma raza en negro, para no destripar el cruce
+// Retratos de cada raza y su silueta, para no destripar el cruce. Son imágenes: las hace tools/retratos.js con el propio juego
+const foto = s => Object.fromEntries(HUECOS_ALBUM.map(k => [k, `retratos/${k.replace('*', '-rara')}${s}.webp?v=${PAQ_V}`])), RETRATO = foto(''), SILUETA = foto('-s');
 const matSombra = new THREE.MeshBasicMaterial({ color: 0x070a0e, skinning: true, fog: false }), matNegro = new THREE.MeshBasicMaterial({ color: 0x070a0e, fog: false });
 function enNegro(u, si) { u.root.traverse(o => { if (o.isSprite || o.userData.luz) o.visible = !si; else if (o.isMesh) { if (si) { o.userData.mat = o.material; o.material = o.isSkinnedMesh ? matSombra : matNegro; } else if (o.userData.mat) { o.material = o.userData.mat; o.userData.mat = null; } } }); }
-function haceRetratos() {
-  const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 20), d = new THREE.DirectionalLight(0xffd9a0, 0.9); d.position.set(2, 3, 4);
-  const noche = new THREE.Color(0x26313a), luz = new THREE.Color(0xd9b06a); s.add(new THREE.HemisphereLight(0xb8cce8, 0x303030, 0.9), d);
-  renderer.setPixelRatio(1); renderer.setSize(144, 144, false);
-  for (const k of HUECOS_ALBUM) {
-    const raza = k.replace('*', ''), u = creaZombie(raza, false, 1, k !== raza), q = RAZAS[raza].marco || 1; u.mix.update(0.3); proporciones(u); u.root.rotation.y = 0.35; s.add(u.root); cam.position.set(0, 1.4 * q, 3.5 * q); cam.lookAt(0, 0.95 * q, 0);
-    s.background = noche; renderer.render(s, cam); RETRATO[k] = canvas.toDataURL('image/jpeg', 0.85);
-    enNegro(u, true); s.background = luz; renderer.render(s, cam); SILUETA[k] = canvas.toDataURL('image/jpeg', 0.85); s.remove(u.root);
-  }
-}

@@ -43,7 +43,7 @@ let avisoT = 0; function aviso(t, s = 2) { $('aviso').textContent = t; $('aviso'
 function pintaHud(dt) {
   if (avisoT > 0 && (avisoT -= dt) <= 0) aviso('');
   if (estado !== 'noche') return;
-  $('luna').style.width = clamp(tNoche / NOCHE.dura, 0, 1) * 100 + '%'; if (jefe) $('vidaB').style.width = clamp(jefe.vida / jefe.max, 0, 1) * 100 + '%'; $('gran').style.width = granero + '%'; const ns = sacos.filter(s => s.st === 'monton').length; $('sacos').style.width = ns / SACOS.n * 100 + '%'; $('hudS').classList.toggle('arde', humanos.some(h => h.saco));
+  $('luna').style.width = clamp(tNoche / duraNoche(), 0, 1) * 100 + '%'; if (jefe) $('vidaB').style.width = clamp(jefe.vida / jefe.max, 0, 1) * 100 + '%'; $('gran').style.width = granero + '%'; const ns = sacos.filter(s => s.st === 'monton').length; $('sacos').style.width = ns / SACOS.n * 100 + '%'; $('hudS').classList.toggle('arde', humanos.some(h => h.saco));
   $('hudG').classList.toggle('arde', humanos.some(h => vivo(h) && (h.tipo === 'piromano' && dist(h, GRAN) < GRAN.r + 1.2 || h.H.jefe && ignorado(h))));
   manada.forEach((z, i) => { z.bt.className = 'raza' + (i === elegida ? ' sel' : '') + (lista(z) ? '' : ' no') + (z.st === 'robado' || z.st === 'perdido' || z.st === 'descansa' ? ' ido' : ''); z.pv.style.width = z.vida / vidaMax(z) * 100 + '%'; z.cap.style.transform = `scaleY(${lista(z) ? 0 : z.cd > 0 ? z.cd / z.cdMax : 1})`; });
   $('lanzar').classList.toggle('no', P.caido > 0 || !manada.some(lista));

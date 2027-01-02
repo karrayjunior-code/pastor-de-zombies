@@ -29,12 +29,15 @@ Autor de todos: **Quaternius** (https://quaternius.com). Licencia: **CC0 1.0** (
 | tubo (Géiser) | Pipe_End | [Platformer Game Kit](https://quaternius.com/packs/ultimateplatformer.html) |
 
 Los paquetes Zombie Apocalypse Kit y Farm Buildings se bajaron del Google Drive del autor; el resto, de la copia en GLB de https://github.com/trebeljahr/quaternius-showcase. El Capataz y la Coleccionista llevan las animaciones de Characters_Matt, pasadas a su esqueleto. Se aligeraron con `tools/preparar-modelos.mjs`.
-Los iconos de la moneda y del saco son SVG propios. La vara, el collar y el cencerro son piezas simples hechas por código.
+`paquetes/` lleva esos mismos modelos comprimidos y `retratos/`, imágenes hechas con ellos.
+Los iconos de la moneda, del saco y la mano que guía son SVG propios. La vara, el collar y el cencerro son piezas simples hechas por código.
 
 ## Tipografía
 - **Cabin Sketch**, Impallari Type: SIL Open Font License 1.1 (`fonts/LICENSE-OFL.txt`).
 
 ## Código
 - **Three.js** r128, GLTFLoader y SkeletonUtils: licencia MIT (`vendor/LICENSE-three.txt`).
+- **meshoptimizer** (descompresor de modelos), Arseny Kapoulkine: licencia MIT (`vendor/LICENSE-meshoptimizer.txt`).
+- **fflate** (descompresor para navegadores antiguos), Arjun Barrett: licencia MIT (`vendor/LICENSE-fflate.txt`).
 - Joystick, motor de sonido y calidad automática: de Purple Dream Survivor, del mismo dueño.
 - Todos los sonidos se generan por código.

@@ -1,16 +1,19 @@
 // Progreso entre partidas: guardado único, monedas, Cobertizo, filas del álbum y retos.
-const PRUEBA = new URLSearchParams(location.search).has('test');   // ?test: guardado aparte y panel de pruebas
+const PARAMS = new URLSearchParams(location.search), PRUEBA = PARAMS.has('test'), NUEVO = PARAMS.has('nuevo');   // ?test: guardado aparte y panel de pruebas. ?nuevo: como un jugador nuevo, en otro guardado que se vacía cada vez
 // El SDK de CrazyGames (SDK.data) tiene los mismos getItem, setItem y removeItem: para usarlo basta con cambiar ALMACEN
-const ALMACEN = (() => { try { return localStorage; } catch (e) { return null; } })(), CLAVE = PRUEBA ? 'pastor.prueba' : 'pastor.guardado', VERSION = 3;
+const ALMACEN = (() => { try { return localStorage; } catch (e) { return null; } })(), CLAVE = NUEVO ? 'pastor.nuevo' : PRUEBA ? 'pastor.prueba' : 'pastor.guardado', VERSION = 3; if (NUEVO) try { ALMACEN.removeItem(CLAVE); } catch (e) { /* sin almacenamiento */ }
 const leeClave = k => { let t = null; try { t = ALMACEN.getItem(k); return JSON.parse(t); } catch (e) { if (t) try { ALMACEN.setItem(k + '.roto', t); } catch (e2) { /* sin sitio */ } return null; } };   // sin almacenamiento: solo esta visita; si está roto, se aparta una copia
-let guardado = leeClave(CLAVE), antiguo = !guardado && !PRUEBA;
+let guardado = leeClave(CLAVE), antiguo = !guardado && !PRUEBA && !NUEVO;
 if (!guardado || typeof guardado !== 'object') guardado = antiguo ? { vistos: leeClave('pastor.vistos'), sinRara: leeClave('pastor.sinRara'), record: leeClave('pastor.record') } : {};   // antes de la versión 1 eran tres claves sueltas
 const entero = (v, max = 1e9) => clamp(Math.floor(+v) || 0, 0, max), ponCobertizo = o => Object.fromEntries(Object.keys(COBERTIZO).map(k => [k, entero(o && o[k], COBERTIZO[k].max)]));
 let monedas = entero([guardado.monedas, guardado.cencerros, guardado.huesos].find(v => v !== undefined)), cobertizo = ponCobertizo(guardado.cobertizo), record = entero(guardado.record), recordIni = record, sinRara = entero(guardado.sinRara, RARA.seguro), capatazVisto = !!guardado.capatazVisto;
 let vistos = [...new Set([...BASICOS, ...[].concat(guardado.vistos || [])])].filter(k => HUECOS_ALBUM.includes(k)), nuevos = [], vistosIni = [...vistos];   // nuevos: lo que aún no se ha mirado en el álbum
+const ajustes = { sonido: !(guardado.ajustes && guardado.ajustes.sonido === false), calidad: guardado.ajustes && ['baja', 'alta'].includes(guardado.ajustes.calidad) ? guardado.ajustes.calidad : 'auto' }; SND.calla(!ajustes.sonido); ponCalidad(ajustes.calidad);
+const sabe = n => record >= n, novato = () => recordIni < 2;   // sabe: ha llegado a esa noche alguna vez, y por eso se ven ya sus paneles. novato: esta partida es la primera
+const conocido = record >= 2;   // ya ha jugado: pasó de la noche 1 en otra visita
 let retosHechos = [].concat(guardado.retosHechos || []).filter(k => RETOS[k]), retosVan = { ...guardado.retosVan };
 function salva() {   // lo que no conoce esta versión se conserva
-  guardado = { ...guardado, v: Math.max(VERSION, guardado.v || 0), monedas, cobertizo, record, sinRara, vistos, capatazVisto, retosHechos, retosVan }; delete guardado.huesos; delete guardado.cencerros;   // así se llamaban las monedas en las versiones 1 y 2
+  guardado = { ...guardado, v: Math.max(VERSION, guardado.v || 0), monedas, cobertizo, record, sinRara, vistos, capatazVisto, retosHechos, retosVan, ajustes }; delete guardado.huesos; delete guardado.cencerros;   // así se llamaban las monedas en las versiones 1 y 2
   try { ALMACEN.setItem(CLAVE, JSON.stringify(guardado)); return true; } catch (e) { return false; }
 }
 if (antiguo && salva()) for (const k of ['vistos', 'sinRara', 'record']) ALMACEN.removeItem('pastor.' + k);
@@ -31,7 +34,7 @@ let deHumanos = 0, cuotaDe = 0, derribos = 0, dadas = 0;   // deHumanos: las que
 function sueltaMonedas(h) {
   let n = MONEDAS.punado;
   if (!h.H.jefe) { if (cuotaDe !== nNoche) { cuotaDe = nNoche; derribos = dadas = 0; } const max = nNoche === 1 ? MONEDAS.primera : MONEDAS.humanos; n = Math.min(max, Math.ceil(++derribos * max / (jefeDe(nNoche) ? 8 : 9 * nNoche))) - dadas; dadas += n; }   // 9 por noche: los que suelen caer
-  if (!n) return; deHumanos += n; monedas += n; salva(); saltaMonedas(h.x, h.z, n);
+  if (!n) return; deHumanos += n; monedas += n; salva(); if (!novato()) saltaMonedas(h.x, h.z, n);   // hasta acabar la primera partida no se enseñan
 }
 let jefesV = [], cobrado = {}, logros = [], porDecir = [];   // logros: retos cumplidos en esta partida; porDecir: los que aún no se han anunciado
 function reparte(abandona) {
@@ -47,7 +50,7 @@ function miraRetos(cierre = false) {   // cierre: la noche acaba de superarse
   for (const k of activos()) { const R = RETOS[k]; retosVan[k] = Math.min(R.n, R.suma ? (retosVan[k] || 0) + contado[R.suma] : Math.max(retosVan[k] || 0, +R.v(cierre))); if (retosVan[k] >= R.n) { retosHechos.push(k); logros.push(k); porDecir.push(k); monedas += R.monedas; } }
   contado.lanzados = contado.vencidos = 0; salva();
 }
-function diceLogro() { const n = porDecir.reduce((a, k) => a + RETOS[k].monedas, 0); if (n) lluvia(n, () => $('cruce').hidden ? $('aviso') : $('cartel')); const t = porDecir.length > 1 ? `${porDecir.length} retos cumplidos: ${n} monedas` : porDecir.length ? `Reto cumplido: ${RETOS[porDecir[0]].dice}. ${n} monedas` : ''; porDecir = []; return t; }
+function diceLogro() { if (novato()) porDecir = []; const n = porDecir.reduce((a, k) => a + RETOS[k].monedas, 0); if (n) lluvia(n, () => $('cruce').hidden ? $('aviso') : $('cartel')); const t = porDecir.length > 1 ? `${porDecir.length} retos cumplidos: ${n} monedas` : porDecir.length ? `Reto cumplido: ${RETOS[porDecir[0]].dice}. ${n} monedas` : ''; porDecir = []; return t; }
 function empiezaProgreso() {   // al empezar partida
   enCurso = { ...cobertizo }; recordIni = record; vistosIni = [...vistos]; jefesV = []; cobrado = {}; logros = []; porDecir = []; deHumanos = cuotaDe = 0; contado.lanzados = contado.vencidos = 0;
   for (const k in retosVan) if (!RETOS[k] || !RETOS[k].suma) delete retosVan[k]; retosIni = { ...retosVan };
@@ -77,7 +80,7 @@ function pintaProxima() {
 // Pantalla del Cobertizo
 let comprasCob = [];   // para deshacer, mientras siga abierta
 function pintaCobertizo() {
-  $('cobN').innerHTML = monedas + MON; $('cobP').textContent = estado === 'fin' ? 'Vale desde la próxima partida' : 'Vale cuando empieces otra partida'; $('cobDeshacer').disabled = !comprasCob.length;
+  $('cobN').innerHTML = monedas + MON; $('cobP').textContent = estado === 'fin' || estado === 'inicio' ? 'Vale desde la próxima partida' : 'Vale cuando empieces otra partida'; $('cobDeshacer').disabled = !comprasCob.length;
   $('cobM').innerHTML = Object.entries(COBERTIZO).map(([k, C]) => { const n = cobertizo[k], lleno = n >= C.max; return `<button class="mejora tabla${lleno ? ' llena' : ''}" data-k="${k}" ${monedas < precioCob(k) ? 'disabled' : ''}><strong>${C.nombre}</strong><small>${C.dice((lleno ? n : n + 1) * C.valor).replace(/ %/g, '\u00a0%')}</small><span class="nivel" aria-label="Nivel ${n} de ${C.max}">${Array.from({ length: C.max }, (_, i) => `<i${i < n ? ' class="si"' : ''}></i>`).join('')}</span><em>${lleno ? 'Completa' : precioCob(k) + MON}</em></button>`; }).join('');
   pintaBotonCob();
 }

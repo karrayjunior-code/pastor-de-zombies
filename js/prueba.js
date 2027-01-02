@@ -13,7 +13,7 @@
   tab.onclick = () => abre(true);
 
   // ---------- Saltos: dejan el juego en un estado limpio antes de ir a otro ----------
-  const cierra = () => { for (const i of ['album', 'cobertizo', 'premio']) $(i).hidden = true; if (estado === 'pausa') sigue(); arr = null; };
+  const cierra = () => { for (const i of ['album', 'cobertizo', 'premio', 'carga']) $(i).hidden = true; if (estado === 'inicio') $('menu').hidden = true; if (estado === 'pausa') sigue(); arr = null; };
   function aNoche(n) { cierra(); limpiaNoche(); olvida(); premio = null; if (granero <= 0) granero = GRANERO.vida; nNoche = entero(n, 999) || 1; empiezaNoche(); }
   function aCorral() { cierra(); if (estado === 'cruce') { if (naciendo > 0 || escena) { if (naciendo > 0) saltaNacer(); muestraNombre(null); } premio = null; return; } limpiaNoche(); olvida(); if (granero <= 0) granero = GRANERO.vida; amanece(); cierraPremio(); }
   function acabaNoche(gana) { if (estado !== 'noche') aNoche(nNoche); const J = jefeDe(nNoche); if (gana) { if (J) jefesV.push(J); granero = Math.max(granero, 1); } else granero = 0; termina(gana); }
@@ -35,14 +35,21 @@
     const raza = CRUCES_DE[sel.raza] ? sel.raza : 'coloso', [a, b] = CRUCES_DE[raza].split('+').map(r => { const z = nuevoZombie(r, CORRAL.x, CORRAL.z); z.va = false; z.st = 'corral'; corral.push(z); return z; });
     sitios(); a.x = a.cx; a.z = a.cz; b.x = b.cx; b.z = b.cz; criaDe = { ...sel, raza }; empiezaNacer(a, b);
   }
-  const CRUCES_DE = Object.fromEntries(Object.entries(CRUCES).map(([k, v]) => [v, k]));
+
+  // Primera visita: como si no se hubiera jugado nunca, hasta la noche que se pida
+  const primera = n => { cierra(); limpiaNoche(); olvida(); record = 0; nNoche = 1; for (const k in cobertizo) cobertizo[k] = 0; partidaNueva(); while (nNoche < n) { termina(true); if (nNoche === n - 1) break; siguienteNoche(); } };
+  const llena = () => { cierra(); limpiaNoche(); olvida(); if (granero <= 0) granero = GRANERO.vida; nNoche = 10; mej.plaza = 6; ponManada(Object.values(CRUCES).slice(0, 10).map(r => [r, 2])); empiezaNoche(); };
+  let med = null, medT = 0, medN = 0; function mide(t) { if (!med) return; requestAnimationFrame(mide); medN++; if (t - medT > 1000) { med.textContent = `${Math.round(medN * 1000 / (t - medT))} fps, resolución ${Math.round(dynScale * 100)} %, ${renderer.info.render.calls} llamadas`; medT = t; medN = 0; } }
+  function medidor() { if (med) { med.remove(); med = null; return; } med = document.createElement('div'); med.style.cssText = 'position:fixed;left:4px;bottom:4px;z-index:9;color:#fff;background:#000a;padding:2px 6px;font-size:14px;pointer-events:none'; document.body.append(med); requestAnimationFrame(mide); }
 
   // ---------- Panel ----------
   const grupos = () => [
     ['Noche', [['-', () => { noche = Math.max(1, noche - 1); }], [`Ir a la ${noche}`, () => aNoche(noche), 1], ['+', () => { noche++; }], ['+5', () => { noche += 5; }], ['Capataz', () => aNoche(5), 1], ['Coleccionista', () => aNoche(10), 1], ['Sin fin (11)', () => aNoche(11), 1]]],
     ['Ahora', [['Saltar al amanecer', aCorral, 1], ['Ganar la noche', () => acabaNoche(true), 1], ['Perder la noche', () => acabaNoche(false), 1], ['Partida nueva', () => { cierra(); limpiaNoche(); partidaNueva(); }, 1]]],
+    ['Jugador nuevo', [['Noche 1 guiada', () => primera(1), 1], ['Amanecer 1', () => primera(2), 1], ['Amanecer 2', () => primera(3), 1], ['Amanecer 3', () => primera(4), 1], ['Ya ha jugado', () => { record = Math.max(record, 10); cierra(); limpiaNoche(); partidaNueva(); }, 1]]],
+    ['Fluidez', [['Noche 10 llena', llena, 1], ['Medidor', medidor, 0, !!med], ...['auto', 'baja', 'alta'].map(c => [{ auto: 'Calidad automática', baja: 'Baja', alta: 'Alta' }[c], () => { ajustes.calidad = c; ponCalidad(c); resize(); salva(); }, 0, calidad === c])]],
     ['Ayudas', [['No morir', () => { inmortal = !inmortal; }, 0, inmortal], ...[1, 2, 4].map(v => [`x${v}`, () => { vel = v; }, 0, vel === v]), ['Capataz: primera vez', () => { capatazVisto = !capatazVisto; salva(); }, 0, !capatazVisto]]],
-    ['Abrir', [['Nacimiento', () => { aCorral(); nacer(); }, 1], ['Álbum', () => { cierra(); pausa(); abreAlbum(); }, 1], ['Cobertizo', () => { cierra(); pausa(); abreCobertizo(); }, 1], ['Elegir cría', () => { aCorral(); premio = Object.values(CRUCES).slice(0, 3).map(raza => ({ raza, nivel: 1, rara: false })); pintaAlba(); abrePremio(); }, 1], ['Derrota', () => acabaNoche(false), 1], ['Victoria', () => { aNoche(PARTIDA.noches); acabaNoche(true); }, 1]]],
+    ['Abrir', [['Menú de inicio', () => { cierra(); limpiaNoche(); olvida(); abreInicio(); }, 1], ['Ajustes', () => { cierra(); if (estado !== 'noche') aNoche(nNoche); pausa(); pintaAjustes(pintaMenu); }, 1], ['Aviso sin red', () => cartelCarga('No llega la conexión. Comprueba la red: no pierdes nada', ['Reintentar', () => { $('carga').hidden = true; }]), 1], ['Nacimiento', () => { aCorral(); nacer(); }, 1], ['Álbum', () => { cierra(); pausa(); abreAlbum(); }, 1], ['Cobertizo', () => { cierra(); pausa(); abreCobertizo(); }, 1], ['Elegir cría', () => { aCorral(); premio = Object.values(CRUCES).slice(0, 3).map(raza => ({ raza, nivel: 1, rara: false })); pintaAlba(); abrePremio(); }, 1], ['Derrota', () => acabaNoche(false), 1], ['Victoria', () => { aNoche(PARTIDA.noches); acabaNoche(true); }, 1]]],
   ];
   const mas = () => [
     ['Mejoras de la partida', [['A cero', () => { for (const k in mej) mej[k] = 0; refrescaSiCorral(); }], ['Al máximo', () => { Object.assign(mej, MAX); refrescaSiCorral(); }]]],

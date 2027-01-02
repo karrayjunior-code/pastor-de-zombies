@@ -9,6 +9,9 @@ const NOCHE = {
   cazador: n => n < 4 ? 0 : 0.1, bruto: n => n < 6 ? 0 : 0.05 + (n - 6) * 0.015, maximo: { cazador: 2, bruto: 2 },   // maximo: a la vez
   piromano: n => n < 2 ? 0 : Math.min(0.52, 0.12 + n * 0.073),                  // probabilidad de que salga un pirómano
 };
+// La noche 1 de la primera partida: cada `cada` segundos se une un zombie y vienen `vienen` ladrones juntos; el último hace una explosión enorme. Solo hay ladrones, así que no se puede perder
+// solo: si el jugador no lanza en esos segundos, el pastor lanza una vez para enseñarlo; tarda: lo mismo con el Explosivo, desde que llega
+const PRIMERA = { dura: 40, cada: 10, llegan: ['hinchado', 'escupidor', 'corredor', 'explosivo'], vienen: [1, 3, 4, 9], solo: 4.4, tarda: 6, lentos: 0.6, explosion: { radio: 7.5, golpe: 99, empuje: 20 } };
 // Desde la noche 3, cada noche puede traer más de un tipo: hace distintas las partidas
 const TEMAS = [
   { dice: '', por: {} }, { dice: 'Se ven muchas antorchas', por: { piromano: 1.5, cazador: 0.5 } }, { dice: 'Noche de ladrones', por: { piromano: 0.45 } },
@@ -124,6 +127,7 @@ const CRUCES = {
   'hinchado+hinchado': 'coloso', 'corredor+corredor': 'jauria', 'escupidor+escupidor': 'manantial', 'explosivo+explosivo': 'traca', 'corredor+hinchado': 'toro',
   'escupidor+hinchado': 'cuba', 'explosivo+hinchado': 'bola', 'corredor+escupidor': 'rociador', 'corredor+explosivo': 'mecha', 'escupidor+explosivo': 'geiser',
 };
+const CRUCES_DE = Object.fromEntries(Object.entries(CRUCES).map(([k, v]) => [v, k]));   // los padres de cada cría
 const PRISA = 0.4;   // raras y niveles recargan antes: el tiempo se divide entre su fuerza elevada a esto
 // Crías raras: probabilidad en cada cruce y cruces sin ninguna tras los que la siguiente sale rara seguro
 const RARA = { prob: 0.08, seguro: 10, fuerza: 1.5 };

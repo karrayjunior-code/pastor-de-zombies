@@ -33,13 +33,34 @@ El amanecer es **una sola pantalla**: comida total en grande, desglose en una l�
 Regla para cualquier pantalla o acción nueva: tiene que haber una forma visible de volver.
 
 - **Amanecer:** «Deshacer» revierte, paso a paso, todo lo hecho: construir, meter o sacar zombies, comprar, cruzar y elegir la manada. Soltar un zombie en cualquier otro sitio cancela el arrastre.
-- **Noche:** botón de pausa (Escape en PC) con «Seguir», «Volver al corral» y «Empezar de nuevo», que pide confirmación. Al corral solo se vuelve en los primeros 10 segundos, para que no sirva para repetir una noche que va mal.
+- **Noche:** botón de pausa (Escape en PC) con «Seguir», «Volver al corral», «Cobertizo», «Ajustes» y «Empezar de nuevo», que pide confirmación. Al corral solo se vuelve en los primeros 10 segundos, para que no sirva para repetir una noche que va mal.
 
 Pierdes si queman el granero. Conservas el álbum de razas y parte de la comida para las mejoras permanentes.
 
 ### Primer minuto
 
-La primera partida empieza directamente de noche, con los 4 básicos y un solo ladrón de camino. Un único aviso enseña a lanzar. El primer cruce llega antes del minuto 2.
+Quien entra por primera vez juega directamente, sin menú. Enseña una **mano animada**, no los textos.
+
+| Segundo | Qué pasa |
+| --- | --- |
+| 0 | Un Hinchado y un ladrón a la vista. La mano toca «LANZAR» (en PC, señala al ladrón). Si no se hace nada, el pastor lanza solo a los 4,4 s |
+| 10 | Llega el Escupidor y 3 ladrones. Si aún no te has movido, la mano enseña el joystick (en PC, las teclas) |
+| 20 | Llega el Corredor y 4 ladrones |
+| 30 | Llega el Explosivo y 9 ladrones juntos: la **explosión grande**. Si no se lanza, lo hace el pastor a los 6 s |
+| 40 | Amanece. No se puede perder: los ladrones no llegan a los sacos y nadie ataca el granero |
+| 43-60 | La mano arrastra el Explosivo sobre el Hinchado y nace la Bola |
+
+El resto aparece cuando se usa por primera vez, con la mano señalándolo:
+
+- **Amanecer 1:** solo el corral y el cruce.
+- **Amanecer 2:** defensas, comida y Álbum. **Amanecer 3:** mejoras.
+- **Al perder:** monedas, retos y Cobertizo. Hasta entonces las monedas se guardan sin enseñarse.
+
+Depende de la noche más alta alcanzada (`sabe(n)`), no de un dato nuevo del guardado.
+
+### Menú
+
+Quien ya ha jugado (récord de noche 2 o más) ve: **Jugar, Cobertizo, Álbum, Retos y Ajustes**. Ajustes tiene sonido y calidad (automática, baja o alta), se guarda y también se abre desde la pausa. Con `?nuevo` en la dirección se entra siempre como jugador nuevo, sin tocar el guardado.
 
 ## Controles y cámara
 
@@ -146,7 +167,7 @@ Cada humano quiere algo distinto, así que siempre hay que decidir a cuál parar
 
 ### Dificultad
 
-- La noche 1 es para aprender a lanzar: solo ladrones, de uno en uno, con unos segundos de descanso entre ellos.
+- La noche 1 es para aprender a lanzar (la de la primera visita, en Primer minuto): solo ladrones, de uno en uno, con unos segundos de descanso entre ellos.
 - Cada noche sube un poco el número de enemigos a la vez (1, 3, 4, 6, 7...), el ritmo y la proporción de pirómanos.
 - De la 6 a la 10 sube en línea recta, sin escalones: de 8 a 15 a la vez (también crece un poco dentro de cada noche), un 12 % menos de espera entre uno y otro y un 3 % más de vida por noche.
 - Todos los enemigos, menos el bruto, caen con 1 o 2 lanzamientos bien dados.
@@ -243,6 +264,29 @@ Terror rural en low-poly: granero, maíz alto, niebla baja, cercas de madera y l
 - Modelos descargados desde el principio, con animaciones y licencia CC0. Por código van solo colores, collares y mezclas.
 - Objetivos: menos de 10 MB, 60 fps en PC y 30 o más en un móvil normal, con hasta 60 humanos en pantalla.
 
+### Carga
+
+Primero llega lo justo para la noche 1; el resto, mientras se juega. Los modelos van comprimidos en 4 paquetes (`paquetes/`), que hace `tools/paquetes.mjs` desde `models/`: inicio, corredor, cruces y resto. Los retratos son imágenes ya hechas (`retratos/`). La letra entra después de empezar. Cuerpos y sombreadores se preparan de uno en uno entre fotogramas.
+
+`node tools/carga.js` mide la carga desde cero en un móvil simulado:
+
+| Conexión | Antes | Ahora |
+| --- | --- | --- |
+| CPU 6x más lenta y 4G normal (9 Mbps) | 11,6 s | 2,5 s |
+| CPU 6x más lenta y 4G lenta (1,6 Mbps) | 45,9 s | 4,3 s |
+| Sin freno | 2,0 s | 0,7 s |
+| Descarga para empezar | 8 MB | 0,44 MB (0,8 MB con todo) |
+
+Con 4G lenta no se baja de 3 s: solo descargar ya lleva más de 2.
+
+**Si algo falla**, se dice y hay un botón: sin conexión («Reintentar», y además insiste solo), falta un archivo, el navegador no tiene 3D o el dispositivo cierra los gráficos. Si la red se corta jugando, no molesta hasta que hace falta lo que no ha llegado.
+
+### Calidad automática
+
+El móvil empieza con la resolución al 60 % y pocas partículas, y sube un 10 % cada 3 s mientras vaya fluido. Cuando tiene que bajar una vez, sube con más calma. El PC empieza arriba.
+
+Noche 10 con 10 zombies, 6 defensas y 14 humanos (`node tools/rendimiento.js`, CPU 6x más lenta): unos 42 ms por fotograma, antes unos 50, con unas 215 llamadas de dibujo. Aquí la tarjeta gráfica es simulada, así que falta medirla en un móvil real: panel de pruebas, «Noche 10 llena» y «Medidor».
+
 ## Fases
 
 No se pasa de la fase 1 hasta que lanzar zombies sea divertido por sí solo.
@@ -251,20 +295,20 @@ No se pasa de la fase 1 hasta que lanzar zombies sea divertido por sí solo.
 2. **Vuelta completa.** Hecha: amanecer, comida, corral, mejoras, catapultas, cercas, 10 noches y los enemigos cazador y bruto.
 3. **Cruces.** Hecha: las 14 razas, nacimiento, crías raras, niveles y álbum.
 4. **Jefes y progresión.** Hecha: Capataz, Coleccionista, premio, victoria, modo sin fin y récord; monedas, Cobertizo, filas del álbum, retos, guardado único y modo de prueba.
-5. **Pulido.** Estilo final, sonido, equilibrio y rendimiento en móvil.
+5. **Pulido.** Primera mitad hecha: carga, primer minuto, menú y calidad automática. Falta: estilo final, sonido, equilibrio y rendimiento en móvil real.
 6. **CrazyGames.** Anuncios, inglés y español, portadas, vídeo y envío.
 
 ### Modo de prueba
 
-Con `?test` al final de la dirección sale un panel plegable que los jugadores no ven: ir a cualquier noche o jefe, elegir manada y corral, comida, monedas (soltar una o un puñado, y verlas caer), mejoras, defensas, acabar la noche, no morir, velocidad y abrir cualquier pantalla. Usa su propio guardado. Cada novedad del juego se añade ahí.
+Con `?test` al final de la dirección sale un panel plegable que los jugadores no ven: ir a cualquier noche o jefe, elegir manada y corral, comida, monedas (soltar una o un puñado, y verlas caer), mejoras, defensas, acabar la noche, no morir, velocidad y abrir cualquier pantalla. También la primera visita (noche guiada y amaneceres 1, 2 y 3), el menú, los ajustes, el aviso sin red, la noche 10 llena y un medidor de fotogramas. Usa su propio guardado. Cada novedad del juego se añade ahí.
 
 ### Dificultad medida
 
-`node tools/simular.js 80` juega partidas enteras con un jugador automático. Última medida, con 160 partidas por perfil:
+`node tools/simular.js 80` juega partidas enteras con un jugador automático. Última medida, con 160 partidas por perfil (el novato, con la noche 1 guiada y los paneles que van apareciendo; el normal, repetido con 320: gana el 15 %, y con la versión anterior, el 20 %: dentro del margen):
 
 | Jugador | Objetivo | Medido |
 | --- | --- | --- |
-| Novato, sin mejoras | Pierde entre la 3 y la 6 | 67 % entre la 3 y la 6; gana el 1 % |
+| Novato, sin mejoras | Pierde entre la 3 y la 6 | 57 % entre la 3 y la 6; no gana ninguna |
 | Normal, sin mejoras | Gana el 15-20 % | Gana el 16 % |
 | Normal, con la mitad | Gana el 35-45 % | Gana el 48 % |
 | Normal, con todo | Gana el 60-70 % | Gana el 68 % |
@@ -272,7 +316,7 @@ Con `?test` al final de la dirección sale un panel plegable que los jugadores n
 
 «Mitad» y «todo» son los niveles del Cobertizo y las filas del álbum. Cada cifra tiene un margen de unos 4 puntos. El experto sin mejoras bajó del 47 al 34 % al dar un 14 % más de vida a la Coleccionista para que el normal entrara en su objetivo: **a vigilar**.
 
-**Jefes.** De los que llegan al Capataz cae el 22 % de los novatos (objetivo: 25 % como mucho), el 3 % de los normales y ningún experto; dura unos 35-45 s. La Coleccionista tumba al 69 % de los normales sin mejoras y al 24 % de los que lo tienen todo, y dura unos 90 s. En el modo sin fin se suele caer en la noche 12 o 13.
+**Jefes.** De los que llegan al Capataz cae el 19 % de los novatos (objetivo: 25 % como mucho), el 3 % de los normales y ningún experto; dura unos 35-45 s. La Coleccionista tumba al 69 % de los normales sin mejoras y al 24 % de los que lo tienen todo, y dura unos 90 s. En el modo sin fin se suele caer en la noche 12 o 13.
 
 **Escalones.** `node tools/simular.js 60 noches` juega cada noche con la misma manada. De la 4 a la 10 se pierde 12, 21, 48, 65, 106, 135 y 198, en comida: de la 6 a la 10 sube poco a poco. El salto mayor es ahora el de la 5 a la 6, cuando llega el bruto: **a vigilar**.
 

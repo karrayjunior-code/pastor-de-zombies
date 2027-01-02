@@ -1,13 +1,13 @@
 // Sonido sintetizado con Web Audio (motor de Purple Dream Survivor, efectos propios de la granja).
 const SND = (() => {
-  let ctx = null, master, sfxBus, noiseBuf, voices = {};
+  let ctx = null, master, sfxBus, noiseBuf, voices = {}, mudo = false;
   document.addEventListener('touchend', () => { if (ctx && ctx.state !== 'running') ctx.resume(); });   // iOS lo suspende al volver de otra app
   function init() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     ctx = new AC();
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 6; comp.connect(ctx.destination);
-    master = ctx.createGain(); master.gain.value = 1.4; master.connect(comp);
+    master = ctx.createGain(); master.gain.value = mudo ? 0 : 1.4; master.connect(comp);
     sfxBus = ctx.createGain(); sfxBus.gain.value = 0.6; sfxBus.connect(master);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
     // viento: ruido grave que sube y baja despacio
@@ -75,6 +75,7 @@ const SND = (() => {
       reloj = setTimeout(sigue, ritmo > 1 ? 135 : 175);
     })();
   }
-  return { init, play, musica };
+  function calla(si) { mudo = si; if (ctx) master.gain.value = si ? 0 : 1.4; }
+  return { init, play, musica, calla };
 })();
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, SND.init);

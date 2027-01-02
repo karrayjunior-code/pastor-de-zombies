@@ -1,10 +1,10 @@
 // Prueba de los jefes, el premio, la victoria, el modo sin fin y el récord. Servidor en el puerto 8123.
 // node tools/jefes.js [carpeta de capturas] [movil|hor|pc]
-const { chromium } = require('playwright'), assert = require('assert'), dir = process.argv[2], SOLO = new RegExp(process.argv[3] || '');
+const { chromium } = require('playwright'), abre = require('./abre'), assert = require('assert'), dir = process.argv[2], SOLO = new RegExp(process.argv[3] || '');
 const PANT = { movil: [390, 844], hor: [844, 390], pc: [1280, 720] };
 async function prueba(k) {
   const [width, height] = PANT[k], b = await chromium.launch(), p = await (await b.newContext({ viewport: { width, height }, hasTouch: k !== 'pc', isMobile: k !== 'pc' })).newPage(), err = []; p.on('pageerror', e => err.push(e.stack)); p.on('console', m => m.type() === 'error' && err.push(m.text()));
-  await p.goto('http://localhost:8123/'); await p.waitForFunction(() => estado === 'noche', null, { timeout: 60000 });
+  await abre(p);
   await p.evaluate(() => { const raf = requestAnimationFrame; window.requestAnimationFrame = () => 0; window.dibuja = () => { for (let i = 0; i < 60; i++) mueveCamara(1 / 20); if (estado === 'noche') { calculaMira(); arco.visible = marca.visible = false; } pintaHud(0.001); renderer.render(scene, camera); }; window.pasa = (s, f) => { for (let i = 0; i < s * 60 && !(f && f()); i++) { mundoTick(1 / 60); pintaHud(1 / 60); } }; window.va = (n, zs) => { limpiaNoche(); nNoche = n; premio = null; ponManada(zs || BASICOS); mej.plaza = 6; granero = 100; empiezaNoche(); tSale = 1e9; }; });
   await p.waitForTimeout(300); const foto = async n => { await p.evaluate(() => dibuja()); if (dir) await p.screenshot({ path: `${dir}/j-${k}-${n}.png` }); }, ev = (f, a) => p.evaluate(f, a);
   // presentación

@@ -1,6 +1,6 @@
 // Comprueba que ningún texto se sale de su recuadro, se corta, se solapa con otro o pisa un clavo, con los nombres más largos y cifras de 3 números.
 // node tools/textos.js [carpeta de capturas] [filtro de pantalla]. Servidor en el puerto 8123.
-const { chromium } = require('playwright'), dir = process.argv[2], SOLO = new RegExp(process.argv[3] || '');
+const { chromium } = require('playwright'), abre = require('./abre'), dir = process.argv[2], SOLO = new RegExp(process.argv[3] || '');
 const PANT = { m360: [360, 800], m390: [390, 844], h800: [800, 360], h844: [844, 390], h667: [667, 375], pc: [1280, 720] };
 function revisa(raiz) {
   const malos = [], ts = [], w = document.createTreeWalker(document.querySelector(raiz), NodeFilter.SHOW_TEXT), dentro = (a, b, m = 1) => a.left >= b.left - m && a.right <= b.right + m && a.top >= b.top - m && a.bottom <= b.bottom + m;
@@ -22,7 +22,7 @@ async function mira(k) {
   const [width, height] = PANT[k], b = await chromium.launch(), p = await (await b.newContext({ viewport: { width, height }, hasTouch: k !== 'pc', isMobile: k !== 'pc' })).newPage(), mal = []; p.on('pageerror', e => mal.push('error: ' + e.message));
   const ve = async (n, raiz = '#cruce') => { for (const m of await p.evaluate(revisa, raiz)) mal.push(`${n}: ${m}`); if (dir) await p.screenshot({ path: `${dir}/t-${k}-${n}.png` }); }, pasos = n => p.evaluate(n => { for (let i = 0; i < n; i++) real(1 / 60); for (let i = 0; i < 90; i++) mueveCamara(1 / 30); real(1e-4); }, n);
   const cuenta = () => p.waitForFunction(() => document.querySelector('.monedas.ya'), null, { timeout: 60000 });
-  await p.goto('http://localhost:8123/'); await p.waitForFunction(() => estado === 'noche', null, { timeout: 60000 });
+  await abre(p); await p.waitForFunction(() => document.fonts.check('20px Tiza'));
   // corral a tope: 14 zombies, precios y comida de 3 cifras, defensas con y sin construir
   await p.evaluate(() => { window.real = mundoTick; mundoTick = () => {}; vistos = [...BASICOS]; nNoche = 8; mej.plaza = 6; ganada = 175; perdida = 16; comida = 1040; granero = 45; Object.assign(mej, { golpe: 6, vida: 7, vara: 7, recarga: 5 });
     ponManada([...Object.values(CRUCES).map((r, i) => [r, 1 + i % 3, i % 2 > 0]), ...BASICOS]); termina(true); for (const i of [0, 3]) { construye(i); asigna(puestos[i], corral[i]); } construye(4); for (const z of corral) z.llega = 0; });
