@@ -96,7 +96,7 @@ function posa() {
 }
 function boton(t, f) { $('sigue').textContent = t; $('sigue').onclick = f; $('sigue').disabled = false; }
 function pintaAlba(pista) {
-  if (pista) $('pista').textContent = pista; const si = $('sigue').disabled; boton(premio ? 'Elegir cría' : `Noche ${nNoche + 1}`, siguienteNoche); $('sigue').disabled = si && naciendo > 0; $('deshacer').disabled = !historia.length;
+  if (pista) $('pista').textContent = pista; const si = $('sigue').disabled; boton(premio ? 'Premio' : `Noche ${nNoche + 1}`, siguienteNoche); $('sigue').disabled = si && naciendo > 0; $('deshacer').disabled = !historia.length;
   $('hallado').hidden = true; $('cruce').classList.remove('fin'); CAM.falta = true; pintaBotonAlbum();
   $('titulo').textContent = `Comida ${comida}`; $('comida').textContent = `Manada ${dentro().filter(z => z.va).length} de ${plazas()}`;
   $('otras').innerHTML = `Otras mejoras <em>${precioOtras()}</em>`; $('otras').disabled = comida < precioOtras();
