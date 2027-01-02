@@ -82,6 +82,13 @@ function creaHumano(tipo) {
   }
   if (tipo === 'cazador') { u.laser = new THREE.Mesh(geoLaser, new THREE.MeshBasicMaterial({ color: 0xff2a20, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); u.laser.position.y = 0.75; u.laser.visible = false; u.root.add(u.laser); }
   if (H.jefe) { luz.position.set(0.6, 1.5, 0.5); luz.scale.setScalar(2.6); }
+  if (tipo === 'coleccionista') {   // el farol cuelga siempre a plomo de la mano; las jaulas, del cinturón
+    const hierro = new THREE.MeshLambertMaterial({ color: 0x4a4450, emissive: 0x120a1c }), brasa = new THREE.MeshBasicMaterial({ color: 0xc890ff }), mano = u.hueso('Middle1L'), f = new THREE.Group(), mix = u.mix; anima(u, 'Idle');
+    const saca = (n, y) => { const o = MODELOS[n].scene.clone(); o.position.y = y; o.traverse(q => { if (q.isMesh) q.material = /Glass|Light$/.test(q.material.name) ? brasa : hierro; }); return o; }, halo = (s, c = 0xa050ff) => { const l = new THREE.Sprite(new THREE.SpriteMaterial({ map: texHalo(), color: c, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); l.scale.setScalar(s); return l; };
+    f.add(saca('farol', -1.1)); f.scale.setScalar(2.6); luz.position.set(0, -0.1, 0); luz.scale.setScalar(1); f.add(luz); u.root.add(f);
+    u.mix = { update: dt => { mix.update(dt); mano.updateWorldMatrix(true, false); f.position.setFromMatrixPosition(mano.matrixWorld); u.root.worldToLocal(f.position); } };
+    for (const [x, z, y, c] of [[-0.3, 0.06, 0.24, 0x7dff9a], [0.32, 0.02, 0.2, 0xffb050], [-0.02, 0.3, 0.16, 0x70b8ff], [-0.06, -0.3, 0.2, 0xff70c0]]) { const j = new THREE.Group(), l = halo(1.3, c), b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.12, 0), new THREE.MeshBasicMaterial({ color: c })); l.position.y = b.position.y = -0.95; j.add(saca('jaula', 0), b, l); j.scale.setScalar(0.3); cuelga(u, 'Hips', j, y, z, x); }
+  }
   // su luz también tiñe el suelo, para verlos venir en lo oscuro
   const suelo = new THREE.Mesh(geoSuelo, new THREE.MeshBasicMaterial({ map: texHalo(), color: H.luz, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); suelo.position.y = 0.05; suelo.scale.setScalar(6.5); u.root.add(suelo);
   return u;

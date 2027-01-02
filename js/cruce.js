@@ -79,17 +79,17 @@ function siguienteNoche() { if (premio) return abrePremio(); if (escena) muestra
 // Volver al corral si se empezó la noche sin querer; solo al principio, para no repetir noches que van mal
 const puedeVolver = () => nNoche > 1 && tNoche < NOCHE.vuelta;
 function vuelveCorral() { nNoche--; granero = graneroAntes; limpiaNoche(); estado = 'cruce'; for (const z of dentro()) { z.x = z.cx; z.z = z.cz; } abreCorral('Has vuelto al corral'); }
-const porLogros = () => logros.reduce((a, k) => a + RETOS[k].huesos, 0);
+const porLogros = () => logros.reduce((a, k) => a + RETOS[k].cencerros, 0);
 function acaba(gana) {   // granero quemado o diez noches superadas
   estado = 'fin'; $('cruce').classList.add('fin'); CAM.modo = gana ? 'foto' : 'granero'; CAM.falta = true; ponLuz(gana ? 1 : 0); $('etiquetas').innerHTML = $('mejoras').innerHTML = $('puestos').innerHTML = $('comida').textContent = '';
   for (const z of dentro()) { z.st = 'descansa'; z.x = z.cx; z.z = z.cz; } anima(P.u, 'Idle');
   if (gana) posa();
   $('titulo').textContent = gana ? 'La granja aguanta' : 'Han quemado el granero'; $('cuenta').textContent = gana ? `Has superado las ${PARTIDA.noches} noches` : `Has llegado a la noche ${nNoche}${nNoche > PARTIDA.noches ? '' : ` de ${PARTIDA.noches}`}`; $('pista').textContent = gana ? 'Tu manada' : record > recordIni && recordIni ? `Récord nuevo: noche ${record}` : `Tu récord: noche ${record}`;
   $('deshacer').hidden = $('otras').hidden = true; boton('Otra vez', partidaNueva); pintaBotonAlbum(); if (gana) { $('otras').hidden = $('otras').disabled = false; $('otras').textContent = 'Seguir sin fin'; }
-  // huesos que se llevan, retos, lo que falta para la siguiente mejora y lo descubierto
+  // cencerros que se llevan, retos, lo que falta para la siguiente mejora y lo descubierto
   const hay = vistos.filter(k => !vistosIni.includes(k)), faltan = HUECOS_ALBUM.length - vistos.length, por = { ...cobra(), retos: porLogros() }, total = Object.values(por).reduce((a, n) => a + n, 0), fig = (k, n, g = '') => `<figure><img src="${RETRATO[k]}" alt="">${g}<figcaption>${n}</figcaption></figure>`;
   $('cruce').classList.toggle('gana', gana);
-  $('hallado').innerHTML = `<section>${gana ? `<div class="figs">${manada.map(z => fig(clave(z), RAZAS[z.raza].nombre, galon(z))).join('')}</div>` : ''}<p class="huesos">+<strong id="nHuesos">${total}</strong> huesos</p><p class="por">${Object.entries(por).filter(e => e[1]).map(([k, n]) => `${k} ${n}`).join(', ')}</p>${pintaProxima()}</section>`
+  $('hallado').innerHTML = `<section>${gana ? `<div class="figs">${manada.map(z => fig(clave(z), RAZAS[z.raza].nombre, galon(z))).join('')}</div>` : ''}<p class="cencerros">+<strong id="nCencerros">${total}</strong>${CEN} cencerros</p><p class="por">${Object.entries(por).filter(e => e[1]).map(([k, n]) => `${k} ${n}`).join(', ')}</p>${pintaProxima()}</section>`
     + `<section>${gana ? '' : `<div class="retos">${pintaRetos()}</div>`}${hay.length && !gana ? `<div class="figs">${hay.slice(0, 5).map(k => fig(k, nombreHueco(k))).join('')}</div>` : ''}<p>${hay.length && gana ? `${hay.length} nuevos en el álbum. ` : hay.length > 5 ? `Y ${hay.length - 5} más. ` : ''}${faltan ? `Te ${faltan > 1 ? 'faltan' : 'falta'} ${faltan} de ${HUECOS_ALBUM.length} huecos del álbum` : 'Álbum completo'}</p></section>`;
   $('hallado').hidden = false; $('verCob').hidden = false; pintaBotonCob(); animaFinal(total); logros = [];
 }
@@ -241,9 +241,9 @@ function sueltaArr(e) {
 function pausa() { if (estado !== 'noche') return; estado = 'pausa'; miraRetos(); hideJoy(); $('menu').hidden = false; pintaMenu(); }
 function sigue() { if (estado !== 'pausa') return; estado = 'noche'; $('menu').hidden = true; }
 function pintaMenu(seguro) {
-  $('menuT').textContent = seguro ? '¿Empezar de nuevo?' : 'Pausa'; $('menuP').textContent = seguro ? `Pierdes esta partida, que va por la noche ${nNoche}. Te llevas ${Object.values(reparte(true)).reduce((a, n) => a + n, 0)} huesos` : ''; $('menuR').innerHTML = seguro ? '' : pintaRetos(); for (const u of document.querySelectorAll('#menuR u')) u.style.width = u.dataset.a + '%'; $('menuB').innerHTML = '';
+  $('menuT').textContent = seguro ? '¿Empezar de nuevo?' : 'Pausa'; $('menuP').textContent = seguro ? `Pierdes esta partida, que va por la noche ${nNoche}. Te llevas ${Object.values(reparte(true)).reduce((a, n) => a + n, 0)} cencerros` : ''; $('menuR').innerHTML = seguro ? '' : pintaRetos(); for (const u of document.querySelectorAll('#menuR u')) u.style.width = u.dataset.a + '%'; $('menuB').innerHTML = '';
   const b = (t, f) => { const e = document.createElement('button'); e.className = 'tabla'; e.textContent = t; e.onclick = f; $('menuB').append(e); return e; };
-  if (seguro) { b('Volver', () => pintaMenu()); b('Sí, empezar de nuevo', () => { cobra(true); sigue(); partidaNueva(); }); return; }
+  if (seguro) { b('Volver', () => pintaMenu()); b('Sí, empezar de nuevo', () => { const n = Object.values(cobra(true)).reduce((a, q) => a + q, 0); sigue(); partidaNueva(); if (n) { aviso(`Te llevas ${n} cencerros`, 3.5); lluvia(n, () => $('aviso')); } }); return; }
   b('Seguir', sigue); if (puedeVolver()) b('Volver al corral', () => { sigue(); vuelveCorral(); }); b('Cobertizo', abreCobertizo); b('Empezar de nuevo', () => pintaMenu(true));
 }
 $('pausa').onclick = pausa;

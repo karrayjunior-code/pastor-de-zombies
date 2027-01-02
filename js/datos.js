@@ -30,7 +30,7 @@ const MEJORAS = {
 };
 // ---------- Entre partidas ----------
 // Huesos al acabar: base + noche por cada noche alcanzada + jefe por cada uno vencido + raza por hueco nuevo del álbum. La primera derrota da para lo más barato
-const HUESOS = { base: 8, noche: 4, jefe: 15, raza: 4 };
+const CENCERROS = { base: 8, noche: 4, jefe: 15, raza: 4 };
 // Cobertizo. Precio: base * sube^nivel; valor: lo que suma cada nivel; dice: el efecto con esa suma
 const COBERTIZO = {
   zombie: { nombre: 'Más manada', base: 60, sube: 1, max: 1, valor: 1, dice: n => `Empiezas con ${n} ${n > 1 ? 'zombies' : 'zombie'} más` },
@@ -46,16 +46,16 @@ const COBERTIZO = {
 const FILAS = [{ dice: 'Recargas un 4 % antes', valor: 0.96 }, { dice: '2 de comida más al amanecer', valor: 2 }, { dice: 'La vara pega un 30 % más', valor: 1.3 }, { dice: 'La manada muerde un 20 % más', valor: 1.2 }];
 // Retos, en el orden en que salen: 3 a la vez. suma: cuenta entre partidas; v: cuánto se lleva en esta
 const RETOS = {
-  lanza: { dice: 'Lanza 50 zombies', n: 50, huesos: 10, suma: 'lanzados' },
-  cruces: { dice: 'Haz 3 cruces en una partida', n: 3, huesos: 12, v: () => nCruce },
-  noche: { dice: 'Llega a la noche 4', n: 4, huesos: 12, v: () => nNoche },
-  sacos: { dice: 'Salva los 6 sacos en la noche 3', n: 1, huesos: 12, v: cierre => cierre && nNoche === 3 && sacos.every(s => s.st !== 'perdido') },
-  defensas: { dice: 'Construye 2 defensas en una partida', n: 2, huesos: 12, v: () => puestos.filter(p => p.hecha).length },
-  capataz: { dice: 'Vence al Capataz', n: 1, huesos: 20, v: () => jefesV.includes('capataz') },
-  nivel: { dice: 'Consigue una cría de nivel 2', n: 1, huesos: 15, v: () => corral.some(z => z.nivel > 1) },
-  vence: { dice: 'Derriba a 150 humanos', n: 150, huesos: 20, suma: 'vencidos' },
-  rara: { dice: 'Consigue una cría rara', n: 1, huesos: 20, v: () => corral.some(z => z.rara) },
-  coleccionista: { dice: 'Vence a la Coleccionista', n: 1, huesos: 40, v: () => jefesV.includes('coleccionista') },
+  lanza: { dice: 'Lanza 50 zombies', n: 50, cencerros: 10, suma: 'lanzados' },
+  cruces: { dice: 'Haz 3 cruces en una partida', n: 3, cencerros: 12, v: () => nCruce },
+  noche: { dice: 'Llega a la noche 4', n: 4, cencerros: 12, v: () => nNoche },
+  sacos: { dice: 'Salva los 6 sacos en la noche 3', n: 1, cencerros: 12, v: cierre => cierre && nNoche === 3 && sacos.every(s => s.st !== 'perdido') },
+  defensas: { dice: 'Construye 2 defensas en una partida', n: 2, cencerros: 12, v: () => puestos.filter(p => p.hecha).length },
+  capataz: { dice: 'Vence al Capataz', n: 1, cencerros: 20, v: () => jefesV.includes('capataz') },
+  nivel: { dice: 'Consigue una cría de nivel 2', n: 1, cencerros: 15, v: () => corral.some(z => z.nivel > 1) },
+  vence: { dice: 'Derriba a 150 humanos', n: 150, cencerros: 20, suma: 'vencidos' },
+  rara: { dice: 'Consigue una cría rara', n: 1, cencerros: 20, v: () => corral.some(z => z.rara) },
+  coleccionista: { dice: 'Vence a la Coleccionista', n: 1, cencerros: 40, v: () => jefesV.includes('coleccionista') },
 };
 // Jefes: cada 5 noches, el Capataz y la Coleccionista por turnos. Esa noche vienen menos humanos y acaba al vencerlo
 // ignora: segundos sin pegarle antes de que vaya a por el granero; aturdido: por cuánto se multiplica lo que recibe el Capataz; copia: daño de los fantasmas a tu manada respecto a los tuyos
@@ -159,6 +159,6 @@ const HUMANOS = {
   // Jefes. refuerza: vida de más por cada jefe del modo sin fin; avisa y fija: segundos de aviso y el último tramo, en el que ya no gira; descansa y cada: pausa entre ataques; granero: daño al granero
   capataz: { jefe: true, modelo: 'capataz', nombre: 'El Capataz', dice: 'Viene a por la granja con su camioneta', truco: 'Haz que choque contra una cerca, el silo o un árbol', vida: 2400, refuerza: 0.9, comida: 50, cuerpo: 1.1, escala: 1.5, tinte: 0xffe8d0, brillo: 0x1a1208, luz: 0xffc060, rompe: 60, vel: 19, largo: 16, avisa: 1.4, fija: 0.45, descansa: 1.3, primera: { avisa: 1.5, pausa: 1.8, humanos: 1.5 }, aturde: 3.2, golpe: 32, granero: 6,
     pie: { vel: 3.9, radio: 2.3, avisa: 0.75, descansa: 0.9, golpe: 24, granero: 3 }, llama: { cada: 9, n: 2, max: 4 } },
-  coleccionista: { jefe: true, modelo: 'coleccionista', nombre: 'La Coleccionista', dice: 'Copia a tus zombies y te los lanza', truco: 'Golpéala cuando saque una copia y la perderá', vida: 7200, refuerza: 0.9, comida: 80, cuerpo: 0.2, escala: 1.3, tinte: 0xffffff, brillo: 0x1c0c34, luz: 0xb06aff, rompe: 30, avisa: 1.7, fija: 0.45, cada: 1.9, cadaFuria: 1.1, aturde: 1.3, granero: 12 },
+  coleccionista: { jefe: true, modelo: 'coleccionista', nombre: 'La Coleccionista', dice: 'Copia a tus zombies y te los lanza', truco: 'Golpéala cuando saque una copia y la perderá', vida: 7200, refuerza: 0.9, comida: 80, cuerpo: 0.2, escala: 1.45, tinte: 0xffffff, brillo: 0x0c0614, luz: 0xb06aff, rompe: 30, avisa: 1.7, fija: 0.45, cada: 1.9, cadaFuria: 1.1, aturde: 1.3, granero: 12 },
   piromano: { modelo: 'piromano', rompe: 11, vida: 38, comida: 2, golpe: 10, vel: 3.1, luz: 0xff7a24 },
 };

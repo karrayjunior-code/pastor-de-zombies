@@ -23,11 +23,13 @@ Autor de todos: **Quaternius** (https://quaternius.com). Licencia: **CC0 1.0** (
 | bandera (nivel 3) | Flag | [Modular Platformer Pack](https://quaternius.com/packs/modularplatformer.html) |
 | camioneta (Capataz) | Vehicle_Pickup_Armored | Zombie Apocalypse Kit |
 | capataz | Farmer | [Ultimate Modular Men Pack](https://quaternius.com/packs/ultimatemodularcharacters.html) |
-| coleccionista | Witch | [Ultimate Modular Women Pack](https://quaternius.com/packs/ultimatemodularwomen.html) |
+| coleccionista (chaqueta y cara de Suit, falda alargada de Formal, sombrero sin punta de Witch) | Suit, Formal y Witch | [Ultimate Modular Women Pack](https://quaternius.com/packs/ultimatemodularwomen.html) |
+| farol (Coleccionista, solo la cabeza) | Streetlight_Single | [Modular Streets Pack](https://quaternius.com/packs/modularstreets.html) |
+| jaula (Coleccionista, solo el marco) | Light_Cube | [Ultimate House Interior Pack](https://quaternius.com/packs/ultimatehomeinterior.html) |
 | tubo (Géiser) | Pipe_End | [Platformer Game Kit](https://quaternius.com/packs/ultimateplatformer.html) |
 
 Los paquetes Zombie Apocalypse Kit y Farm Buildings se bajaron del Google Drive del autor; el resto, de la copia en GLB de https://github.com/trebeljahr/quaternius-showcase. El Capataz y la Coleccionista llevan las animaciones de Characters_Matt, pasadas a su esqueleto. Se aligeraron con `tools/preparar-modelos.mjs`.
-La vara, el collar y el cencerro son piezas simples hechas por código.
+El icono del cencerro es un SVG propio. La vara, el collar y el cencerro son piezas simples hechas por código.
 
 ## Tipografía
 - **Cabin Sketch**, Impallari Type: SIL Open Font License 1.1 (`fonts/LICENSE-OFL.txt`).

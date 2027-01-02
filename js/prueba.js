@@ -47,7 +47,7 @@
     ['Mejoras de la partida', [['A cero', () => { for (const k in mej) mej[k] = 0; refrescaSiCorral(); }], ['Al máximo', () => { Object.assign(mej, MAX); refrescaSiCorral(); }]]],
     ['Mejoras del Cobertizo', [['A cero', () => permanentes(() => 0)], ['Al máximo', () => permanentes(C => C.max)]]],
     ['Defensas, con el zombie elegido arriba', [...puestos.map((p, i) => [`${p.zona}: ${p.tipo}`, () => conDefensas(() => defensa(i, p.hecha ? undefined : [sel.raza, sel.nivel, sel.rara])), 0, p.hecha]), ['Todas', () => conDefensas(() => puestos.forEach((p, i) => defensa(i, [sel.raza, sel.nivel, sel.rara])))], ['Ninguna', () => conDefensas(() => puestos.forEach((p, i) => defensa(i))) ]]],
-    ['Álbum y retos', [['Álbum vacío', () => { vistos = [...BASICOS]; vistosIni = [...vistos]; nuevos = []; salva(); }], ['Álbum completo', () => { vistos = [...HUECOS_ALBUM]; vistosIni = [...vistos]; salva(); }], ['Retos a cero', () => { retosHechos = []; retosVan = {}; retosIni = {}; logros = []; salva(); }], ['Cumplir un reto', () => { const k = activos()[0]; if (k) { retosHechos.push(k); logros.push(k); porDecir.push(k); huesos += RETOS[k].huesos; salva(); } }]]],
+    ['Álbum, retos y cencerros', [['Álbum vacío', () => { vistos = [...BASICOS]; vistosIni = [...vistos]; nuevos = []; salva(); }], ['Álbum completo', () => { vistos = [...HUECOS_ALBUM]; vistosIni = [...vistos]; salva(); }], ['Retos a cero', () => { retosHechos = []; retosVan = {}; retosIni = {}; logros = []; salva(); }], ['Ganar 25 cencerros', () => { cencerros += 25; salva(); aviso('25 cencerros', 3.5); lluvia(25, () => $('aviso')); }, 1], ['Cumplir un reto', () => { const k = activos()[0]; if (k) { retosHechos.push(k); logros.push(k); porDecir.push(k); cencerros += RETOS[k].cencerros; salva(); } }]]],
     ['Guardado de pruebas', [['Borrarlo todo', () => { ALMACEN.removeItem(CLAVE); location.reload(); }]]],
   ];
   let fs = [];
@@ -57,10 +57,10 @@
     pan.innerHTML = `<div class="arriba"><span>Pruebas. Noche ${nNoche}</span>${boton(['Cerrar', () => {}, 1])}</div>${pon(grupos())}
       <h2>Zombie</h2><div><select id="prR" aria-label="Raza">${Object.keys(RAZAS).map(k => `<option value="${k}"${k === sel.raza ? ' selected' : ''}>${RAZAS[k].nombre}</option>`).join('')}</select>${[1, 2, 3].map(n => boton([`Nivel ${n}`, () => { sel.nivel = n; }, 0, sel.nivel === n])).join('')}${boton(['Rara', () => { sel.rara = !sel.rara; }, 0, sel.rara])}${boton(['A la manada', () => ponLista([...zs, { ...sel, va: true }])])}${boton(['Al corral', () => ponLista([...zs, { ...sel, va: false }])])}</div>
       <h2>Manada y corral (${zs.length})</h2><div>${zs.map((z, i) => `<div class="z"><span>${datosDe(z.raza, z.nivel, z.rara).nombre}</span>${boton([z.va ? 'Sale' : 'En casa', () => ponLista(zs.map((q, j) => j === i ? { ...q, va: !q.va } : q)), 0, z.va])}${zs.length > 1 ? boton(['Quitar', () => ponLista(zs.filter((_, j) => j !== i))]) : ''}</div>`).join('')}</div>
-      <h2>Comida y huesos</h2><div><label>Comida <input id="prC" type="number" inputmode="numeric" min="0" value="${comida}"></label><label>Huesos <input id="prH" type="number" inputmode="numeric" min="0" value="${huesos}"></label></div>${pon(mas())}`;
+      <h2>Comida y cencerros</h2><div><label>Comida <input id="prC" type="number" inputmode="numeric" min="0" value="${comida}"></label><label>Cencerros <input id="prH" type="number" inputmode="numeric" min="0" value="${cencerros}"></label></div>${pon(mas())}`;
     pan.scrollTop = y;
     $('prR').onchange = e => { const k = e.target.value; sel.raza = k; if (!MARCAS[k]) sel.rara = false; pinta(); };
-    $('prC').onchange = e => { comida = entero(e.target.value); refrescaSiCorral(); }; $('prH').onchange = e => { huesos = entero(e.target.value); salva(); refrescaSiCorral(); };
+    $('prC').onchange = e => { comida = entero(e.target.value); refrescaSiCorral(); }; $('prH').onchange = e => { cencerros = entero(e.target.value); salva(); refrescaSiCorral(); };
   }
   pan.addEventListener('click', e => { const b = e.target.closest('button[data-f]'); if (!b) return; const [f, sale] = fs[+b.dataset.f]; f(); if (!MARCAS[sel.raza]) { sel.rara = false; sel.nivel = 1; } if (sale) abre(false); else pinta(); });
 })();

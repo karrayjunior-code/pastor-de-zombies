@@ -34,7 +34,7 @@ function bucle(t) {
   }
   mueveCamara(dt); pintaHud(dt); renderer.render(scene, camera);
 }
-Promise.all([cargaModelos(['hinchado', 'corredor', 'brazo', 'pastor', 'ladron', 'piromano', 'secuestrador', 'saco', 'maiz', 'arbol', 'paja', 'antorcha', 'granero', 'valla', 'silo', 'cazador', 'bruto', 'escudo', 'carro', 'pala', 'cerca', 'barril', 'bombona', 'vela', 'caldero', 'tronco', 'tubo', 'botella', 'hombreras', 'bandera', 'camioneta', 'capataz', 'coleccionista']), document.fonts.load('20px Tiza')]).then(() => {
+Promise.all([cargaModelos(['hinchado', 'corredor', 'brazo', 'pastor', 'ladron', 'piromano', 'secuestrador', 'saco', 'maiz', 'arbol', 'paja', 'antorcha', 'granero', 'valla', 'silo', 'cazador', 'bruto', 'escudo', 'carro', 'pala', 'cerca', 'barril', 'bombona', 'vela', 'caldero', 'tronco', 'tubo', 'botella', 'hombreras', 'bandera', 'camioneta', 'capataz', 'coleccionista', 'farol', 'jaula']), document.fonts.load('20px Tiza')]).then(() => {
   haceRetratos(); resize(); creaMundo(); creaSacos(); creaPuestos();
   P = { x: 0, z: 0, ry: 0, cd: 0, anim: 0, u: creaPastor() }; scene.add(P.u.root);
   for (const t in reserva) for (let i = 0; i < ({ secuestrador: 1, cazador: 2, bruto: 2, capataz: 1, coleccionista: 1 }[t] || 5); i++) reserva[t].push(creaHumano(t));

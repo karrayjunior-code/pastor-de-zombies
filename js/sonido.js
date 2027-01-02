@@ -38,6 +38,7 @@ const SND = (() => {
     muerde: v => { noise({ f: 1300, f2: 500, q: 2, d: 0.05, v: 0.12 * v }); },
     escupe: v => { tone({ f: 420, f2: 160, d: 0.1, v: 0.08 * v }); },
     cencerro: v => { [1, 1.51, 2.63].forEach((h, i) => tone({ f: 610 * h, type: i ? 'sine' : 'triangle', d: 0.35 / (i + 1), v: 0.13 * v / (i + 1) })); },
+    cencerrito: v => { const f = 820 * (0.9 + Math.random() * 0.25); [1, 1.51, 2.63].forEach((h, i) => tone({ f: f * h, type: i ? 'sine' : 'triangle', d: 0.22 / (i + 1), v: 0.12 * v / (i + 1) })); },   // uno por cada cencerro ganado
     robo: v => { [660, 520, 660, 520].forEach((f, i) => tone({ f, type: 'square', d: 0.09, v: 0.07 * v, en: i * 0.11 })); },
     secuestrador: v => { [196, 185, 131].forEach((f, i) => tone({ f, type: 'sawtooth', a: 0.03, d: 0.35, v: 0.09 * v, en: i * 0.22 })); },
     mira: v => { [880, 880, 1175].forEach((f, i) => tone({ f, type: 'square', d: 0.07, v: 0.05 * v, en: i * 0.16 })); },
