@@ -29,8 +29,9 @@ const MEJORAS = {
   vara: { nombre: 'Vara más fuerte', base: 10, sube: 1.4, valor: 0.4, dice: () => '40 % más de daño', hay: () => true },
 };
 // ---------- Entre partidas ----------
-// Huesos al acabar: base + noche por cada noche alcanzada + jefe por cada uno vencido + raza por hueco nuevo del álbum. La primera derrota da para lo más barato
-const CENCERROS = { base: 8, noche: 4, jefe: 15, raza: 4 };
+// Monedas. Las sueltan los humanos: caen repartidas entre los derribos de la noche, hasta `humanos` (`primera` en la noche 1), y cada jefe suelta un `punado`.
+// Al acabar: noche por cada una alcanzada, jefe por cada uno vencido y raza por hueco nuevo del álbum. minimo: lo que se lleva siempre una derrota, para la mejora más barata
+const MONEDAS = { primera: 7, humanos: 4, punado: 12, noche: 1, jefe: 3, raza: 4, minimo: 12 };
 // Cobertizo. Precio: base * sube^nivel; valor: lo que suma cada nivel; dice: el efecto con esa suma
 const COBERTIZO = {
   zombie: { nombre: 'Más manada', base: 60, sube: 1, max: 1, valor: 1, dice: n => `Empiezas con ${n} ${n > 1 ? 'zombies' : 'zombie'} más` },
@@ -46,16 +47,16 @@ const COBERTIZO = {
 const FILAS = [{ dice: 'Recargas un 4 % antes', valor: 0.96 }, { dice: '2 de comida más al amanecer', valor: 2 }, { dice: 'La vara pega un 30 % más', valor: 1.3 }, { dice: 'La manada muerde un 20 % más', valor: 1.2 }];
 // Retos, en el orden en que salen: 3 a la vez. suma: cuenta entre partidas; v: cuánto se lleva en esta
 const RETOS = {
-  lanza: { dice: 'Lanza 50 zombies', n: 50, cencerros: 10, suma: 'lanzados' },
-  cruces: { dice: 'Haz 3 cruces en una partida', n: 3, cencerros: 12, v: () => nCruce },
-  noche: { dice: 'Llega a la noche 4', n: 4, cencerros: 12, v: () => nNoche },
-  sacos: { dice: 'Salva los 6 sacos en la noche 3', n: 1, cencerros: 12, v: cierre => cierre && nNoche === 3 && sacos.every(s => s.st !== 'perdido') },
-  defensas: { dice: 'Construye 2 defensas en una partida', n: 2, cencerros: 12, v: () => puestos.filter(p => p.hecha).length },
-  capataz: { dice: 'Vence al Capataz', n: 1, cencerros: 20, v: () => jefesV.includes('capataz') },
-  nivel: { dice: 'Consigue una cría de nivel 2', n: 1, cencerros: 15, v: () => corral.some(z => z.nivel > 1) },
-  vence: { dice: 'Derriba a 150 humanos', n: 150, cencerros: 20, suma: 'vencidos' },
-  rara: { dice: 'Consigue una cría rara', n: 1, cencerros: 20, v: () => corral.some(z => z.rara) },
-  coleccionista: { dice: 'Vence a la Coleccionista', n: 1, cencerros: 40, v: () => jefesV.includes('coleccionista') },
+  lanza: { dice: 'Lanza 50 zombies', n: 50, monedas: 10, suma: 'lanzados' },
+  cruces: { dice: 'Haz 3 cruces en una partida', n: 3, monedas: 12, v: () => nCruce },
+  noche: { dice: 'Llega a la noche 4', n: 4, monedas: 12, v: () => nNoche },
+  sacos: { dice: 'Salva los 6 sacos en la noche 3', n: 1, monedas: 12, v: cierre => cierre && nNoche === 3 && sacos.every(s => s.st !== 'perdido') },
+  defensas: { dice: 'Construye 2 defensas en una partida', n: 2, monedas: 12, v: () => puestos.filter(p => p.hecha).length },
+  capataz: { dice: 'Vence al Capataz', n: 1, monedas: 20, v: () => jefesV.includes('capataz') },
+  nivel: { dice: 'Consigue una cría de nivel 2', n: 1, monedas: 15, v: () => corral.some(z => z.nivel > 1) },
+  vence: { dice: 'Derriba a 150 humanos', n: 150, monedas: 20, suma: 'vencidos' },
+  rara: { dice: 'Consigue una cría rara', n: 1, monedas: 20, v: () => corral.some(z => z.rara) },
+  coleccionista: { dice: 'Vence a la Coleccionista', n: 1, monedas: 40, v: () => jefesV.includes('coleccionista') },
 };
 // Jefes: cada 5 noches, el Capataz y la Coleccionista por turnos. Esa noche vienen menos humanos y acaba al vencerlo
 // ignora: segundos sin pegarle antes de que vaya a por el granero; aturdido: por cuánto se multiplica lo que recibe el Capataz; copia: daño de los fantasmas a tu manada respecto a los tuyos

@@ -195,10 +195,11 @@ Hay 3 zonas, que son a donde van los humanos: **sacos, granero y corral**. Cada 
 
 Para que el corral también sea un objetivo, el secuestrador va primero a por los zombies que se quedan en casa (si escapa, el rescate cuesta 8 de comida) y la mitad de los brutos va a destrozar el pienso (2 de comida por golpe). Se descuenta de lo ganado esa noche, nunca de lo ahorrado.
 
-### Entre partidas (cencerros)
+### Entre partidas (monedas)
 
-- **Cencerros:** se ganan siempre al acabar: 8, más 4 por noche alcanzada, 15 por jefe vencido y 4 por hueco nuevo del álbum. La primera derrota da para la mejora más barata. Al ganar se cobra, y si se sigue sin fin solo se cobra lo nuevo. Al abandonar desde la pausa se cobra lo de las noches superadas.
-- **Al perder:** los cencerros caen uno a uno, suena cada uno y el número sube con ellos, las barras de los retos avanzan, se lee qué falta para la próxima mejora y «Otra vez» es el botón más grande.
+- **Monedas:** las sueltan los humanos al caer: saltan, tintinean y van solas hacia el pastor. Cada noche hay 4 repartidas entre los derribos (7 en la primera), para que el total no dependa de cuántos caigan, y cada jefe suelta un puñado de 12. Se guardan al soltarlas, aunque se cierre el juego, y repetir el principio de una noche no las repite. Un contador pequeño dice las de la partida. Al acabar se suman 1 por noche alcanzada, 3 por jefe vencido y 4 por hueco nuevo del álbum, y una derrota da siempre 12 como mínimo: la mejora más barata. Al ganar se cobra, y si se sigue sin fin solo se cobra lo nuevo. Al abandonar desde la pausa se cobra lo de las noches superadas. En el simulador, por partida, antes y ahora: novato 58 y 58, normal 83 y 86, con medio progreso 85 y 91.
+- **Comida y monedas:** la comida es un saco; la moneda, dorada y redonda. Los precios del corral llevan el saco y los del Cobertizo, la moneda.
+- **Al perder:** las monedas caen una a una, suena cada una y el número sube con ellos, las barras de los retos avanzan, se lee qué falta para la próxima mejora y «Otra vez» es el botón más grande.
 - **El Cobertizo** se abre al acabar y desde la pausa. Lo comprado vale desde la partida siguiente y «Deshacer» lo devuelve mientras siga abierto.
 
 | Mejora | Niveles | Con todos los niveles |
@@ -213,8 +214,8 @@ Para que el corral también sea un objetivo, el secuestrador va primero a por lo
 | Buena madera | 3 | Defensas un 15 % más baratas |
 
 - **Filas del álbum:** cada fila de cinco da una mejora al completarla: recargar un 4 % antes, 2 de comida más al amanecer, la vara un 30 % más fuerte y la manada un 20 % más de mordisco.
-- **Retos:** 10, con 3 a la vez y en este orden: lanzar 50 zombies, 3 cruces en una partida, llegar a la noche 4, salvar los 6 sacos en la noche 3, 2 defensas en una partida, vencer al Capataz, una cría de nivel 2, derribar a 150 humanos, una cría rara y vencer a la Coleccionista. Dan entre 10 y 40 cencerros, que caen al anunciarse. Se ven en la pausa y al acabar.
-- **Guardado:** uno solo, con número de versión (`pastor.guardado`). Recoge el álbum y el récord de las versiones anteriores, y los huesos de la versión 1, que ahora son cencerros. Para CrazyGames basta con cambiar `ALMACEN` por el de su SDK.
+- **Retos:** 10, con 3 a la vez y en este orden: lanzar 50 zombies, 3 cruces en una partida, llegar a la noche 4, salvar los 6 sacos en la noche 3, 2 defensas en una partida, vencer al Capataz, una cría de nivel 2, derribar a 150 humanos, una cría rara y vencer a la Coleccionista. Dan entre 10 y 40 monedas, que caen al anunciarse. Se ven en la pausa y al acabar.
+- **Guardado:** uno solo, con número de versión (`pastor.guardado`). Recoge el álbum y el récord de las versiones anteriores, y los huesos de la versión 1 y los cencerros de la 2, que ahora son monedas. Para CrazyGames basta con cambiar `ALMACEN` por el de su SDK.
 
 ## Anuncios
 
@@ -249,13 +250,13 @@ No se pasa de la fase 1 hasta que lanzar zombies sea divertido por sí solo.
 1. **Prueba.** Una granja, una noche de 90 s, los 4 básicos, ladrón y pirómano, y 2 cruces (Bola y Toro).
 2. **Vuelta completa.** Hecha: amanecer, comida, corral, mejoras, catapultas, cercas, 10 noches y los enemigos cazador y bruto.
 3. **Cruces.** Hecha: las 14 razas, nacimiento, crías raras, niveles y álbum.
-4. **Jefes y progresión.** Hecha: Capataz, Coleccionista, premio, victoria, modo sin fin y récord; cencerros, Cobertizo, filas del álbum, retos, guardado único y modo de prueba.
+4. **Jefes y progresión.** Hecha: Capataz, Coleccionista, premio, victoria, modo sin fin y récord; monedas, Cobertizo, filas del álbum, retos, guardado único y modo de prueba.
 5. **Pulido.** Estilo final, sonido, equilibrio y rendimiento en móvil.
 6. **CrazyGames.** Anuncios, inglés y español, portadas, vídeo y envío.
 
 ### Modo de prueba
 
-Con `?test` al final de la dirección sale un panel plegable que los jugadores no ven: ir a cualquier noche o jefe, elegir manada y corral, comida, cencerros (y verlos caer), mejoras, defensas, acabar la noche, no morir, velocidad y abrir cualquier pantalla. Usa su propio guardado. Cada novedad del juego se añade ahí.
+Con `?test` al final de la dirección sale un panel plegable que los jugadores no ven: ir a cualquier noche o jefe, elegir manada y corral, comida, monedas (soltar una o un puñado, y verlas caer), mejoras, defensas, acabar la noche, no morir, velocidad y abrir cualquier pantalla. Usa su propio guardado. Cada novedad del juego se añade ahí.
 
 ### Dificultad medida
 

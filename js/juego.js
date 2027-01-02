@@ -60,7 +60,7 @@ function dana(h, n, dx, dz, emp, quien = 'lanzar', area = false) {
   if (h.tipo === 'bruto') { if (!area && h.tumba <= 0 && (dx * Math.sin(h.ry) + dz * Math.cos(h.ry)) / l < -0.2) { n *= h.H.para; emp *= 0.1; SND.play('escudo'); polvo(h.x + Math.sin(h.ry), h.z + Math.cos(h.ry), 2, { color: 0xffd890, vel: 3, s: 0.12, y: 1.1 }); if (!avisado.escudo) { avisado.escudo = 1; aviso('El escudo lo para. Dale por detrás o con un golpe en área', 3); } } else emp *= 0.6; }
   repartido[quien] += Math.min(n, h.vida); h.vida -= n; h.flash = 0.1;
   h.kx += dx / l * emp; h.kz += dz / l * emp; if (emp > 6) h.tumba = Math.max(h.tumba, h.tipo === 'bruto' ? 1.6 : 0.55); if (emp > 2) apagaMira(h);
-  if (h.vida <= 0) { vencidos++; contado.vencidos++; ganada += h.H.comida; suelta(h); anima(h.u, 'Death', 1.2, true); h.fin = 1.3; h.kx *= 1.3; h.kz *= 1.3; polvo(h.x, h.z, 6, { s: 0.2 }); if (h.H.jefe) venceJefe(h); }
+  if (h.vida <= 0) { vencidos++; contado.vencidos++; ganada += h.H.comida; suelta(h); sueltaMonedas(h); anima(h.u, 'Death', 1.2, true); h.fin = 1.3; h.kx *= 1.3; h.kz *= 1.3; polvo(h.x, h.z, 6, { s: 0.2 }); if (h.H.jefe) venceJefe(h); }
   else if (emp > 2) { anima(h.u, 'HitReact', 1.4, true); h.anim = 0.35; }
 }
 // dir: por dónde llega el golpe si es pequeño; los grandes no los para el escudo
@@ -249,7 +249,7 @@ let temaDe = 0;   // al volver al corral, la noche conserva su tema
 function partidaNueva() { olvida(); premio = null; empiezaProgreso(); suerte = []; nCruce = 0; temaDe = 0; nNoche = 1; comida = nv('comida'); granero = GRANERO.vida; for (const k in MEJORAS) mej[k] = 0; ponManada([...BASICOS, ...BASICOS.slice(0, nv('zombie'))]); empiezaNoche(); }
 function empiezaNoche() {
   for (const h of [...humanos]) fuera(h); for (const e of escupitajos) scene.remove(e.m); escupitajos.length = 0;
-  for (const c of discos) c.t = c.d; quitaGotas(); quitaJefe(); apuntaRecord();
+  for (const c of discos) c.t = c.d; quitaGotas(); quitaMonedas(); quitaJefe(); apuntaRecord();
   P.caido = P.inm = 0;
   const ts = TEMAS.filter(t => nNoche >= (t.desde || 3)); if (jefeDe(nNoche)) tema = TEMAS[0]; else if (temaDe !== nNoche) tema = ts.length && Math.random() < 0.65 ? ts[Math.floor(Math.random() * ts.length)] : TEMAS[0]; temaDe = nNoche;
   P.x = 0; P.z = 0.5; P.ry = 0; tNoche = ganada = perdida = 0; tSale = 3; tSecu = nNoche >= NOCHE.secuestradorDesde && !jefeDe(nNoche) ? rand(20, 45) : Infinity; sacos.forEach(guardaSaco); vencidos = 0; ponLuz(0);
@@ -283,7 +283,7 @@ function mundoTick(dt) {   // un paso de simulación, sin dibujar
   else { manada.forEach((z, i) => z.st !== 'perdido' && mueveZombie(z, i, dt)); for (const z of corral) if (!z.va && !z.p && z.st === 'descansa') { coloca(z); sombra(z.x, z.z, 0.55); } }
   if (estado === 'fin' && granero <= 0) polvo(GRAN.x + rand(-3.5, 3.5), GRAN.z + rand(-3, 4.5), 2, { color: 0xff7a22, vel: 1, sube: 6, s: 0.6, g: -1.5, dur: 1.2, y: rand(1, 5) });
   for (const h of [...humanos]) mueveHumano(h, dt);
-  if (estado === 'noche') mueveCopias(dt); muevePuestos(dt); mueveEscupitajos(dt); mueveGotas(dt); mueveEfectos(dt); mueveNiebla(dt);
+  if (estado === 'noche') { mueveCopias(dt); mueveMonedas(dt); } muevePuestos(dt); mueveEscupitajos(dt); mueveGotas(dt); mueveEfectos(dt); mueveNiebla(dt);
   for (; somI < SOMN;) sombra(0, 0, 0);
   sombras.instanceMatrix.needsUpdate = true;
   for (const o of [P, ...corral, ...humanos]) o.u.mix.update(dt); for (const z of [...corral, ...copias]) { if (z.mala) z.u.mix.update(dt); if (z.u.ex) ponGrupo(z); proporciones(z.u); }

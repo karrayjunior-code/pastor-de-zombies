@@ -34,6 +34,24 @@ function pintaArco(x0, z0, x1, z1, radio, listo) {
   arco.instanceMatrix.needsUpdate = true; arco.material.opacity = listo ? 0.9 : 0.25; marcaAro.material.opacity = listo ? 0.85 : 0.25;
   marca.position.set(x1, 0.02, z1); marcaAro.scale.setScalar(radio); marcaSombra.scale.setScalar(0.75);
 }
+// Monedas de los humanos: saltan, rebotan y se van solas con el pastor. Una sola malla para todas; sin monedas en el aire no cuesta nada
+const MONN = 40, monedero = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.28, 0.28, 0.08, 12).rotateX(Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xe89a18, emissive: 0x6e3c00 }), MONN), volando = []; monedero.count = 0; monedero.frustumCulled = false; scene.add(monedero);
+const pintaMonedas = () => { $('monN').textContent = deHumanos - volando.length; };   // el contador sube al llegar cada una
+function saltaMonedas(x, z, n) {
+  for (let i = 0; i < n && volando.length < MONN; i++) { const a = rand(0, 6.283), v = n > 2 ? rand(2, 6) : rand(1, 2.5); volando.push({ x, z, y: 0.9, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: rand(5, 8), t: 0, va: 0.85 + i * 0.04, toca: 0 }); }   // las que no caben cuentan ya
+  pintaMonedas();
+}
+function quitaMonedas() { volando.length = monedero.count = 0; pintaMonedas(); }
+function mueveMonedas(dt) {
+  monedero.count = volando.length; if (!volando.length) return;
+  for (let i = volando.length - 1; i >= 0; i--) {
+    const m = volando[i]; m.t += dt;
+    if (m.t < m.va) { m.vy -= 20 * dt; m.x += m.vx * dt; m.z += m.vz * dt; m.y += m.vy * dt; if (m.y < 0.28 && m.vy < 0) { m.y = 0.28; m.vy *= -0.5; m.vx *= 0.6; m.vz *= 0.6; if (!m.toca++) SND.play('tintineo'); } continue; }
+    const dx = P.x - m.x, dz = P.z - m.z, d = Math.hypot(dx, dz), q = (5 + (m.t - m.va) * 32) * dt;
+    if (d < q + 0.4) { volando.splice(i, 1); pintaMonedas(); SND.play('moneda'); } else { m.x += dx / d * q; m.z += dz / d * q; m.y += (1 - m.y) * Math.min(1, 6 * dt); }
+  }
+  monedero.count = volando.length; volando.forEach((m, i) => monedero.setMatrixAt(i, mat4(m.x, m.z, m.t * 9, 1, 1, m.y))); monedero.instanceMatrix.needsUpdate = true;
+}
 function mueveEfectos(dt) {
   for (let i = 0; i < FXN; i++) { const p = pts[i]; if (p.t <= 0 && p.fuera) continue; p.fuera = p.t <= 0; if (p.t > 0) { p.t -= dt; p.vy -= p.g * dt; p.x += p.vx * dt; p.z += p.vz * dt; p.y = Math.max(0.08, p.y + p.vy * dt); p.vx *= 1 - 2.5 * dt; p.vz *= 1 - 2.5 * dt; } const s = p.t > 0 ? p.s * Math.min(1, p.t / p.d * 2) : 0; trozos.setMatrixAt(i, mat4(p.x, p.z, p.t * 5, s, s, p.y)); }
   trozos.instanceMatrix.needsUpdate = true;

@@ -28,7 +28,7 @@ Diseño completo y fases en `docs/DISENO.md`. Léelo antes de empezar una fase.
 
 ## Archivos
 - `js/datos.js`: números de equilibrio, mejoras, razas, cruces y humanos.
-- `js/progreso.js`: guardado, cencerros (la moneda entre partidas) y su lluvia, Cobertizo, filas del álbum y retos. `js/prueba.js`: panel de pruebas.
+- `js/progreso.js`: guardado, monedas (la moneda entre partidas) y su lluvia, Cobertizo, filas del álbum y retos. `js/prueba.js`: panel de pruebas.
 - `js/render.js`: luces, cámara y calidad automática. `js/sonido.js`: sonidos por código. `js/modelos.js`: carga, copias animadas, collar y retratos.
 - `js/mundo.js`: granja y choques. `js/efectos.js`: polvo, ondas, charcos, arco, temblor.
 - `js/juego.js`: noche, lanzamientos, manada y humanos. `js/cruce.js`: amanecer, corral, cruce, niveles, raras, álbum, mejoras, deshacer, pausa y final. `js/puestos.js`: catapultas y cercas. `js/cruces.js`: lo propio de cada cría (pelea, efecto al lanzarla, gotas). `js/jefes.js`: Capataz, Coleccionista y sus copias fantasma. `js/ui.js`: controles y marcadores. `js/main.js`: cámara y bucle.
@@ -40,7 +40,7 @@ Diseño completo y fases en `docs/DISENO.md`. Léelo antes de empezar una fase.
 - Todo lo que dura entre partidas va en `salva()` (`pastor.guardado`, con versión). `nv(k)` es lo que suma una mejora del Cobertizo en esta partida y `deFila(i, nada)` lo de una fila del álbum. El granero se daña solo con `danaGranero(n)`.
 - Un jefe es un humano más (`H.jefe`) y `jefe` lo señala; `dana` pasa por `golpeJefe`. Una copia fantasma es un zombie con `z.mala`: usa el mismo código y `rivales(z)` dice a quién pega. `presenta > 0` es el cartel: el resto del mundo está quieto.
 - Una raza nueva se define en `RAZAS`, `CRUCES`, `MARCAS`, `PUESTOS.catapulta` y `PUESTOS.cerca.razas`; su silueta, con `escala`, `huesos` y `piezas`.
-- `huesos` en `RAZAS` y `hueso()` son los del esqueleto; la moneda es `cencerros`.
+- `huesos` en `RAZAS` y `hueso()` son los del esqueleto; la moneda es `monedas`. Las sueltan los humanos en `sueltaMonedas(h)`, que ya las guarda; `volando` y `monedero` (`efectos.js`) son solo el dibujo, y `deHumanos`, el contador de la partida.
 - El Capataz y la Coleccionista usan animaciones de Matt pasadas a su esqueleto por `anima` en `tools/preparar-modelos.mjs`. En los modelos de mujer las piernas cuelgan de la raíz: ahí se pasan a la cadera.
 - `z.R` sale de `datosDe(raza, nivel, rara)`, con la fuerza ya aplicada; no leas `RAZAS[z.raza]` para daño o vida. `clave(z)` es su hueco del álbum (`toro` o `toro*`).
 - `suerte` guarda la tirada de cada cruce de la partida: deshacer no la repite.
